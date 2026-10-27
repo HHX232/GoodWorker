@@ -9,11 +9,17 @@ import dynamic from 'next/dynamic'
 // landing page — has to parse before it becomes interactive.
 const TutorialOverlay = dynamic(() => import('@/widgets/Tutorial/TutorialOverlay'), {ssr: false})
 const ThemedToaster = dynamic(() => import('./ThemedToaster').then((m) => m.ThemedToaster), {ssr: false})
+// грузится после тостера: sonner теряет toast(), вызванный до монтирования <Toaster>
+const DailyTodoTrigger = dynamic(
+  () => import('./ThemedToaster').then(() => import('@/widgets/DailyTodoToast/DailyTodoToast')).then((m) => m.DailyTodoTrigger),
+  {ssr: false}
+)
 
 export function LazyClientWidgets() {
   return (
     <>
       <ThemedToaster />
+      <DailyTodoTrigger />
       <TutorialOverlay />
     </>
   )

@@ -6,15 +6,15 @@ import {
   ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, FolderClock, GraduationCap, Plus, RotateCw, X,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Manrope } from 'next/font/google'
 import Link from 'next/link'
 import { useState, useSyncExternalStore } from 'react'
 import styles from './TodayPage.module.scss'
 import { useToday } from './useToday'
-import { DevPaletteTab, usePalette } from './DevPaletteTab'
+import { DevPaletteTab } from './DevPaletteTab'
+import { usePalette } from '@/shared/lib/today/todayPalette'
+import { todayFont } from '@/shared/lib/today/todayFont'
 
 // глобальный reset ставит font-family: var(--font-main) каждому тегу — на странице подменяем переменную (см. .page)
-const manrope = Manrope({ subsets: ['latin', 'cyrillic'], weight: ['400', '500', '600', '700', '800'], display: 'swap', variable: '--font-today' })
 
 const AD_KEY = 'gw-today-storage-ad'
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -59,7 +59,7 @@ export function TodayPage({ role }: Props) {
   const modalPlan = openPerson ? day?.people.find(p => p.id === openPerson.id)?.plan ?? openPerson.plan : null
 
   return (
-    <div className={`${styles.page} ${manrope.variable}`} data-palette={palette}>
+    <div className={`${styles.page} ${todayFont.variable}`} data-palette={palette}>
       <div className={styles.shell}>
         {/* ── левая колонка: люди + мини-календарь ── */}
         <aside className={styles.left}>

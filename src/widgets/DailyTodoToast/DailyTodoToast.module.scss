@@ -1,0 +1,202 @@
+@use '../../shared/lib/today/todayTokens' as tokens;
+
+// Тост «Сегодня» — цвета и шрифт из общих токенов страницы /today (_todayTokens.scss); палитра — data-palette на корне.
+.toast {
+  @include tokens.today-tokens;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+  padding: 18px 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow), 0 24px 48px -24px rgba(0, 0, 0, 0.28);
+  font-family: var(--font-main);
+  cursor: pointer;
+  box-sizing: border-box;
+
+  // глобальный reset сайта задаёт тегам свой шрифт и 15px
+  :where(p, span, button) {
+    margin: 0;
+    font-family: inherit;
+  }
+}
+
+.close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--card-soft);
+    color: var(--ink);
+  }
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card-soft);
+  box-sizing: border-box;
+}
+
+.svg {
+  width: 52px;
+  height: 52px;
+  overflow: visible;
+}
+
+.sheet {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.clip,
+.boxDone,
+.clock {
+  fill: var(--art-fill);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.box {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.line,
+.tick,
+.hands {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// штрихи по заливке иллюстрации — цветом текста на «сделанном» (в тёмной жёлтой --ink светлый)
+.tick,
+.hands {
+  stroke: var(--on-done);
+}
+
+// единственный авторский момент: галочка дорисовывается, когда тост выехал
+.tick {
+  stroke-width: 1.8;
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  animation: tick 0.5s 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding-right: 20px; // место под крестик
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.sub {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-top: 14px;
+  padding: 0 16px 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -12px var(--accent-glow);
+  transition: background 0.15s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+  svg {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.toast:hover .open {
+  background: var(--accent-hover);
+
+  svg {
+    transform: translateX(3px);
+  }
+}
+
+.close:focus-visible,
+.open:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .toast {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .open,
+  .open svg {
+    transition: none;
+  }
+
+  .toast:hover .open svg {
+    transform: none;
+  }
+}

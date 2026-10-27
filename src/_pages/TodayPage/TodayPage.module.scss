@@ -1,35 +1,7 @@
+@use '../../shared/lib/today/todayTokens' as tokens;
 // «Сегодня» — дашборд дня. Палитра скрина: холодный серо-белый фон, белые карточки, тёплый жёлтый акцент.
 .page {
-  --bg: #eceef3;
-  --shell: #ffffff;
-  --side: #f7f8fa;
-  --card: #ffffff;
-  --card-soft: #f4f5f8;
-  --ink: #1d2030;
-  --ink-2: #545a6b;
-  --ink-3: #6b7081;
-  --line: #e4e6ec;
-  --accent: #f6d37c;
-  --accent-hover: #f2c95e;
-  --accent-strong: #e9b53d;
-  --accent-ink: #94650a;
-  --on-accent: #3a2c06;
-  --on-accent-2: #6a5214;
-  --danger: #c2412d;
-  --danger-soft: #fbe9e5;
-  --shadow: 0 1px 2px rgba(29, 32, 48, 0.04), 0 12px 32px -18px rgba(29, 32, 48, 0.22);
-  --skel: #eceef2;
-  --skel-hi: #f6f7f9;
-  // «сделано» и мягкие плашки: в жёлтой палитре это сам акцент, в других — его светлый тон
-  --done: var(--accent);
-  --done-hover: var(--accent-hover);
-  --on-done: var(--on-accent);
-  --on-done-2: var(--on-accent-2);
-  --done-chip: rgba(255, 255, 255, 0.55);
-  --accent-glow: rgba(206, 150, 22, 0.55);
-  --art-fill: var(--accent);
-
-  --font-main: var(--font-today), 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  @include tokens.today-tokens;
 
   min-height: calc(100vh - var(--chat-header-height, 83px));
   padding: 32px 24px 48px;
@@ -1080,150 +1052,12 @@ a.item:not(.itemDone):hover {
 /* ── тёмная тема: только цвета ─────────────────────────── */
 :global(html.theme-dark),
 :global(html.pomodoro-dark) {
-  .page {
-    --bg: #0f1014;
-    --shell: #17191f;
-    --side: #14161b;
-    --card: #20232b;
-    --card-soft: #1d2027;
-    --ink: #eceef3;
-    --ink-2: #b0b4c0;
-    --ink-3: #8f94a2;
-    --line: #2c303a;
-    --accent: #d6b866;
-    --accent-hover: #e0c477;
-    --accent-strong: #d9b14e;
-    --accent-ink: #e6c878;
-    --on-accent: #1e1704;
-    --on-accent-2: #3e300b;
-    --danger: #f08a77;
-    --danger-soft: rgba(240, 138, 119, 0.14);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -18px rgba(0, 0, 0, 0.6);
-    --skel: #1f2229;
-    --skel-hi: #272a33;
-    --done-chip: rgba(255, 255, 255, 0.35);
-    --accent-glow: rgba(0, 0, 0, 0.7);
-  }
-
   .shell {
     box-shadow: 0 40px 80px -48px rgba(0, 0, 0, 0.7);
   }
 
 }
 
-/* ── dev-палитры (история 37): data-palette на .page, только токены ───────── */
-// «Главная» — белая главная сайта: чернила #0e0e12, красный акцент #ED0606, серые #ececf2
-.page[data-palette='main'] {
-  --bg: #f1f1f5;
-  --shell: #ffffff;
-  --side: #f7f7fa;
-  --card: #ffffff;
-  --card-soft: #f4f4f7;
-  --ink: #0e0e12;
-  --ink-2: #4d4d58;
-  --ink-3: #66666f;
-  --line: #ececf2;
-  --accent: #ed0606;
-  --accent-hover: #c80505;
-  --accent-strong: #ed0606;
-  --accent-ink: #c80505;
-  --on-accent: #ffffff;
-  --on-accent-2: rgba(255, 255, 255, 0.85);
-  --done: #fdecec;
-  --done-hover: #fbdfdf;
-  --on-done: #0e0e12;
-  --on-done-2: #5a5a64;
-  --done-chip: #ffffff;
-  --accent-glow: rgba(237, 6, 6, 0.4);
-  --art-fill: #fde0e0;
-  --skel: #ececf2;
-  --skel-hi: #f7f7fa;
-}
-
-// «Хранилище» — /info-storage: лавандовый фон, чернила #16142e, фиолетовый #5b4df0
-.page[data-palette='storage'] {
-  --bg: #f1effc;
-  --shell: #ffffff;
-  --side: #fbfaff;
-  --card: #ffffff;
-  --card-soft: #f6f4ff;
-  --ink: #16142e;
-  --ink-2: #55527a;
-  --ink-3: #65628b;
-  --line: #e9e6f8;
-  --accent: #5b4df0;
-  --accent-hover: #4c3fe0;
-  --accent-strong: #5b4df0;
-  --accent-ink: #5b4df0;
-  --on-accent: #ffffff;
-  --on-accent-2: rgba(255, 255, 255, 0.85);
-  --done: #eeeaff;
-  --done-hover: #e4defe;
-  --on-done: #16142e;
-  --on-done-2: #55527a;
-  --done-chip: #ffffff;
-  --accent-glow: rgba(91, 77, 240, 0.5);
-  --skel: #eeecf8;
-  --skel-hi: #f8f7fd;
-  --shadow: 0 1px 2px rgba(22, 20, 46, 0.05), 0 12px 32px -18px rgba(22, 20, 46, 0.25);
-}
-
-:global(html.theme-dark),
-:global(html.pomodoro-dark) {
-  .page[data-palette='main'] {
-    --bg: #0e0e12;
-    --shell: #131520;
-    --side: #111219;
-    --card: #1a1c24;
-    --card-soft: #171920;
-    --ink: #e8eaf0;
-    --ink-2: #b4b4be;
-    --ink-3: #8c8c9e;
-    --line: #262833;
-    --accent: #ed0606;
-    --accent-hover: #ff2323;
-    --accent-strong: #ff3b3b;
-    --accent-ink: #ff6b6b;
-    --on-accent: #ffffff;
-    --on-accent-2: rgba(255, 255, 255, 0.85);
-    --done: #2a1418;
-    --done-hover: #34181d;
-    --on-done: #e8eaf0;
-    --on-done-2: #b4b4be;
-    --done-chip: rgba(255, 255, 255, 0.08);
-    --accent-glow: rgba(0, 0, 0, 0.7);
-    --art-fill: #3a1a1e;
-    --skel: #1a1c24;
-    --skel-hi: #20222c;
-  }
-
-  .page[data-palette='storage'] {
-    --bg: #100f1c;
-    --shell: #15142a;
-    --side: #121124;
-    --card: #1a1830;
-    --card-soft: #1d1b36;
-    --ink: #edecfb;
-    --ink-2: #b4b1d6;
-    --ink-3: #9a97c0;
-    --line: #2a2750;
-    --accent: #5b4df0;
-    --accent-hover: #6154f5;
-    --accent-strong: #a79fff;
-    --accent-ink: #a79fff;
-    --on-accent: #ffffff;
-    --on-accent-2: rgba(255, 255, 255, 0.85);
-    --done: #262250;
-    --done-hover: #2e2960;
-    --on-done: #edecfb;
-    --on-done-2: #b4b1d6;
-    --done-chip: rgba(255, 255, 255, 0.08);
-    --accent-glow: rgba(0, 0, 0, 0.7);
-    --skel: #1d1b36;
-    --skel-hi: #262250;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -18px rgba(0, 0, 0, 0.6);
-  }
-}
 
 /* dev-таб палитр (виден только вне production) */
 .devTab {
