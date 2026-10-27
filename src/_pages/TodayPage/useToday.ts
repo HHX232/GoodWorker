@@ -10,7 +10,11 @@ import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 
-type Calendar = { events: CalendarEvent[]; tasks: CalendarTask[] }
+type Calendar = { events: CalendarEvent[]; tasks: CalendarTask[]; categoryIds?: string[] }
+type NewEvent = Omit<CalendarEvent, 'id'> & { id?: string }
+
+/** Итог генерации плана: VIP нет / у урока нет ученика или предмета (нужна форма урока) / сбой. */
+export type PlanResult = 'ok' | 'vip' | 'needsSubject' | 'error'
 
 async function getJson(url: string) {
   const r = await fetch(url, { cache: 'no-store' })
@@ -33,7 +37,8 @@ export function useNow(): Date | null {
 
 async function loadTeacher(): Promise<TeacherRaw> {
   const [calendar, students, homeworks, deadlines] = await Promise.all([
-    pick('/api/teacher/calendar', (d: { events?: CalendarEvent[]; tasks?: CalendarTask[] }) => ({ events: d.events ?? [], tasks: d.tasks ?? [] })),
+    pick('/api/teacher/calendar', (d: { events?: CalendarEvent[]; tasks?: CalendarTask[]; categoryIds?: string[] }) =>
+      ({ events: d.events ?? [], tasks: d.tasks ?? [], categoryIds: d.categoryIds ?? [] })),
     pick('/api/teacher/students', (d: { students: TeacherRaw['students'] }) => d.students ?? []),
     pick('/api/homework', (d: { homeworks: TeacherRaw['homeworks'] }) => d.homeworks ?? []),
     pick('/api/tutor-files/deadlines', (d: { deadlines: TeacherRaw['deadlines'] }) => d.deadlines ?? []),
@@ -88,7 +93,7 @@ export function useToday(role: TodayRole, date?: string) {
   const writeCalendar = (mutate: (c: Calendar) => Calendar): Promise<Calendar> => {
     const run = queue.current.then(async () => {
       const fresh = await getJson('/api/teacher/calendar')
-      const next = mutate({ events: fresh.events ?? [], tasks: fresh.tasks ?? [] })
+      const next: Calendar = mutate({ events: fresh.events ?? [], tasks: fresh.tasks ?? [] })
       const r = await fetch('/api/teacher/calendar', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
       })
@@ -135,11 +140,54 @@ export function useToday(role: TodayRole, date?: string) {
     const add = (c: Calendar) => ({ ...c, tasks: [...c.tasks, { ...task, id: nanoid() }] })
     try {
       const next = await writeCalendar(add)
-      setCalendar(() => next)
+      setCalendar(c => ({ ...c, ...next }))
       return true
     } catch {
       toast.error(t('taskSaveError'))
       return false
+    }
+  }
+
+  /** Новые занятия (одно или серия) или правка существующего — как в календаре, включая уведомление в Telegram. */
+  const saveEvents = async (list: NewEvent[]): Promise<boolean> => {
+    const withIds = list.map(e => ({ ...e, id: e.id ?? nanoid() }) as CalendarEvent)
+    const ids = new Set(withIds.map(e => e.id))
+    const put = (c: Calendar) => ({ ...c, events: [...c.events.filter(e => !ids.has(e.id)), ...withIds] })
+    try {
+      const next = await writeCalendar(put)
+      setCalendar(c => ({ ...c, ...next }))
+    } catch {
+      toast.error(t('eventSaveError'))
+      return false
+    }
+    const first = list[0]
+    if (!first.id) {
+      fetch('/api/teacher/calendar/notify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: first.title, date: first.date, startTime: first.startTime, endTime: first.endTime, studentName: first.studentName,
+          ...(list.length > 1 ? { recurrenceCount: list.length } : {}),
+        }),
+      }).catch(() => {})
+    }
+    return true
+  }
+
+  /** ИИ-план для урока (тот же эндпоинт, что в календаре) и сразу запись в событие. */
+  const generatePlan = async (eventId: string, notes: string): Promise<PlanResult> => {
+    const ev = (raw as TeacherRaw | null)?.calendar?.events.find(e => e.id === eventId)
+    if (!ev?.studentId || !ev.categoryId) return 'needsSubject'
+    try {
+      const r = await fetch('/api/teacher/lesson-plan', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId: ev.studentId, categoryId: ev.categoryId, additionalNotes: notes.trim() || undefined }),
+      })
+      const data = await r.json().catch(() => null)
+      if (r.status === 403 && data?.error === 'VIP only') return 'vip'
+      if (!r.ok || !data) return 'error'
+      return (await savePlan(eventId, data as LessonPlan)) ? 'ok' : 'error'
+    } catch {
+      return 'error'
     }
   }
 
@@ -149,5 +197,5 @@ export function useToday(role: TodayRole, date?: string) {
     await load()
   }
 
-  return { day, now, loading, partialError, retry, toggleTask, savePlan, addTask }
+  return { day, raw, now, loading, partialError, retry, toggleTask, savePlan, addTask, saveEvents, generatePlan }
 }

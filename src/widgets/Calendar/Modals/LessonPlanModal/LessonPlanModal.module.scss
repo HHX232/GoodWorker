@@ -96,6 +96,42 @@
   color: #6b6b78;
 }
 
+.create {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+
+  textarea {
+    width: 100%;
+    resize: vertical;
+    font-family: inherit;
+  }
+
+  .btnPrimary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.createLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #545a6b;
+}
+
+.vipBadge {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #f6d37c;
+  color: #3a2c06;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 .aiEditRow {
   display: flex;
   gap: 8px;
@@ -123,6 +159,7 @@
   .eyebrow { color: rgba(255, 255, 255, 0.25); }
   .title { color: #e8eaf0; }
   .empty { color: rgba(232, 234, 240, 0.6); }
+  .createLabel { color: rgba(232, 234, 240, 0.7); }
   .footer { border-top-color: rgba(255, 255, 255, 0.07); }
   .btnSecondary { color: #a5b4fc; border-color: rgba(129, 140, 248, 0.35); &:hover { background: rgba(129, 140, 248, 0.08); } }
   .aiEditInput { background: #23263a; border-color: rgba(255, 255, 255, 0.08); color: #e8eaf0; &:focus { border-color: #818cf8; background: #1f2130; } }

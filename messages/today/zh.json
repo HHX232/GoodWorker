@@ -17,7 +17,7 @@
   "kind_homework": "作业",
   "kind_deadline": "文件提交",
   "dueAt": "截至 {time}",
-  "hwToReview": "待批改",
+  "hwToReview": "已提交 · 待批改",
   "hwReviewed": "已批改",
   "hwSubmitted": "已提交",
   "deadlineAllIn": "全部已提交",
@@ -59,5 +59,15 @@
   "actMyHomework": "我的作业",
   "actChatStudent": "给学生发消息",
   "actChatTeacher": "给老师发消息",
-  "actCalendar": "打开日历"
+  "actCalendar": "打开日历",
+  "toCalendar": "前往日历",
+  "actSchedule": "安排课程",
+  "personCount": "{n, plural, =0 {暂无事项} other {今天 # 项}}",
+  "personEmpty": "这一天与 {name} 没有事项",
+  "vipEyebrow": "仅限 VIP",
+  "vipTitle": "AI 课程计划是 VIP 功能",
+  "vipText": "开通 VIP 后计划自动生成：AI 会参考学生的学习记录、错误和课程大纲，建议复习内容和下一步学习内容。",
+  "vipCta": "了解 VIP",
+  "vipLater": "稍后",
+  "eventSaveError": "无法保存课程"
 }

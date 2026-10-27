@@ -1592,7 +1592,7 @@
       "vipToast": "Automatic lesson plans are available for VIP users only",
       "studentRequired": "Select a student first",
       "subjectRequired": "Select the lesson subject first",
-      "additionalNotesLabel": "Additional notes",
+      "additionalNotesLabel": "Additional notes for the AI plan",
       "additionalNotesPlaceholder": "E.g.: focus on preparing for the test, the student struggles with topic X...",
       "generating": "Analyzing student history...",
       "generateError": "Failed to create a lesson plan",

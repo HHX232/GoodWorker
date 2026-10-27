@@ -17,7 +17,7 @@
   "kind_homework": "गृहकार्य",
   "kind_deadline": "फ़ाइल जमा करना",
   "dueAt": "{time} तक",
-  "hwToReview": "जाँच के लिए",
+  "hwToReview": "जमा · जाँच बाकी",
   "hwReviewed": "जाँचा गया",
   "hwSubmitted": "जमा किया",
   "deadlineAllIn": "सबने जमा किया",
@@ -59,5 +59,15 @@
   "actMyHomework": "मेरा गृहकार्य",
   "actChatStudent": "छात्र को संदेश",
   "actChatTeacher": "ट्यूटर को संदेश",
-  "actCalendar": "कैलेंडर खोलें"
+  "actCalendar": "कैलेंडर खोलें",
+  "toCalendar": "कैलेंडर पर जाएँ",
+  "actSchedule": "पाठ तय करें",
+  "personCount": "{n, plural, =0 {कोई काम नहीं} one {आज # काम} other {आज # काम}}",
+  "personEmpty": "इस दिन {name} के साथ कोई काम नहीं",
+  "vipEyebrow": "केवल VIP",
+  "vipTitle": "AI पाठ योजना VIP सुविधा है",
+  "vipText": "VIP के साथ योजना अपने आप बनती है: AI छात्र का इतिहास, गलतियाँ और पाठ्यक्रम देखकर बताता है कि क्या दोहराना है और आगे क्या पढ़ना है।",
+  "vipCta": "VIP के बारे में",
+  "vipLater": "बाद में",
+  "eventSaveError": "पाठ सहेजा नहीं जा सका"
 }

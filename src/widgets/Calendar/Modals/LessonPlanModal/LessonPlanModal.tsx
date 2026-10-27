@@ -23,6 +23,9 @@ interface LessonPlanModalProps {
   actions?: LessonPlanAction[]
   /** Плана нет: модалка всё равно открывается с этим текстом и переходами. */
   emptyText?: string
+  /** Плана нет — кнопка «создать план» (ИИ) с полем пожеланий; locked — показать метку VIP. */
+  onCreate?: (notes: string) => Promise<unknown>
+  createLocked?: boolean
 }
 
 export interface LessonPlanAction {
@@ -66,13 +69,15 @@ function stepsToPlan(steps: EditableStep[], base: LessonPlan): LessonPlan {
   }
 }
 
-export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebrow, actions, emptyText}: LessonPlanModalProps) {
+export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebrow, actions, emptyText, onCreate, createLocked}: LessonPlanModalProps) {
   const t = useTranslations('calendar.lessonPlan')
   const [steps, setSteps] = useState<EditableStep[]>([])
   const [dirty, setDirty] = useState(false)
   const [aiEditOpen, setAiEditOpen] = useState(false)
   const [aiInstructions, setAiInstructions] = useState('')
   const [aiLoading, setAiLoading] = useState(false)
+  const [createNotes, setCreateNotes] = useState('')
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (plan) {
@@ -94,7 +99,34 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebro
     if (!emptyText) return null
     return (
       <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={header}>
-        <div className={styles.body}><p className={styles.empty}>{emptyText}</p></div>
+        <div className={styles.body}>
+          <p className={styles.empty}>{emptyText}</p>
+          {onCreate && (
+            <div className={styles.create}>
+              <label className={styles.createLabel} htmlFor='lp-notes'>{t('additionalNotesLabel')}</label>
+              <textarea
+                id='lp-notes'
+                className={styles.aiEditInput}
+                rows={3}
+                value={createNotes}
+                onChange={(e) => setCreateNotes(e.target.value)}
+                placeholder={t('additionalNotesPlaceholder')}
+              />
+              <button
+                type='button'
+                className={styles.btnPrimary}
+                disabled={creating}
+                onClick={async () => {
+                  setCreating(true)
+                  try { await onCreate(createNotes) } finally { setCreating(false) }
+                }}
+              >
+                {creating ? t('generating') : t('button')}
+                {createLocked && <span className={styles.vipBadge}>{t('vipBadge')}</span>}
+              </button>
+            </div>
+          )}
+        </div>
         {actions?.length ? <div className={styles.footer}><Actions actions={actions} /></div> : null}
       </ModalWindowDefault>
     )

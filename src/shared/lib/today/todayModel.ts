@@ -59,7 +59,7 @@ export interface StudentPlanLesson {
 
 // ── сырые ответы API (null — источник не ответил) ──────────────────────────
 export interface TeacherRaw {
-  calendar: { events: CalendarEvent[]; tasks: CalendarTask[] } | null // GET /api/teacher/calendar
+  calendar: { events: CalendarEvent[]; tasks: CalendarTask[]; categoryIds?: string[] } | null // GET /api/teacher/calendar
   students: { id: string; name: string; initials?: string; avatarColor?: string; avatarTextColor?: string; avatarUrl?: string | null }[] | null // GET /api/teacher/students
   homeworks: {
     id: string
@@ -210,7 +210,7 @@ export function buildTeacherDay(raw: TeacherRaw, now: Date, date?: string): Toda
       // очередь на проверку — это «сейчас», её показываем только на сегодня
       if (!(a.status === 'SUBMITTED' && ctx.isToday) && !reviewedOnDay) continue
       items.push({
-        id: `hw:${a.id}`, kind: 'homework', title: hw.title, person: a.student?.name,
+        id: `hw:${a.id}`, kind: 'homework', title: hw.title, person: a.student?.name, personId: a.student?.id,
         done: reviewedOnDay, overdue: false, href: `/homework/${a.id}`, sourceId: a.id,
       })
     }

@@ -3149,7 +3149,7 @@
       "vipToast": "स्वचालित पाठ योजना केवल VIP उपयोगकर्ताओं के लिए उपलब्ध है",
       "studentRequired": "पहले छात्र चुनें",
       "subjectRequired": "पहले पाठ का विषय चुनें",
-      "additionalNotesLabel": "अतिरिक्त सुझाव",
+      "additionalNotesLabel": "AI योजना के लिए अतिरिक्त सुझाव",
       "additionalNotesPlaceholder": "उदाहरण: टेस्ट की तैयारी पर ज़ोर दें, छात्र को विषय X में दिक्कत है...",
       "generating": "छात्र का इतिहास विश्लेषण किया जा रहा है...",
       "generateError": "पाठ योजना बनाना विफल रहा",
