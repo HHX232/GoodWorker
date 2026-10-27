@@ -90,7 +90,6 @@
   "streakToday": "今天已延续",
   "streakStart": "读一页即可开始连续记录",
   "streakLast": "今天是最后一天，否则连续记录将清零",
-  "streakIdle": "今天还没读 · 还可休息 {n} 天",
   "streakWeek": "最近 7 天中读了 {n} 天",
   "readersEyebrow": "学生阅读",
   "readersToday": "/ {total} 人今天读过",
@@ -110,5 +109,7 @@
   "dlSubmitted": "{total} 人中 {done} 人已提交",
   "dlFilesCount": "{n} 个文件",
   "uploadDone": "已上传 {n} 个文件",
-  "uploadError": "未上传的文件：{n}"
+  "uploadError": "未上传的文件：{n}",
+  "streakKeep": "今天读一点，连续记录就会继续",
+  "streakPaused": "暂停中 · 还剩 {n} 天"
 }

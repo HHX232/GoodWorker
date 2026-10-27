@@ -1030,6 +1030,10 @@ button.item {
 
 /* ── серия чтения (под часами; на телефоне — полоска сверху) ── */
 .streak {
+  --pause: #3b7bf0;
+  --pause-glow: rgba(59, 123, 240, 0.55);
+  --pause-ink: #2a5bc0;
+
   display: grid;
   grid-template-areas:
     'eyebrow flame'
@@ -1068,6 +1072,28 @@ button.item {
     box-shadow: 0 12px 24px -12px var(--accent-glow);
     color: var(--on-accent);
   }
+
+  // пауза: пропущен день — огонёк синеет, в нём значок паузы
+  &[data-paused='true'] {
+    position: relative;
+    background: var(--pause);
+    box-shadow: 0 12px 24px -12px var(--pause-glow);
+    color: #fff;
+  }
+}
+
+// огонёк залит белым, полоски паузы — синие поверх него
+.streakFlame[data-paused='true'] > svg:first-child {
+  fill: currentColor;
+}
+
+.streakPauseIcon {
+  position: absolute;
+  top: calc(50% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--pause);
+  fill: currentColor;
 }
 
 .streakNum {
@@ -1150,6 +1176,14 @@ button.item {
 
 .streakOk .streakDot {
   animation: none;
+}
+
+.streakPause {
+  color: var(--pause-ink);
+
+  .streakDot {
+    background: var(--pause);
+  }
 }
 
 .streakWarn {
@@ -1420,7 +1454,7 @@ button.item {
 
   .streakEyebrow,
   .readerList,
-  .streakStatus:not(.streakWarn) {
+  .streakStatus:not(.streakWarn, .streakPause) {
     display: none;
   }
 
@@ -1546,6 +1580,9 @@ button.item {
     box-shadow: 0 40px 80px -48px rgba(0, 0, 0, 0.7);
   }
 
+  .streak {
+    --pause-ink: #8db4ff;
+  }
 }
 
 

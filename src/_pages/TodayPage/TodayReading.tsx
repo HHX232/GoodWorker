@@ -3,10 +3,10 @@
 // «Сегодня» × книги и файлы: пункт чтения с дневной целью, карточка серии (под часами, на телефоне — полоска сверху),
 // чтение учеников у репетитора и окно сдачи файлов у ученика. Стили — общий модуль страницы.
 import type { ReadingCover, ReadingStreak, TeacherReadingStudent } from '@/shared/lib/today/readingModel'
-import { MAX_DAILY_PAGES, MIN_DAILY_PAGES } from '@/shared/lib/today/readingModel'
+import { MAX_DAILY_PAGES, MIN_DAILY_PAGES, STREAK_GRACE_DAYS } from '@/shared/lib/today/readingModel'
 import type { TodayItem, TodayPerson, TodayRole } from '@/shared/lib/today/todayModel'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
-import { ArrowRight, BookOpen, Flame, FolderOpen, MessageCircle, Minus, Pencil, Plus, Upload } from 'lucide-react'
+import { ArrowRight, BookOpen, Flame, FolderOpen, MessageCircle, Minus, Pause, Pencil, Plus, Upload } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
@@ -156,15 +156,21 @@ const weekdays = (today: Date, locale: string) =>
 export function StreakCard({ streak, now }: { streak: ReadingStreak; now: Date }) {
   const t = useTranslations('today')
   const locale = useLocale()
-  const last = streak.days > 0 && !streak.readToday && streak.idleLeft === 0
+  // пауза — уже пропущен целый день: запас тратится, считаем оставшиеся дни; пока не пропущен — без счётчика
+  const paused = streak.days > 0 && !streak.readToday && streak.idleLeft < STREAK_GRACE_DAYS
+  const last = paused && streak.idleLeft === 0
   const status = streak.readToday ? t('streakToday')
     : streak.days === 0 ? t('streakStart')
     : last ? t('streakLast')
-    : t('streakIdle', { n: streak.idleLeft })
+    : paused ? t('streakPaused', { n: streak.idleLeft })
+    : t('streakKeep')
   const wd = weekdays(now, locale)
   return (
     <section className={styles.streak} aria-label={t('streakEyebrow')}>
-      <span className={styles.streakFlame} data-on={streak.days > 0} aria-hidden><Flame size={20} strokeWidth={2.2} /></span>
+      <span className={styles.streakFlame} data-on={streak.days > 0} data-paused={paused} aria-hidden>
+        <Flame size={20} strokeWidth={2.2} />
+        {paused && <Pause size={9} strokeWidth={3} className={styles.streakPauseIcon} />}
+      </span>
       <span className={styles.streakNum}><b>{streak.days}</b><span>{t('streakDays', { n: streak.days })}</span></span>
       <span className={styles.streakEyebrow}>{t('streakEyebrow')}</span>
       <span className={styles.streakWeek} role='img' aria-label={t('streakWeek', { n: streak.week.filter(Boolean).length })}>
@@ -172,7 +178,7 @@ export function StreakCard({ streak, now }: { streak: ReadingStreak; now: Date }
           <span key={i}><small>{wd[i]}</small><i className={on ? styles.on : i === 6 ? styles.streakToday : undefined} /></span>
         ))}
       </span>
-      <p className={`${styles.streakStatus} ${last ? styles.streakWarn : ''} ${streak.readToday ? styles.streakOk : ''}`}>
+      <p className={`${styles.streakStatus} ${last ? styles.streakWarn : paused ? styles.streakPause : ''} ${streak.readToday ? styles.streakOk : ''}`}>
         <span className={styles.streakDot} />{status}
       </p>
     </section>

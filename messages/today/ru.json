@@ -90,7 +90,6 @@
   "streakToday": "Серия продлена сегодня",
   "streakStart": "Прочитай страницу — и начнётся серия",
   "streakLast": "Сегодня последний день — иначе серия сгорит",
-  "streakIdle": "Сегодня ещё не читали · запас {n, plural, one {# день} few {# дня} other {# дней}}",
   "streakWeek": "Читали {n} из 7 последних дней",
   "readersEyebrow": "Чтение учеников",
   "readersToday": "из {total} читали сегодня",
@@ -110,5 +109,7 @@
   "dlSubmitted": "сдали {done} из {total}",
   "dlFilesCount": "{n, plural, one {# файл} few {# файла} other {# файлов}}",
   "uploadDone": "{n, plural, one {Загружен # файл} few {Загружено # файла} other {Загружено # файлов}}",
-  "uploadError": "Не загрузилось файлов: {n}"
+  "uploadError": "Не загрузилось файлов: {n}",
+  "streakKeep": "Почитай сегодня — и серия продолжится",
+  "streakPaused": "Пауза · {n, plural, one {остался # день} few {осталось # дня} other {осталось # дней}}"
 }

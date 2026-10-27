@@ -90,7 +90,6 @@
   "streakToday": "Streak extended today",
   "streakStart": "Read a page to start a streak",
   "streakLast": "Last day today — or the streak resets",
-  "streakIdle": "Not read yet today · {n, plural, one {# day} other {# days}} of slack",
   "streakWeek": "Read on {n} of the last 7 days",
   "readersEyebrow": "Students reading",
   "readersToday": "of {total} read today",
@@ -110,5 +109,7 @@
   "dlSubmitted": "{done} of {total} submitted",
   "dlFilesCount": "{n, plural, one {# file} other {# files}}",
   "uploadDone": "{n, plural, one {# file uploaded} other {# files uploaded}}",
-  "uploadError": "Files not uploaded: {n}"
+  "uploadError": "Files not uploaded: {n}",
+  "streakKeep": "Read today to keep the streak going",
+  "streakPaused": "Paused · {n, plural, one {# day left} other {# days left}}"
 }
