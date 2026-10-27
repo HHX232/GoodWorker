@@ -77,6 +77,25 @@
   }
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .btnSecondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  color: #6b6b78;
+}
+
 .aiEditRow {
   display: flex;
   gap: 8px;
@@ -103,6 +122,7 @@
 :global(html.theme-dark), :global(html.pomodoro-dark) {
   .eyebrow { color: rgba(255, 255, 255, 0.25); }
   .title { color: #e8eaf0; }
+  .empty { color: rgba(232, 234, 240, 0.6); }
   .footer { border-top-color: rgba(255, 255, 255, 0.07); }
   .btnSecondary { color: #a5b4fc; border-color: rgba(129, 140, 248, 0.35); &:hover { background: rgba(129, 140, 248, 0.08); } }
   .aiEditInput { background: #23263a; border-color: rgba(255, 255, 255, 0.08); color: #e8eaf0; &:focus { border-color: #818cf8; background: #1f2130; } }

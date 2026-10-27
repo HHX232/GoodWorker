@@ -20,6 +20,9 @@ export interface TodayItem {
   overdue: boolean
   href?: string
   sourceId: string
+  /** урок: id ученика (у репетитора) или репетитора (у ученика) и план — для модалки на месте */
+  personId?: string
+  lessonPlan?: LessonPlan | null
 }
 
 export interface TodayPerson {
@@ -108,7 +111,7 @@ function ctxOf(now: Date, date?: string): Ctx {
 
 type LessonLike = Pick<CalendarEvent, 'id' | 'title' | 'date' | 'startTime' | 'endTime' | 'status' | 'description' | 'subject' | 'serviceTitle'>
 
-function lessonItem(e: LessonLike, ctx: Ctx, person: string | undefined, href: string): TodayItem {
+function lessonItem(e: LessonLike & { lessonPlan?: LessonPlan | null }, ctx: Ctx, person: string | undefined, personId: string | undefined): TodayItem {
   const ended = e.date < ctx.today || (e.date === ctx.today && !!e.endTime && e.endTime <= ctx.nowTime)
   return {
     id: `lesson:${e.id}`,
@@ -120,8 +123,9 @@ function lessonItem(e: LessonLike, ctx: Ctx, person: string | undefined, href: s
     end: e.endTime || undefined,
     done: e.status === 'completed' || ended,
     overdue: false,
-    href,
     sourceId: e.id,
+    personId,
+    lessonPlan: e.lessonPlan ?? null,
   }
 }
 
@@ -182,7 +186,7 @@ export function buildTeacherDay(raw: TeacherRaw, now: Date, date?: string): Toda
   const events = (raw.calendar?.events ?? []).filter(isLive)
   const items: TodayItem[] = events
     .filter(e => e.date === ctx.date)
-    .map(e => lessonItem(e, ctx, e.studentName, '/calendar'))
+    .map(e => lessonItem(e, ctx, e.studentName, e.studentId))
 
   for (const t of raw.calendar?.tasks ?? []) {
     if (!t.dueDate) continue
@@ -242,7 +246,7 @@ export function buildStudentDay(raw: StudentRaw, now: Date, date?: string): Toda
 
   const items: TodayItem[] = live
     .filter(l => l.date === ctx.date)
-    .map(l => lessonItem(l, ctx, l.teacherName, '/student-calendar'))
+    .map(l => lessonItem(l, ctx, l.teacherName, l.teacherId))
 
   for (const h of raw.homeworks ?? []) {
     if (!h.dueAt || (h.sendAt && new Date(h.sendAt) > now)) continue

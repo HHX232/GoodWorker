@@ -5,6 +5,7 @@ import {
   type StudentRaw, type TeacherRaw, type TodayDay, type TodayRole,
 } from '@/shared/lib/today/todayModel'
 import type { CalendarEvent, CalendarTask, LessonPlan } from '@/shared/types/Calendar/calendar.types'
+import { nanoid } from 'nanoid'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
@@ -129,11 +130,24 @@ export function useToday(role: TodayRole, date?: string) {
     }
   }
 
+  /** Новое дело в календарь репетитора; true — записано. */
+  const addTask = async (task: Omit<CalendarTask, 'id'>): Promise<boolean> => {
+    const add = (c: Calendar) => ({ ...c, tasks: [...c.tasks, { ...task, id: nanoid() }] })
+    try {
+      const next = await writeCalendar(add)
+      setCalendar(() => next)
+      return true
+    } catch {
+      toast.error(t('taskSaveError'))
+      return false
+    }
+  }
+
   // повтор ждёт записи из очереди, иначе свежая загрузка вернула бы старое состояние галочек
   const retry = async () => {
     await queue.current
     await load()
   }
 
-  return { day, now, loading, partialError, retry, toggleTask, savePlan }
+  return { day, now, loading, partialError, retry, toggleTask, savePlan, addTask }
 }

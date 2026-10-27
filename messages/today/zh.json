@@ -4,7 +4,6 @@
   "prevDay": "前一天",
   "nextDay": "后一天",
   "backToToday": "回到今天",
-  "addToCalendar": "添加到日历",
   "progress": "已完成 {done} / {total}",
   "emptyToday": "今天没有待办",
   "emptyDay": "这一天没有待办",
@@ -31,13 +30,11 @@
   "planSaveError": "课程计划保存失败",
   "peopleTeacher": "学生",
   "peopleStudent": "我的老师",
-  "viewAll": "全部",
   "noPeopleTeacher": "还没有学生",
   "noPeopleStudent": "还没有老师",
   "lessonAt": "{time} 上课",
   "planOn": "{date} 的计划",
   "noPlan": "还没有课程计划",
-  "composePlan": "在日历中编写",
   "prevMonth": "上个月",
   "nextMonth": "下个月",
   "hasLessons": "有课程",
@@ -56,5 +53,11 @@
     "subtitle": "课程、任务和截止日期，一屏尽览",
     "open": "打开",
     "close": "关闭"
-  }
+  },
+  "addTask": "添加事项",
+  "actHomework": "布置作业",
+  "actMyHomework": "我的作业",
+  "actChatStudent": "给学生发消息",
+  "actChatTeacher": "给老师发消息",
+  "actCalendar": "打开日历"
 }

@@ -4,7 +4,6 @@
   "prevDay": "पिछला दिन",
   "nextDay": "अगला दिन",
   "backToToday": "आज पर लौटें",
-  "addToCalendar": "कैलेंडर में जोड़ें",
   "progress": "{total} में से {done} पूरे",
   "emptyToday": "आज के लिए कोई काम नहीं",
   "emptyDay": "इस दिन के लिए कोई काम नहीं",
@@ -31,13 +30,11 @@
   "planSaveError": "पाठ योजना सहेजी नहीं जा सकी",
   "peopleTeacher": "छात्र",
   "peopleStudent": "मेरे ट्यूटर",
-  "viewAll": "सभी",
   "noPeopleTeacher": "अभी कोई छात्र नहीं",
   "noPeopleStudent": "अभी कोई ट्यूटर नहीं",
   "lessonAt": "{time} बजे पाठ",
   "planOn": "{date} की योजना",
   "noPlan": "अभी पाठ योजना नहीं है",
-  "composePlan": "कैलेंडर में बनाएँ",
   "prevMonth": "पिछला महीना",
   "nextMonth": "अगला महीना",
   "hasLessons": "पाठ हैं",
@@ -56,5 +53,11 @@
     "subtitle": "पाठ, कार्य और समय-सीमाएँ — एक ही स्क्रीन पर",
     "open": "खोलें",
     "close": "बंद करें"
-  }
+  },
+  "addTask": "काम जोड़ें",
+  "actHomework": "गृहकार्य दें",
+  "actMyHomework": "मेरा गृहकार्य",
+  "actChatStudent": "छात्र को संदेश",
+  "actChatTeacher": "ट्यूटर को संदेश",
+  "actCalendar": "कैलेंडर खोलें"
 }

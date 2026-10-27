@@ -4,7 +4,6 @@
   "prevDay": "Previous day",
   "nextDay": "Next day",
   "backToToday": "Back to today",
-  "addToCalendar": "Add to calendar",
   "progress": "{done} of {total} done",
   "emptyToday": "Nothing on for today",
   "emptyDay": "Nothing on for this day",
@@ -31,13 +30,11 @@
   "planSaveError": "Couldn't save the lesson plan",
   "peopleTeacher": "Students",
   "peopleStudent": "My tutors",
-  "viewAll": "All",
   "noPeopleTeacher": "No students yet",
   "noPeopleStudent": "No tutors yet",
   "lessonAt": "lesson at {time}",
   "planOn": "plan for {date}",
   "noPlan": "No lesson plan yet",
-  "composePlan": "Write one in the calendar",
   "prevMonth": "Previous month",
   "nextMonth": "Next month",
   "hasLessons": "has lessons",
@@ -56,5 +53,11 @@
     "subtitle": "Lessons, tasks and deadlines on one screen",
     "open": "Open",
     "close": "Close"
-  }
+  },
+  "addTask": "Add a task",
+  "actHomework": "Assign homework",
+  "actMyHomework": "My homework",
+  "actChatStudent": "Message student",
+  "actChatTeacher": "Message tutor",
+  "actCalendar": "Open calendar"
 }

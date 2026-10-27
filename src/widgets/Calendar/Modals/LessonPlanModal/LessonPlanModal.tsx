@@ -4,7 +4,8 @@ import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindo
 import {EditableStep, LessonPlanSteps, StepStatus} from '@/shared/ui/base/LessonPlanSteps/LessonPlanSteps'
 import {LessonPlan, LessonPlanStep} from '@/shared/types/Calendar/calendar.types'
 import {useTranslations} from 'next-intl'
-import {useEffect, useState} from 'react'
+import Link from 'next/link'
+import {useEffect, useState, type ReactNode} from 'react'
 import {toast} from 'sonner'
 import styles from './LessonPlanModal.module.scss'
 
@@ -16,6 +17,32 @@ interface LessonPlanModalProps {
   onSave?: (plan: LessonPlan) => void | boolean | Promise<void | boolean>
   /** Только просмотр (ученик): без ИИ-правки и сохранения, шаги не редактируются. */
   readOnly?: boolean
+  /** Строка над заголовком вместо предмета плана (дата, время, собеседник). */
+  eyebrow?: ReactNode
+  /** Переходы под планом: ссылка или действие. */
+  actions?: LessonPlanAction[]
+  /** Плана нет: модалка всё равно открывается с этим текстом и переходами. */
+  emptyText?: string
+}
+
+export interface LessonPlanAction {
+  label: string
+  icon?: ReactNode
+  href?: string
+  onClick?: () => void
+}
+
+function Actions({actions}: {actions?: LessonPlanAction[]}) {
+  if (!actions?.length) return null
+  return (
+    <div className={styles.actions}>
+      {actions.map((a) => a.href ? (
+        <Link key={a.label} href={a.href} className={styles.btnSecondary}>{a.icon}{a.label}</Link>
+      ) : (
+        <button key={a.label} type='button' className={styles.btnSecondary} onClick={a.onClick}>{a.icon}{a.label}</button>
+      ))}
+    </div>
+  )
 }
 
 function planToSteps(plan: LessonPlan): EditableStep[] {
@@ -39,7 +66,7 @@ function stepsToPlan(steps: EditableStep[], base: LessonPlan): LessonPlan {
   }
 }
 
-export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly}: LessonPlanModalProps) {
+export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebrow, actions, emptyText}: LessonPlanModalProps) {
   const t = useTranslations('calendar.lessonPlan')
   const [steps, setSteps] = useState<EditableStep[]>([])
   const [dirty, setDirty] = useState(false)
@@ -56,7 +83,22 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly}: Lesso
     }
   }, [plan])
 
-  if (!plan) return null
+  const header = (
+    <div className={styles.headerLeft}>
+      <div className={styles.eyebrow}>{eyebrow ?? plan?.subject}</div>
+      <div className={styles.title}>{t('modalTitle')}</div>
+    </div>
+  )
+
+  if (!plan) {
+    if (!emptyText) return null
+    return (
+      <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={header}>
+        <div className={styles.body}><p className={styles.empty}>{emptyText}</p></div>
+        {actions?.length ? <div className={styles.footer}><Actions actions={actions} /></div> : null}
+      </ModalWindowDefault>
+    )
+  }
 
   const handleChangeSteps = (next: EditableStep[]) => {
     setSteps(next)
@@ -91,13 +133,6 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly}: Lesso
     }
   }
 
-  const header = (
-    <div className={styles.headerLeft}>
-      <div className={styles.eyebrow}>{plan.subject}</div>
-      <div className={styles.title}>{t('modalTitle')}</div>
-    </div>
-  )
-
   if (readOnly) {
     return (
       <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={header}>
@@ -110,6 +145,7 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly}: Lesso
             ].filter((s) => s.steps.length > 0)}
           />
         </div>
+        {actions?.length ? <div className={styles.footer}><Actions actions={actions} /></div> : null}
       </ModalWindowDefault>
     )
   }
@@ -127,6 +163,7 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly}: Lesso
       </div>
 
       <div className={styles.footer}>
+        <Actions actions={actions} />
         <div className={styles.footerRow}>
           <button type='button' className={styles.btnSecondary} onClick={() => setAiEditOpen((v) => !v)}>
             {t('aiEditButton')}

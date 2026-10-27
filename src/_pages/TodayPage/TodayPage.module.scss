@@ -82,16 +82,6 @@
   color: var(--ink);
 }
 
-.textLink {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-ink);
-  transition: color 0.15s ease;
-
-  &:hover {
-    color: var(--ink);
-  }
-}
 
 .muted {
   font-size: 14px;
@@ -162,10 +152,6 @@
   }
 }
 
-.personOpen {
-  border-radius: 18px 18px 0 0;
-}
-
 .personText {
   display: flex;
   flex: 1;
@@ -200,21 +186,6 @@
 .personChevron {
   flex-shrink: 0;
   color: var(--ink-3);
-}
-
-.noPlan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 10px 14px 12px 62px;
-  border-top: 1px dashed var(--line);
-  border-radius: 0 0 18px 18px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  font-size: 13px;
-  color: var(--ink-2);
 }
 
 .avatar {
@@ -265,6 +236,11 @@
 .calDay {
   position: relative;
   display: grid;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
   place-items: center;
   aspect-ratio: 1;
   max-width: 34px;
@@ -302,6 +278,11 @@
   border-radius: 50%;
   background: var(--accent-strong);
   transform: translateX(-50%);
+}
+
+.calSel {
+  box-shadow: inset 0 0 0 2px var(--accent-strong);
+  font-weight: 700;
 }
 
 .calToday .calDot {
@@ -362,6 +343,9 @@
 
 .plus {
   display: grid;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   flex-shrink: 0;
   place-items: center;
   width: 56px;
@@ -457,11 +441,19 @@
   transition: background 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-a.item:hover {
+button.item {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:is(a, button).item:hover {
   transform: translateX(2px);
 }
 
-a.item:not(.itemDone):hover {
+:is(a, button).item:not(.itemDone):hover {
   background: var(--line);
 }
 
@@ -658,6 +650,9 @@ a.item:not(.itemDone):hover {
 
 .primaryBtn {
   margin-top: 12px;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
   padding: 12px 22px;
   border-radius: 14px;
   background: var(--accent);
@@ -943,7 +938,7 @@ a.item:not(.itemDone):hover {
   .right {
     grid-column: 2;
     grid-row: 1 / span 2;
-    padding: 32px 24px 32px 0;
+    padding: 32px 24px 32px 28px;
   }
 
   .clockTime {

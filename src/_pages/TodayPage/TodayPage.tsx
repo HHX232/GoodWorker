@@ -1,18 +1,21 @@
 'use client'
 
-import { initialsOf, localDateKey, minutesUntil, type TodayDay, type TodayItem, type TodayPerson, type TodayRole } from '@/shared/lib/today/todayModel'
-import { LessonPlanModal } from '@/widgets/Calendar/Modals/LessonPlanModal/LessonPlanModal'
+import { initialsOf, localDateKey, minutesUntil, type TodayDay, type TodayItem, type TodayRole } from '@/shared/lib/today/todayModel'
+import { LessonPlanModal, type LessonPlanAction } from '@/widgets/Calendar/Modals/LessonPlanModal/LessonPlanModal'
+import { CalendarTaskCreateModal } from '@/widgets/Calendar/Modals/CalendarTaskCreateModal/CalendarTaskCreateModal'
 import {
-  ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, FolderClock, GraduationCap, Plus, RotateCw, X,
+  ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, FolderClock, GraduationCap, MessageCircle, Plus, RotateCw, X,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
 import styles from './TodayPage.module.scss'
 import { useToday } from './useToday'
 import { DevPaletteTab } from './DevPaletteTab'
 import { usePalette } from '@/shared/lib/today/todayPalette'
 import { todayFont } from '@/shared/lib/today/todayFont'
+import type { LessonPlan } from '@/shared/types/Calendar/calendar.types'
 
 // глобальный reset ставит font-family: var(--font-main) каждому тегу — на странице подменяем переменную (см. .page)
 
@@ -34,14 +37,18 @@ interface Props {
   role: TodayRole
 }
 
+/** Что открыто в модалке урока: урок из ленты или человек слева (его ближайший план). */
+type Open = { item: string } | { person: string }
+
 export function TodayPage({ role }: Props) {
   const t = useTranslations('today')
   const locale = useLocale()
   const [picked, setPicked] = useState<string | null>(null)
-  const { day, now, loading, partialError, retry, toggleTask, savePlan } = useToday(role, picked ?? undefined)
-  const [openPerson, setOpenPerson] = useState<TodayPerson | null>(null)
-  const [noPlanId, setNoPlanId] = useState<string | null>(null)
+  const { day, now, loading, partialError, retry, toggleTask, savePlan, addTask } = useToday(role, picked ?? undefined)
+  const [open, setOpen] = useState<Open | null>(null)
+  const [creating, setCreating] = useState(false)
   const palette = usePalette()
+  const router = useRouter()
 
   const today = now ? localDateKey(now) : null
   const date = picked ?? today
@@ -51,12 +58,31 @@ export function TodayPage({ role }: Props) {
   const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, o).format(d)
   const dateObj = date ? parseKey(date) : null
 
-  const onPerson = (p: TodayPerson) => {
-    if (p.plan) setOpenPerson(p)
-    else setNoPlanId(id => (id === p.id ? null : p.id))
+  // урок модалки — из пересобранного дня, поэтому план после сохранения свежий
+  const lesson = lessonOf(open, day)
+  const openChat = async (otherId: string) => {
+    try {
+      const r = await fetch('/api/chat/conversations', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ otherId }),
+      })
+      const data = await r.json().catch(() => null)
+      router.push(r.ok && data?.conversation?.id ? `/chats?conversationId=${data.conversation.id}` : '/chats')
+    } catch {
+      router.push('/chats')
+    }
   }
-  // свежий план после сохранения — из пересобранного дня
-  const modalPlan = openPerson ? day?.people.find(p => p.id === openPerson.id)?.plan ?? openPerson.plan : null
+  const lessonActions = !lesson ? [] : ([
+    role === 'teacher'
+      ? lesson.personId && { label: t('actHomework'), icon: <BookOpen size={15} aria-hidden />, href: `/homework/create?studentId=${lesson.personId}` }
+      : { label: t('actMyHomework'), icon: <BookOpen size={15} aria-hidden />, href: '/homework' },
+    lesson.personId && { label: t(role === 'teacher' ? 'actChatStudent' : 'actChatTeacher'), icon: <MessageCircle size={15} aria-hidden />, onClick: () => void openChat(lesson.personId!) },
+    { label: t('actCalendar'), icon: <CalendarDays size={15} aria-hidden />, href: calendarHref },
+  ] as (LessonPlanAction | '' | undefined)[]).filter((a): a is LessonPlanAction => !!a)
+  const eyebrow = lesson && [
+    lesson.date && fmt(parseKey(lesson.date), { day: 'numeric', month: 'long' }),
+    lesson.start && (lesson.end ? `${lesson.start}–${lesson.end}` : lesson.start),
+    lesson.person,
+  ].filter(Boolean).join(' · ')
 
   return (
     <div className={`${styles.page} ${todayFont.variable}`} data-palette={palette}>
@@ -66,7 +92,6 @@ export function TodayPage({ role }: Props) {
           <section className={styles.people} aria-labelledby='today-people'>
             <div className={styles.blockHead}>
               <h2 id='today-people' className={styles.blockTitle}>{t(role === 'teacher' ? 'peopleTeacher' : 'peopleStudent')}</h2>
-              <Link href={calendarHref} className={styles.textLink}>{t('viewAll')}</Link>
             </div>
             {!day ? (
               <div className={styles.peopleList}>{[0, 1, 2].map(i => <div key={i} className={`${styles.skel} ${styles.skelPerson}`} />)}</div>
@@ -76,13 +101,7 @@ export function TodayPage({ role }: Props) {
               <ul className={styles.peopleList}>
                 {day.people.map(p => (
                   <li key={p.id}>
-                    <button
-                      type='button'
-                      className={`${styles.person} ${noPlanId === p.id ? styles.personOpen : ''}`}
-                      onClick={() => onPerson(p)}
-                      aria-expanded={p.plan ? undefined : noPlanId === p.id}
-                      aria-haspopup={p.plan ? 'dialog' : undefined}
-                    >
+                    <button type='button' className={styles.person} onClick={() => setOpen({ person: p.id })} aria-haspopup='dialog'>
                       <Avatar name={p.name} initials={p.initials} url={p.avatarUrl} bg={p.avatarColor} fg={p.avatarTextColor} />
                       <span className={styles.personText}>
                         <span className={styles.personName}>{p.name}</span>
@@ -94,12 +113,6 @@ export function TodayPage({ role }: Props) {
                       </span>
                       <ChevronRight size={16} className={styles.personChevron} aria-hidden />
                     </button>
-                    {noPlanId === p.id && (
-                      <div className={styles.noPlan}>
-                        <span>{t('noPlan')}</span>
-                        {role === 'teacher' && <Link href='/calendar' className={styles.textLink}>{t('composePlan')}</Link>}
-                      </div>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -108,8 +121,9 @@ export function TodayPage({ role }: Props) {
 
           <MiniCalendar
             today={today}
+            selected={date}
             lessonDates={day?.lessonDates ?? []}
-            href={calendarHref}
+            onPick={key => setPicked(key === today ? null : key)}
             locale={locale}
           />
         </aside>
@@ -140,9 +154,11 @@ export function TodayPage({ role }: Props) {
                 </span>
               </div>
             </div>
-            <Link href={calendarHref} className={styles.plus} aria-label={t('addToCalendar')} title={t('addToCalendar')}>
-              <Plus size={22} strokeWidth={2.2} />
-            </Link>
+            {role === 'teacher' && (
+              <button type='button' className={styles.plus} onClick={() => setCreating(true)} aria-label={t('addTask')} title={t('addTask')}>
+                <Plus size={22} strokeWidth={2.2} />
+              </button>
+            )}
           </header>
 
           {day && day.totalCount > 0 && (
@@ -168,7 +184,9 @@ export function TodayPage({ role }: Props) {
               <EmptyArt />
               <p className={styles.emptyTitle}>{t(isToday ? 'emptyToday' : 'emptyDay')}</p>
               <p className={styles.muted}>{t('emptyHint')}</p>
-              <Link href={calendarHref} className={styles.primaryBtn}>{t('openCalendar')}</Link>
+              {role === 'teacher'
+                ? <button type='button' className={styles.primaryBtn} onClick={() => setCreating(true)}>{t('addTask')}</button>
+                : <Link href={calendarHref} className={styles.primaryBtn}>{t('openCalendar')}</Link>}
             </div>
           ) : day ? (
             <ol className={styles.feed}>
@@ -177,7 +195,7 @@ export function TodayPage({ role }: Props) {
                   <span className={styles.gutter} aria-hidden>
                     {item.done ? <Check size={16} strokeWidth={2.6} className={styles.tick} /> : <span className={styles.dash} />}
                   </span>
-                  <ItemCard item={item} role={role} onToggle={() => toggleTask(item.sourceId)} />
+                  <ItemCard item={item} role={role} onToggle={() => toggleTask(item.sourceId)} onOpen={() => setOpen({ item: item.id })} />
                 </li>
               ))}
             </ol>
@@ -207,15 +225,48 @@ export function TodayPage({ role }: Props) {
       </div>
 
       <LessonPlanModal
-        isOpen={!!modalPlan}
-        onClose={() => setOpenPerson(null)}
-        plan={modalPlan?.lessonPlan ?? null}
+        isOpen={!!lesson}
+        onClose={() => setOpen(null)}
+        plan={lesson?.plan ?? null}
         readOnly={role === 'student'}
-        onSave={role === 'teacher' && modalPlan ? plan => savePlan(modalPlan.eventId, plan) : undefined}
+        onSave={role === 'teacher' && lesson?.eventId ? plan => savePlan(lesson.eventId!, plan) : undefined}
+        eyebrow={eyebrow || undefined}
+        actions={lessonActions}
+        emptyText={lesson ? t('noPlan') : undefined}
       />
+      {role === 'teacher' && (
+        <CalendarTaskCreateModal
+          isOpen={creating}
+          onClose={() => setCreating(false)}
+          onSave={async task => {
+            if (await addTask({ ...task, dueDate: task.dueDate || date || undefined })) setCreating(false)
+          }}
+        />
+      )}
       <DevPaletteTab value={palette} />
     </div>
   )
+}
+
+interface OpenLesson {
+  eventId?: string
+  plan: LessonPlan | null
+  personId?: string
+  person?: string
+  date?: string
+  start?: string
+  end?: string
+}
+
+function lessonOf(open: Open | null, day: TodayDay | null): OpenLesson | null {
+  if (!open || !day) return null
+  if ('item' in open) {
+    const i = day.items.find(x => x.id === open.item)
+    return i ? { eventId: i.sourceId, plan: i.lessonPlan ?? null, personId: i.personId, person: i.person, date: day.date, start: i.start, end: i.end } : null
+  }
+  const p = day.people.find(x => x.id === open.person)
+  if (!p) return null
+  return { eventId: p.plan?.eventId, plan: p.plan?.lessonPlan ?? null, personId: p.id, person: p.name, date: p.plan?.date, start: p.plan?.startTime }
 }
 
 function NextLesson({ day, now }: { day: TodayDay; now: Date }) {
@@ -235,7 +286,7 @@ function NextLesson({ day, now }: { day: TodayDay; now: Date }) {
 
 const KIND_ICON = { lesson: GraduationCap, homework: BookOpen, deadline: FolderClock } as const
 
-function ItemCard({ item, role, onToggle }: { item: TodayItem; role: TodayRole; onToggle: () => void }) {
+function ItemCard({ item, role, onToggle, onOpen }: { item: TodayItem; role: TodayRole; onToggle: () => void; onOpen: () => void }) {
   const t = useTranslations('today')
   const cls = `${styles.item} ${item.done ? styles.itemDone : ''} ${item.overdue ? styles.itemOverdue : ''}`
 
@@ -296,6 +347,7 @@ function ItemCard({ item, role, onToggle }: { item: TodayItem; role: TodayRole; 
     </>
   )
 
+  if (item.kind === 'lesson') return <button type='button' className={cls} onClick={onOpen} aria-haspopup='dialog'>{body}</button>
   return item.href ? <Link href={item.href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
@@ -313,7 +365,9 @@ function Avatar({ name, initials, url, bg, fg, small }: { name: string; initials
   )
 }
 
-function MiniCalendar({ today, lessonDates, href, locale }: { today: string | null; lessonDates: string[]; href: string; locale: string }) {
+function MiniCalendar({ today, selected, lessonDates, onPick, locale }: {
+  today: string | null; selected: string | null; lessonDates: string[]; onPick: (key: string) => void; locale: string
+}) {
   const t = useTranslations('today')
   const [offset, setOffset] = useState(0)
   if (!today) return <section className={styles.cal}><div className={`${styles.skel} ${styles.skelCal}`} /></section>
@@ -344,16 +398,18 @@ function MiniCalendar({ today, lessonDates, href, locale }: { today: string | nu
           const key = localDateKey(new Date(first.getFullYear(), first.getMonth(), i + 1))
           const lesson = has.has(key)
           return (
-            <Link
+            <button
+              type='button'
               key={key}
-              href={href}
-              className={`${styles.calDay} ${key === today ? styles.calToday : ''} ${key < today ? styles.calPast : ''}`}
+              onClick={() => onPick(key)}
+              className={`${styles.calDay} ${key === today ? styles.calToday : ''} ${key === selected && key !== today ? styles.calSel : ''} ${key < today ? styles.calPast : ''}`}
               aria-current={key === today ? 'date' : undefined}
+              aria-pressed={key === selected}
               aria-label={lesson ? `${i + 1}, ${t('hasLessons')}` : undefined}
             >
               {i + 1}
               {lesson && <span className={styles.calDot} aria-hidden />}
-            </Link>
+            </button>
           )
         })}
       </div>
