@@ -40,6 +40,13 @@
 
   --font-main: var(--font-today), 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
+  // смена палитры — мгновенно (флаг ставит choosePalette): иначе `transition: background` красит
+  // кнопки («+», стрелка рекламы, день календаря) из старого акцента и в фоновой вкладке застревает на нём
+  :global(html[data-today-palette-switch]) &,
+  :global(html[data-today-palette-switch]) & * {
+    transition: none !important;
+  }
+
   @include dark {
     --bg: #0f1014;
     --shell: #17191f;

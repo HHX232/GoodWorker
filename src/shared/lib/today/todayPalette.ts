@@ -38,5 +38,9 @@ export function usePalette(): Palette {
 
 export function choosePalette(id: Palette) {
   try { localStorage.setItem(KEY, id) } catch { /* без localStorage выбор не запомнится */ }
+  // кадр с новой палитрой рисуется без transition (см. _todayTokens.scss), затем переходы возвращаются
+  const root = document.documentElement
+  root.setAttribute('data-today-palette-switch', '')
   window.dispatchEvent(new Event(EVENT))
+  requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-today-palette-switch')))
 }
