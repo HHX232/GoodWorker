@@ -12,7 +12,10 @@ interface LessonPlanModalProps {
   isOpen: boolean
   onClose: () => void
   plan: LessonPlan | null
-  onSave?: (plan: LessonPlan) => void
+  /** Вернёт false (или Promise<false>) — сохранить не удалось, правки остаются несохранёнными. */
+  onSave?: (plan: LessonPlan) => void | boolean | Promise<void | boolean>
+  /** Только просмотр (ученик): без ИИ-правки и сохранения, шаги не редактируются. */
+  readOnly?: boolean
 }
 
 function planToSteps(plan: LessonPlan): EditableStep[] {
@@ -36,7 +39,7 @@ function stepsToPlan(steps: EditableStep[], base: LessonPlan): LessonPlan {
   }
 }
 
-export function LessonPlanModal({isOpen, onClose, plan, onSave}: LessonPlanModalProps) {
+export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly}: LessonPlanModalProps) {
   const t = useTranslations('calendar.lessonPlan')
   const [steps, setSteps] = useState<EditableStep[]>([])
   const [dirty, setDirty] = useState(false)
@@ -60,9 +63,9 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave}: LessonPlanModal
     setDirty(true)
   }
 
-  const handleSave = () => {
-    onSave?.(stepsToPlan(steps, plan))
-    setDirty(false)
+  const handleSave = async () => {
+    const ok = await onSave?.(stepsToPlan(steps, plan))
+    if (ok !== false) setDirty(false)
   }
 
   const handleAiEdit = async () => {
@@ -94,6 +97,22 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave}: LessonPlanModal
       <div className={styles.title}>{t('modalTitle')}</div>
     </div>
   )
+
+  if (readOnly) {
+    return (
+      <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={header}>
+        <div className={styles.body}>
+          <LessonPlanSteps
+            sections={[
+              {label: t('sectionReview'), steps: plan.reviewSteps.map((s) => ({...s, status: s.status ?? 'success'}))},
+              {label: t('sectionActive'), steps: plan.activeSteps.map((s) => ({...s, status: 'active' as const}))},
+              {label: t('sectionUpcoming'), steps: plan.upcomingSteps.map((s) => ({...s, status: 'upcoming' as const}))},
+            ].filter((s) => s.steps.length > 0)}
+          />
+        </div>
+      </ModalWindowDefault>
+    )
+  }
 
   return (
     <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={header}>
