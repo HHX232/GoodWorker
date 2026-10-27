@@ -1558,3 +1558,14 @@ model ChessSettings {
   vipRewards Json
   updatedAt  DateTime @updatedAt
 }
+
+// «Сегодня»: дневная цель чтения ученика по книге (страниц в день). Строки нет — DEFAULT_DAILY_PAGES.
+// ponytail: без relation к TutorFile/Student (их модели здесь не трогаем) — после удаления книги строка остаётся сиротой, на выдачу не влияет.
+model TodayReadingGoal {
+  fileId      String
+  studentId   String
+  pagesPerDay Int
+  updatedAt   DateTime @updatedAt
+
+  @@id([fileId, studentId])
+}

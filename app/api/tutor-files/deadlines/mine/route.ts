@@ -15,9 +15,10 @@ export async function GET() {
 
     const deadlines = dropboxes.map(dropbox => {
       const mySubfolder = folders.find(f => f.parentId === dropbox.id && f.restrictedToStudentId === user.id)
-      const mySubmission = mySubfolder
-        ? files.filter(f => f.folderId === mySubfolder.id && f.uploadedByRole === 'STUDENT').sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0]
-        : undefined
+      const mine = mySubfolder
+        ? files.filter(f => f.folderId === mySubfolder.id && f.uploadedByRole === 'STUDENT').sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        : []
+      const mySubmission = mine[0]
       return {
         folderId: dropbox.id,
         folderName: dropbox.name,
@@ -25,6 +26,10 @@ export async function GET() {
         submitted: !!mySubmission,
         submittedAt: mySubmission ? mySubmission.createdAt.toISOString() : null,
         late: !!mySubmission && mySubmission.createdAt > dropbox.submissionDeadline!,
+        // для «Сегодня»: куда догружать (своя подпапка), кому писать и что уже сдано
+        subfolderId: mySubfolder?.id ?? null,
+        teacherId: dropbox.teacherId,
+        files: mine.slice(-5).map(f => f.name),
       }
     })
 

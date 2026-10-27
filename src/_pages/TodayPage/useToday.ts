@@ -35,28 +35,32 @@ export function useNow(): Date | null {
   return useMemo(() => (minute ? new Date(minute * 60000) : null), [minute])
 }
 
+const readingUrl = () => `/api/today/reading?tz=${new Date().getTimezoneOffset()}`
+
 async function loadTeacher(): Promise<TeacherRaw> {
-  const [calendar, students, homeworks, deadlines] = await Promise.all([
+  const [calendar, students, homeworks, deadlines, reading] = await Promise.all([
     pick('/api/teacher/calendar', (d: { events?: CalendarEvent[]; tasks?: CalendarTask[]; categoryIds?: string[] }) =>
       ({ events: d.events ?? [], tasks: d.tasks ?? [], categoryIds: d.categoryIds ?? [] })),
     pick('/api/teacher/students', (d: { students: TeacherRaw['students'] }) => d.students ?? []),
     pick('/api/homework', (d: { homeworks: TeacherRaw['homeworks'] }) => d.homeworks ?? []),
     pick('/api/tutor-files/deadlines', (d: { deadlines: TeacherRaw['deadlines'] }) => d.deadlines ?? []),
+    pick(readingUrl(), (d: NonNullable<TeacherRaw['reading']>) => d),
   ])
-  return { calendar, students, homeworks, deadlines }
+  return { calendar, students, homeworks, deadlines, reading }
 }
 
 async function loadStudent(): Promise<StudentRaw> {
   // уроки из календарей репетиторов — с начала прошлого месяца: хватает и для ленты (листание дней), и для точек мини-календаря
   const now = new Date()
   const from = localDateKey(new Date(now.getFullYear(), now.getMonth() - 1, 1))
-  const [calendar, plans, homeworks, deadlines] = await Promise.all([
+  const [calendar, plans, homeworks, deadlines, reading] = await Promise.all([
     pick('/api/student/calendar', (d: { events?: CalendarEvent[] }) => ({ events: d.events ?? [] })),
     pick(`/api/today/plans?date=${from}`, (d: NonNullable<StudentRaw['plans']>) => d),
     pick('/api/homework/mine', (d: { homeworks: StudentRaw['homeworks'] }) => d.homeworks ?? []),
     pick('/api/tutor-files/deadlines/mine', (d: { deadlines: StudentRaw['deadlines'] }) => d.deadlines ?? []),
+    pick(readingUrl(), (d: NonNullable<StudentRaw['reading']>) => d),
   ])
-  return { calendar, plans, homeworks, deadlines }
+  return { calendar, plans, homeworks, deadlines, reading }
 }
 
 export function useToday(role: TodayRole, date?: string) {
@@ -191,11 +195,50 @@ export function useToday(role: TodayRole, date?: string) {
     }
   }
 
+  /** Ученик меняет дневную цель по книге: сразу в ленте, откат при ошибке. */
+  const setGoal = async (fileId: string, goal: number) => {
+    const reading = (raw as StudentRaw | null)?.reading
+    const before = reading?.books.find(b => b.id === fileId)?.goal
+    if (!reading || before === undefined || before === goal) return
+    const put = (g: number) => setRaw(r => {
+      const rd = (r as StudentRaw | null)?.reading
+      return rd ? { ...(r as StudentRaw), reading: { ...rd, books: rd.books.map(b => (b.id === fileId ? { ...b, goal: g } : b)) } } : r
+    })
+    put(goal)
+    try {
+      const r = await fetch('/api/today/reading/goal', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId, pagesPerDay: goal }),
+      })
+      if (!r.ok) throw new Error(String(r.status))
+    } catch {
+      put(before)
+      toast.error(t('goalSaveError'))
+    }
+  }
+
+  /** Ученик догружает файлы в свою подпапку срока (тот же POST, что на /files); потом лента перечитывается. */
+  const uploadToFolder = async (folderId: string, files: File[]): Promise<boolean> => {
+    let ok = 0
+    for (const file of files) {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('folderId', folderId)
+      const r = await fetch('/api/tutor-files/files', { method: 'POST', body: form }).catch(() => null)
+      if (r?.ok) ok++
+    }
+    if (ok < files.length) toast.error(t('uploadError', { n: files.length - ok }))
+    if (ok > 0) {
+      toast.success(t('uploadDone', { n: ok }))
+      await load()
+    }
+    return ok === files.length
+  }
+
   // повтор ждёт записи из очереди, иначе свежая загрузка вернула бы старое состояние галочек
   const retry = async () => {
     await queue.current
     await load()
   }
 
-  return { day, raw, now, loading, partialError, retry, toggleTask, savePlan, addTask, saveEvents, generatePlan }
+  return { day, raw, now, loading, partialError, retry, toggleTask, savePlan, addTask, saveEvents, generatePlan, setGoal, uploadToFolder }
 }

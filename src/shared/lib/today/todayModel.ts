@@ -2,9 +2,10 @@
 // Сводит сырые ответы API в ленту дел и список людей. Даты — местные 'YYYY-MM-DD', как в календаре.
 import { formatDateKey } from '@/shared/helpers/calendar/calendar.helpers'
 import type { CalendarEvent, CalendarTask, LessonPlan } from '@/shared/types/Calendar/calendar.types'
+import type { ReadingCover, ReadingSummary } from './readingModel'
 
 export type TodayRole = 'teacher' | 'student'
-export type TodayKind = 'lesson' | 'task' | 'homework' | 'deadline'
+export type TodayKind = 'lesson' | 'task' | 'homework' | 'deadline' | 'reading'
 
 export interface TodayItem {
   id: string
@@ -23,6 +24,15 @@ export interface TodayItem {
   /** урок: id ученика (у репетитора) или репетитора (у ученика) и план — для модалки на месте */
   personId?: string
   lessonPlan?: LessonPlan | null
+  /** чтение: страниц сегодня / цель (у репетитора — сколько учеников выполнили цель / сколько читают); сдача файлов у репетитора: сдали / всего */
+  progress?: { done: number; total: number }
+  cover?: ReadingCover
+  /** чтение ученика: где остановился */
+  lastPage?: number
+  /** чтение у репетитора: кто читает книгу */
+  readers?: { id: string; pagesToday: number; goal: number }[]
+  /** сдача файлов у ученика: имена уже сданных файлов */
+  files?: string[]
 }
 
 export interface TodayPerson {
@@ -67,13 +77,18 @@ export interface TeacherRaw {
     assignments: { id: string; status: string; reviewedAt?: string | null; student?: { id: string; name: string } | null }[]
   }[] | null // GET /api/homework
   deadlines: { folderId: string; folderName: string; deadline: string; students: { submitted: boolean }[] }[] | null // GET /api/tutor-files/deadlines
+  reading?: Extract<ReadingSummary, { role: 'teacher' }> | null // GET /api/today/reading
 }
 
 export interface StudentRaw {
   calendar: { events: CalendarEvent[] } | null // GET /api/student/calendar
   plans: { teachers: { id: string; name: string; avatarUrl: string | null }[]; lessons: StudentPlanLesson[] } | null // GET /api/today/plans
   homeworks: { id: string; title: string; dueAt: string | null; sendAt?: string | null; status: string; href?: string }[] | null // GET /api/homework/mine
-  deadlines: { folderId: string; folderName: string; deadline: string; submitted: boolean }[] | null // GET /api/tutor-files/deadlines/mine
+  deadlines: {
+    folderId: string; folderName: string; deadline: string; submitted: boolean
+    subfolderId?: string | null; teacherId?: string; files?: string[]
+  }[] | null // GET /api/tutor-files/deadlines/mine
+  reading?: Extract<ReadingSummary, { role: 'student' }> | null // GET /api/today/reading
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -222,7 +237,17 @@ export function buildTeacherDay(raw: TeacherRaw, now: Date, date?: string): Toda
     items.push({
       id: `dl:${d.folderId}`, kind: 'deadline', title: d.folderName, start: hhmm(due),
       done: d.students.length > 0 && d.students.every(s => s.submitted), overdue: false,
-      href: `/files?folder=${d.folderId}`, sourceId: d.folderId,
+      sourceId: d.folderId, progress: { done: d.students.filter(s => s.submitted).length, total: d.students.length },
+    })
+  }
+
+  // чтение — про «сегодня»: на другие дни страниц за день нет
+  for (const b of ctx.isToday ? raw.reading?.books ?? [] : []) {
+    const met = b.readers.filter(r => r.pagesToday >= r.goal).length
+    items.push({
+      id: `read:${b.id}`, kind: 'reading', title: b.title, done: met === b.readers.length, overdue: false,
+      href: `/files/books/${b.id}`, sourceId: b.id, cover: b.cover, readers: b.readers,
+      progress: { done: met, total: b.readers.length },
     })
   }
 
@@ -267,7 +292,15 @@ export function buildStudentDay(raw: StudentRaw, now: Date, date?: string): Toda
     items.push({
       id: `dl:${d.folderId}`, kind: 'deadline', title: d.folderName, start: hhmm(due),
       done: d.submitted, overdue: !d.submitted && due < now,
-      href: `/files?folder=${d.folderId}`, sourceId: d.folderId,
+      sourceId: d.folderId, files: d.files ?? [], personId: d.teacherId,
+    })
+  }
+
+  for (const b of ctx.isToday ? raw.reading?.books ?? [] : []) {
+    items.push({
+      id: `read:${b.id}`, kind: 'reading', title: b.title, done: b.pagesToday >= b.goal, overdue: false,
+      href: `/files/books/${b.id}`, sourceId: b.id, cover: b.cover, lastPage: b.lastPage,
+      progress: { done: b.pagesToday, total: b.goal },
     })
   }
 

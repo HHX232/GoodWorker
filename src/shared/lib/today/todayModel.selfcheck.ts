@@ -74,7 +74,7 @@ assert.equal(localDateKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
   assert.equal(byId['hw:a2'].done, true)
   assert.equal(byId['dl:f-all'].done, true)
   assert.equal(byId['dl:f-some'].done, false)
-  assert.equal(byId['dl:f-some'].href, '/files?folder=f-some')
+  assert.equal(byId['dl:f-some'].href, undefined) // срок открывается окном на странице
   // со временем (дедлайны 09:00, 18:00) — раньше, без времени (ДЗ) — в конце
   assert.deepEqual(day.items.map(i => i.id).slice(0, 2), ['dl:f-some', 'dl:f-all'])
 }
@@ -221,6 +221,29 @@ assert.equal(localDateKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
   }
   if (tz0 === undefined) delete process.env.TZ
   else process.env.TZ = tz0
+}
+
+// чтение: только на сегодня; ученик — сделано, когда страниц за день не меньше цели; репетитор — когда все читающие её выполнили
+{
+  const cover = { url: null, spineColor: '#7a2e3a' }
+  const reading = { role: 'student' as const, streak: { days: 3, readToday: true, idleLeft: 2, week: Array(7).fill(false) }, books: [
+    { id: 'k1', title: 'Капитанская дочка', cover, pageCount: 212, lastPage: 47, pagesToday: 12, goal: 10 },
+    { id: 'k2', title: 'Алгебра', cover, pageCount: 300, lastPage: 5, pagesToday: 4, goal: 10 },
+  ] }
+  const raw = { calendar: { events: [] }, plans: null, homeworks: [], deadlines: [], reading }
+  const day = buildStudentDay(raw, now)
+  const byId = Object.fromEntries(day.items.map(i => [i.id, i]))
+  assert.equal(byId['read:k1'].done, true)
+  assert.deepEqual(byId['read:k2'].progress, { done: 4, total: 10 })
+  assert.equal(byId['read:k2'].href, '/files/books/k2')
+  assert.equal(buildStudentDay(raw, now, '2026-10-25').items.length, 0)
+  assert.equal(isPartial({ ...raw, reading: null }), true)
+
+  const t = buildTeacherDay({ calendar: { events: [], tasks: [] }, students: [], homeworks: [], deadlines: [], reading: { role: 'teacher', students: [], books: [
+    { id: 'k1', title: 'Капитанская дочка', cover, readers: [{ id: 'a', pagesToday: 12, goal: 10 }, { id: 'b', pagesToday: 3, goal: 10 }] },
+  ] } }, now)
+  assert.deepEqual(t.items[0].progress, { done: 1, total: 2 })
+  assert.equal(t.items[0].done, false)
 }
 
 console.log('todayModel ok')

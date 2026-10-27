@@ -5,6 +5,9 @@ import { LessonPlanModal, type LessonPlanAction } from '@/widgets/Calendar/Modal
 import { CalendarTaskCreateModal } from '@/widgets/Calendar/Modals/CalendarTaskCreateModal/CalendarTaskCreateModal'
 import { CalendarCreateModal } from '@/widgets/Calendar/Modals/CalendarCreateModal/CalendarCreateModal'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
+import { SubmissionStatusModal, type SubmissionStatus } from '@/widgets/Calendar/Modals/SubmissionStatusModal/SubmissionStatusModal'
+import { Avatar, DeadlineModal, FileBadge, ReadersCard, ReadingItem, StreakCard, type StudentDeadline } from './TodayReading'
+import type { StudentRaw, TeacherRaw } from '@/shared/lib/today/todayModel'
 import {
   ArrowRight, BookOpen, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock3, Crown, FolderClock, GraduationCap, Hourglass,
   MessageCircle, Plus, RotateCw, X,
@@ -51,12 +54,13 @@ export function TodayPage({ role, isVip = false }: Props) {
   const tPlan = useTranslations('calendar.lessonPlan')
   const locale = useLocale()
   const [picked, setPicked] = useState<string | null>(null)
-  const { day, raw, now, loading, partialError, retry, toggleTask, savePlan, addTask, saveEvents, generatePlan } = useToday(role, picked ?? undefined)
+  const { day, raw, now, loading, partialError, retry, toggleTask, savePlan, addTask, saveEvents, generatePlan, setGoal, uploadToFolder } = useToday(role, picked ?? undefined)
   const [openItem, setOpenItem] = useState<string | null>(null)
   const [personId, setPersonId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [eventForm, setEventForm] = useState<EventForm | null>(null)
   const [vipOpen, setVipOpen] = useState(false)
+  const [deadlineId, setDeadlineId] = useState<string | null>(null)
   const palette = usePalette()
   const router = useRouter()
 
@@ -71,6 +75,16 @@ export function TodayPage({ role, isVip = false }: Props) {
   // урок модалки — из пересобранного дня, поэтому план после сохранения свежий
   const lesson = lessonOf(openItem, day)
   const person = personId ? day?.people.find(p => p.id === personId) ?? null : null
+  const openFor = (item: TodayItem) => (item.kind === 'deadline' ? setDeadlineId(item.sourceId) : setOpenItem(item.id))
+  const teacherRaw = role === 'teacher' ? raw as TeacherRaw | null : null
+  const studentRaw = role === 'student' ? raw as StudentRaw | null : null
+  const reading = teacherRaw?.reading ?? studentRaw?.reading ?? null
+  const readingCard = !now || !day || !reading ? null
+    : reading.role === 'student'
+      ? (reading.streak.days > 0 || reading.books.length > 0) && <StreakCard streak={reading.streak} now={now} />
+      : reading.students.length > 0 && (
+        <ReadersCard students={reading.students} people={day.people} covers={new Map(reading.books.map(b => [b.id, b]))} />
+      )
   const teacherCal = role === 'teacher' ? (raw as { calendar?: { events: CalendarEvent[]; categoryIds?: string[] } | null } | null)?.calendar : null
 
   const createPlan = async (eventId: string, notes: string) => {
@@ -219,7 +233,9 @@ export function TodayPage({ role, isVip = false }: Props) {
               {day.items.map(item => (
                 <li key={item.id} className={styles.row}>
                   <Gutter item={item} role={role} />
-                  <ItemCard item={item} role={role} onToggle={() => toggleTask(item.sourceId)} onOpen={() => setOpenItem(item.id)} />
+                  {item.kind === 'reading'
+                    ? <ReadingItem item={item} role={role} people={day.people} onGoal={g => void setGoal(item.sourceId, g)} />
+                    : <ItemCard item={item} role={role} onToggle={() => toggleTask(item.sourceId)} onOpen={() => openFor(item)} />}
                 </li>
               ))}
             </ol>
@@ -244,6 +260,7 @@ export function TodayPage({ role, isVip = false }: Props) {
             <div className={styles.clockDate}>{now ? cap(fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })) : ' '}</div>
             {now && isToday && day && <NextLesson day={day} now={now} />}
           </section>
+          {readingCard}
           <StorageAd role={role} />
         </aside>
       </div>
@@ -268,12 +285,31 @@ export function TodayPage({ role, isVip = false }: Props) {
           palette={palette}
           dateLabel={dateObj ? cap(fmt(dateObj, { weekday: 'long', day: 'numeric', month: 'long' })) : ''}
           onClose={() => setPersonId(null)}
-          onOpenItem={id => { setPersonId(null); setOpenItem(id) }}
+          onOpenItem={item => { setPersonId(null); openFor(item) }}
           onToggle={toggleTask}
           onChat={() => void openChat(person.id)}
           onSchedule={() => { setPersonId(null); setEventForm({ studentId: person.id }) }}
         />
       )}
+      {role === 'teacher' && (
+        <SubmissionStatusModal
+          status={(deadlineId && teacherRaw?.deadlines?.find(d => d.folderId === deadlineId) as SubmissionStatus | undefined) || null}
+          onClose={() => setDeadlineId(null)}
+        />
+      )}
+      {(() => {
+        const d = deadlineId ? studentRaw?.deadlines?.find(x => x.folderId === deadlineId) : undefined
+        return d && (
+          <DeadlineModal
+            deadline={d as StudentDeadline}
+            palette={palette}
+            fontClass={todayFont.variable}
+            onClose={() => setDeadlineId(null)}
+            onUpload={uploadToFolder}
+            onChat={id => void openChat(id)}
+          />
+        )
+      })()}
       <ModalWindowDefault isOpen={vipOpen} onClose={() => setVipOpen(false)} additionalTitle={t('vipEyebrow')}>
         <div className={`${styles.scope} ${styles.vip} ${todayFont.variable}`} data-palette={palette}>
           <span className={styles.vipIcon}><Crown size={26} strokeWidth={1.8} aria-hidden /></span>
@@ -324,7 +360,7 @@ interface OpenLesson {
 }
 
 function lessonOf(id: string | null, day: TodayDay | null): OpenLesson | null {
-  const i = id ? day?.items.find(x => x.id === id) : undefined
+  const i = id ? day?.items.find(x => x.id === id && x.kind === 'lesson') : undefined
   if (!i || !day) return null
   return { eventId: i.sourceId, plan: i.lessonPlan ?? null, personId: i.personId, person: i.person, date: day.date, start: i.start, end: i.end }
 }
@@ -350,7 +386,7 @@ function PersonDayModal({ person, items, role, palette, dateLabel, onClose, onOp
   palette: string
   dateLabel: string
   onClose: () => void
-  onOpenItem: (id: string) => void
+  onOpenItem: (item: TodayItem) => void
   onToggle: (taskId: string) => void
   onChat: () => void
   onSchedule: () => void
@@ -374,7 +410,7 @@ function PersonDayModal({ person, items, role, palette, dateLabel, onClose, onOp
             {items.map(item => (
               <li key={item.id} className={styles.row}>
                 <Gutter item={item} role={role} />
-                <ItemCard item={item} role={role} onToggle={() => onToggle(item.sourceId)} onOpen={() => onOpenItem(item.id)} hidePerson />
+                <ItemCard item={item} role={role} onToggle={() => onToggle(item.sourceId)} onOpen={() => onOpenItem(item)} hidePerson />
               </li>
             ))}
           </ol>
@@ -412,7 +448,7 @@ function NextLesson({ day, now }: { day: TodayDay; now: Date }) {
   )
 }
 
-const KIND_ICON = { lesson: GraduationCap, homework: BookOpen, deadline: FolderClock } as const
+const KIND_ICON = { lesson: GraduationCap, homework: BookOpen, deadline: FolderClock, reading: BookOpen } as const
 
 function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayItem; role: TodayRole; onToggle: () => void; onOpen: () => void; hidePerson?: boolean }) {
   const t = useTranslations('today')
@@ -420,7 +456,7 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
 
   const status =
     item.kind === 'homework' ? (role === 'teacher' ? (item.done ? t('hwReviewed') : null) : item.done ? t('hwSubmitted') : null)
-    : item.kind === 'deadline' ? (role === 'teacher' ? t(item.done ? 'deadlineAllIn' : 'deadlineWaiting') : item.done ? t('hwSubmitted') : null)
+    : item.kind === 'deadline' ? (role === 'teacher' ? (item.done ? t('deadlineAllIn') : null) : item.done ? t('hwSubmitted') : null)
     : null
   const time = item.kind === 'lesson'
     ? item.start && (item.end ? `${item.start} — ${item.end}` : item.start)
@@ -456,7 +492,16 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
           {status && <span>· {status}</span>}
           {item.overdue && <span className={styles.badge}>{t('overdue')}</span>}
           {awaitsReview(item, role) && <span className={styles.waitPill}><span className={styles.waitDot} />{t('hwToReview')}</span>}
+          {item.kind === 'deadline' && role === 'teacher' && item.progress && !item.done && (
+            <span className={styles.waitPill}>{t('dlSubmitted', item.progress)}</span>
+          )}
         </span>
+        {!!item.files?.length && (
+          <span className={styles.fileRow}>
+            {item.files.slice(-3).map((f, i) => <FileBadge key={i} name={f} />)}
+            <span>{t('dlFilesCount', { n: item.files.length })}</span>
+          </span>
+        )}
         {item.description && <span className={styles.itemDesc}>{item.description}</span>}
         {list.length > 0 && (
           <span className={styles.checklist}>
@@ -476,23 +521,10 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
     </>
   )
 
-  if (item.kind === 'lesson') return <button type='button' className={cls} onClick={onOpen} aria-haspopup='dialog'>{body}</button>
+  if (item.kind === 'lesson' || item.kind === 'deadline') return <button type='button' className={cls} onClick={onOpen} aria-haspopup='dialog'>{body}</button>
   return item.href ? <Link href={item.href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
-function Avatar({ name, initials, url, bg, fg, small }: { name: string; initials: string; url?: string | null; bg?: string; fg?: string; small?: boolean }) {
-  return (
-    <span
-      className={`${styles.avatar} ${small ? styles.avatarSmall : ''}`}
-      style={url ? { backgroundImage: `url("${url}")` } : bg ? { background: bg, color: fg } : undefined}
-      role={url ? 'img' : undefined}
-      aria-label={url ? name : undefined}
-      aria-hidden={url ? undefined : true}
-    >
-      {!url && initials}
-    </span>
-  )
-}
 
 function MiniCalendar({ today, selected, lessonDates, onPick, locale, href }: {
   today: string | null; selected: string | null; lessonDates: string[]; onPick: (key: string) => void; locale: string; href: string
