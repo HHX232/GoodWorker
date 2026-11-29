@@ -1,6 +1,6 @@
 'use client'
 
-import { initialsOf, localDateKey, minutesUntil, type TodayDay, type TodayItem, type TodayRole } from '@/shared/lib/today/todayModel'
+import { calendarPeriodProgress, initialsOf, localDateKey, minutesUntil, type TodayDay, type TodayItem, type TodayRole } from '@/shared/lib/today/todayModel'
 import { LessonPlanModal, type LessonPlanAction } from '@/widgets/Calendar/Modals/LessonPlanModal/LessonPlanModal'
 import { CalendarTaskCreateModal } from '@/widgets/Calendar/Modals/CalendarTaskCreateModal/CalendarTaskCreateModal'
 import { CalendarCreateModal } from '@/widgets/Calendar/Modals/CalendarCreateModal/CalendarCreateModal'
@@ -22,7 +22,7 @@ import { useToday } from './useToday'
 import { DevPaletteTab } from './DevPaletteTab'
 import { usePalette } from '@/shared/lib/today/todayPalette'
 import { todayFont } from '@/shared/lib/today/todayFont'
-import type { CalendarEvent, LessonPlan } from '@/shared/types/Calendar/calendar.types'
+import type { CalendarEvent, CalendarTask, LessonPlan } from '@/shared/types/Calendar/calendar.types'
 
 // глобальный reset ставит font-family: var(--font-main) каждому тегу — на странице подменяем переменную (см. .page)
 
@@ -42,6 +42,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 interface Props {
   role: TodayRole
+  teacherId?: string
   /** VIP репетитора (ИИ-план урока); у ученика не нужен */
   isVip?: boolean
 }
@@ -49,12 +50,19 @@ interface Props {
 /** Форма занятия из календаря: новое занятие с учеником или правка урока (выбрать предмет для ИИ-плана). */
 type EventForm = { studentId?: string; editing?: CalendarEvent }
 
-export function TodayPage({ role, isVip = false }: Props) {
+export function TodayPage({ role, isVip = false, teacherId }: Props) {
   const t = useTranslations('today')
   const tPlan = useTranslations('calendar.lessonPlan')
   const locale = useLocale()
   const [picked, setPicked] = useState<string | null>(null)
   const { day, raw, now, loading, partialError, retry, toggleTask, savePlan, addTask, saveEvents, generatePlan, setGoal, uploadToFolder } = useToday(role, picked ?? undefined)
+  const periodItems = day?.items.filter(item => item.period && item.kind === 'task') ?? []
+  const periodEvents = day?.items.filter(item => item.period && item.kind === 'lesson') ?? []
+  const reviewItems = role === 'teacher' ? day?.items.filter(item => item.kind === 'homework') ?? [] : []
+  const dailyItems = day?.items.filter(item => !item.period && !(role === 'teacher' && item.kind === 'homework')) ?? []
+  const scheduledCount = dailyItems.length + periodItems.length + periodEvents.length
+  const scheduledDone = dailyItems.filter(item => item.done).length + periodItems.filter(item => item.done).length + periodEvents.filter(item => item.done).length
+  const [periodDialog, setPeriodDialog] = useState<{id: string; mode: 'details' | 'confirm'} | null>(null)
   const [openItem, setOpenItem] = useState<string | null>(null)
   const [personId, setPersonId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -77,6 +85,8 @@ export function TodayPage({ role, isVip = false }: Props) {
   const person = personId ? day?.people.find(p => p.id === personId) ?? null : null
   const openFor = (item: TodayItem) => (item.kind === 'deadline' ? setDeadlineId(item.sourceId) : setOpenItem(item.id))
   const teacherRaw = role === 'teacher' ? raw as TeacherRaw | null : null
+  const periodTask = periodItems.find(item => item.id === periodDialog?.id)
+  const taskDetails = teacherRaw?.calendar?.tasks.find(task => task.id === periodTask?.sourceId)
   const studentRaw = role === 'student' ? raw as StudentRaw | null : null
   const reading = teacherRaw?.reading ?? studentRaw?.reading ?? null
   const readingCard = !now || !day || !reading ? null
@@ -162,6 +172,7 @@ export function TodayPage({ role, isVip = false }: Props) {
             today={today}
             selected={date}
             lessonDates={day?.lessonDates ?? []}
+            lessonPeriods={day?.lessonPeriods ?? []}
             onPick={key => setPicked(key === today ? null : key)}
             locale={locale}
             href={calendarHref}
@@ -201,11 +212,11 @@ export function TodayPage({ role, isVip = false }: Props) {
             )}
           </header>
 
-          {day && day.totalCount > 0 && (
+          {scheduledCount > 0 && (
             <div className={styles.progress}>
-              <span className={styles.progressText}>{t('progress', { done: day.doneCount, total: day.totalCount })}</span>
+              <span className={styles.progressText}>{t('progress', { done: scheduledDone, total: scheduledCount })}</span>
               <span className={styles.progressBar} aria-hidden>
-                <span style={{ transform: `scaleX(${day.doneCount / day.totalCount})` }} />
+                <span style={{ transform: `scaleX(${scheduledDone / scheduledCount})` }} />
               </span>
             </div>
           )}
@@ -219,7 +230,7 @@ export function TodayPage({ role, isVip = false }: Props) {
                 </li>
               ))}
             </ol>
-          ) : day && day.items.length === 0 ? (
+          ) : day && scheduledCount === 0 && reviewItems.length === 0 ? (
             <div className={styles.empty}>
               <EmptyArt />
               <p className={styles.emptyTitle}>{t(isToday ? 'emptyToday' : 'emptyDay')}</p>
@@ -228,9 +239,9 @@ export function TodayPage({ role, isVip = false }: Props) {
                 ? <button type='button' className={styles.primaryBtn} onClick={() => setCreating(true)}>{t('addTask')}</button>
                 : <Link href={calendarHref} className={styles.primaryBtn}>{t('openCalendar')}</Link>}
             </div>
-          ) : day ? (
+          ) : day && dailyItems.length > 0 ? (
             <ol className={styles.feed}>
-              {day.items.map(item => (
+              {dailyItems.map(item => (
                 <li key={item.id} className={styles.row}>
                   <Gutter item={item} role={role} />
                   {item.kind === 'reading'
@@ -240,6 +251,38 @@ export function TodayPage({ role, isVip = false }: Props) {
               ))}
             </ol>
           ) : null}
+
+          {periodEvents.length > 0 && (
+            <section className={styles.periodSection} aria-labelledby='today-period-events'>
+              <h2 id='today-period-events'>{t('periodEvents')}</h2>
+              {periodEvents.map(item => (
+                <ItemCard key={item.id} item={item} role={role} progressDate={today ?? day?.date}
+                  onToggle={() => {}} onOpen={() => openFor(item)} />
+              ))}
+            </section>
+          )}
+
+          {periodItems.length > 0 && (
+            <section className={styles.periodSection} aria-labelledby='today-period-tasks'>
+              <h2 id='today-period-tasks'>{t('periodTasks')}</h2>
+              {periodItems.map(item => (
+                <ItemCard key={item.id} item={item} role={role} progressDate={today ?? day?.date}
+                  onToggle={() => item.done
+                    ? void toggleTask(item.sourceId)
+                    : setPeriodDialog({id: item.id, mode: 'confirm'})}
+                  onOpen={() => setPeriodDialog({id: item.id, mode: 'details'})} />
+              ))}
+            </section>
+          )}
+
+          {reviewItems.length > 0 && (
+            <section className={styles.periodSection} aria-labelledby='today-homework-review'>
+              <h2 id='today-homework-review'>{t('homeworkReview')}</h2>
+              {reviewItems.map(item => (
+                <ItemCard key={item.id} item={item} role={role} onToggle={() => {}} onOpen={() => openFor(item)} />
+              ))}
+            </section>
+          )}
 
           {partialError && (
             <div className={styles.partial} role='status'>
@@ -262,9 +305,23 @@ export function TodayPage({ role, isVip = false }: Props) {
           </section>
           {readingCard}
           <StorageAd role={role} />
+          {role === 'teacher' && teacherId && (
+            <Link href={`/statistics/${teacherId}`} className={`${styles.calLink} ${styles.statsLink}`}>
+              <span>{t('myStatistics')}</span><ArrowRight size={16} className={styles.calLinkArrow} aria-hidden />
+            </Link>
+          )}
         </aside>
       </div>
 
+      {periodTask?.period && periodDialog && (
+        <PeriodTaskDialog item={periodTask} task={taskDetails} mode={periodDialog.mode} palette={palette}
+          progressDate={today ?? day?.date ?? periodTask.period.start}
+          onClose={() => setPeriodDialog(null)}
+          onConfirm={() => {
+            setPeriodDialog(null)
+            if (!periodTask.done) void toggleTask(periodTask.sourceId)
+          }} />
+      )}
       <LessonPlanModal
         isOpen={!!lesson}
         onClose={() => setOpenItem(null)}
@@ -448,11 +505,85 @@ function NextLesson({ day, now }: { day: TodayDay; now: Date }) {
   )
 }
 
+function formatTaskPeriod(period: NonNullable<TodayItem['period']>, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric', month: 'short',
+    ...(period.start.slice(0, 4) !== period.end.slice(0, 4) ? {year: 'numeric'} : {}),
+  }).formatRange(parseKey(period.start), parseKey(period.end))
+}
+
+function PeriodProgress({period, date}: {period: NonNullable<TodayItem['period']>; date: string}) {
+  const t = useTranslations('today')
+  const {elapsed, total} = calendarPeriodProgress(period, date)
+  const label = t('periodElapsed', {elapsed, total})
+  const fill = (100 * elapsed) / total
+  const labelInside = fill >= 25
+
+  return (
+    <span className={styles.periodProgress}>
+      <span className={styles.periodTrack} style={{backgroundSize: `${100 / total}% 100%`}} aria-hidden='true'>
+        <span className={styles.periodFill} style={{width: `${fill}%`}}>
+          {labelInside && <span>{elapsed}/{total}</span>}
+        </span>
+      </span>
+      <span className={labelInside ? styles.periodScreenReader : styles.periodProgressLabel}>{label}</span>
+    </span>
+  )
+}
+
+function PeriodTaskDialog({item, task, mode, palette, progressDate, onClose, onConfirm}: {
+  item: TodayItem
+  task?: CalendarTask
+  mode: 'details' | 'confirm'
+  palette: ReturnType<typeof usePalette>
+  progressDate: string
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  const t = useTranslations('today')
+  const tTask = useTranslations('calendar.taskModal')
+  const locale = useLocale()
+  const period = item.period!
+  const {total} = calendarPeriodProgress(period, progressDate)
+
+  return (
+    <ModalWindowDefault isOpen onClose={onClose} additionalTitle={item.title}>
+      <div className={`${styles.scope} ${styles.periodDialog} ${todayFont.variable}`} data-palette={palette}>
+        {mode === 'confirm' ? (
+          <>
+            <h2>{t('periodConfirm', {total})}</h2>
+            <div className={styles.vipActions}>
+              <button type='button' className={styles.ghostBtn} onClick={onClose}>{t('periodCancel')}</button>
+              <button type='button' className={styles.primaryBtn} onClick={onConfirm}>{t('periodComplete')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className={styles.periodPill}>{formatTaskPeriod(period, locale)}</span>
+            <PeriodProgress period={period} date={progressDate} />
+            <dl className={styles.periodMeta}>
+              <div><dt>{tTask('statusLabel')}</dt><dd>{tTask(item.done ? 'statusDone' : 'statusInProgress')}</dd></div>
+              {task?.startTime && task.endTime && <div><dt>{t('periodHours')}</dt><dd>{task.startTime}–{task.endTime}</dd></div>}
+              {task?.category && <div><dt>{tTask('categoryLabel')}</dt><dd>{task.category}</dd></div>}
+              {task?.priority && <div><dt>{tTask('priorityLabel')}</dt><dd>{tTask(task.priority === 'high' ? 'priorityHigh' : task.priority === 'medium' ? 'priorityMedium' : 'priorityLow')}</dd></div>}
+            </dl>
+            {item.description && <p>{item.description}</p>}
+            {!!item.checklist?.length && <ul className={styles.periodChecklist}>{item.checklist.map((entry, index) => (
+              <li key={index} className={entry.completed ? styles.clDone : undefined}>{entry.text}</li>
+            ))}</ul>}
+          </>
+        )}
+      </div>
+    </ModalWindowDefault>
+  )
+}
+
 const KIND_ICON = { lesson: GraduationCap, homework: BookOpen, deadline: FolderClock, reading: BookOpen } as const
 
-function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayItem; role: TodayRole; onToggle: () => void; onOpen: () => void; hidePerson?: boolean }) {
+function ItemCard({ item, role, onToggle, onOpen, hidePerson, progressDate }: { item: TodayItem; role: TodayRole; onToggle: () => void; onOpen: () => void; hidePerson?: boolean; progressDate?: string }) {
   const t = useTranslations('today')
-  const cls = `${styles.item} ${item.done ? styles.itemDone : ''} ${item.overdue ? styles.itemOverdue : ''}`
+  const locale = useLocale()
+  const cls = `${styles.item} ${item.done ? styles.itemDone : ''} ${item.overdue ? styles.itemOverdue : ''} ${item.period ? styles.periodCard : ''}`
 
   const status =
     item.kind === 'homework' ? (role === 'teacher' ? (item.done ? t('hwReviewed') : null) : item.done ? t('hwSubmitted') : null)
@@ -462,6 +593,7 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
     ? item.start && (item.end ? `${item.start} — ${item.end}` : item.start)
     : item.start && t('dueAt', { time: item.start })
   const list = item.checklist ?? []
+  const period = item.period && formatTaskPeriod(item.period, locale)
 
   const body = (
     <>
@@ -484,11 +616,13 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
       )}
       <span className={styles.itemMain}>
         <span className={styles.itemTop}>
-          <span className={styles.itemTitle}>{item.title}</span>
+          {period && item.kind === 'task'
+            ? <button type='button' className={`${styles.itemTitle} ${styles.periodTitle}`} onClick={onOpen} aria-haspopup='dialog'>{item.title}</button>
+            : <span className={styles.itemTitle}>{item.title}</span>}
           {time && <span className={styles.itemTime}>{time}</span>}
         </span>
         <span className={styles.itemMeta}>
-          <span>{t(`kind_${item.kind}`)}</span>
+          <span className={period ? styles.periodPill : undefined}>{period || t(`kind_${item.kind}`)}</span>
           {status && <span>· {status}</span>}
           {item.overdue && <span className={styles.badge}>{t('overdue')}</span>}
           {awaitsReview(item, role) && <span className={styles.waitPill}><span className={styles.waitDot} />{t('hwToReview')}</span>}
@@ -496,6 +630,7 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
             <span className={styles.waitPill}>{t('dlSubmitted', item.progress)}</span>
           )}
         </span>
+        {item.period && progressDate && <PeriodProgress period={item.period} date={progressDate} />}
         {!!item.files?.length && (
           <span className={styles.fileRow}>
             {item.files.slice(-3).map((f, i) => <FileBadge key={i} name={f} />)}
@@ -526,8 +661,8 @@ function ItemCard({ item, role, onToggle, onOpen, hidePerson }: { item: TodayIte
 }
 
 
-function MiniCalendar({ today, selected, lessonDates, onPick, locale, href }: {
-  today: string | null; selected: string | null; lessonDates: string[]; onPick: (key: string) => void; locale: string; href: string
+function MiniCalendar({ today, selected, lessonDates, lessonPeriods, onPick, locale, href }: {
+  today: string | null; selected: string | null; lessonDates: string[]; lessonPeriods: TodayDay['lessonPeriods']; onPick: (key: string) => void; locale: string; href: string
 }) {
   const t = useTranslations('today')
   const [offset, setOffset] = useState(0)
@@ -557,7 +692,7 @@ function MiniCalendar({ today, selected, lessonDates, onPick, locale, href }: {
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
         {Array.from({ length: daysIn }, (_, i) => {
           const key = localDateKey(new Date(first.getFullYear(), first.getMonth(), i + 1))
-          const lesson = has.has(key)
+          const lesson = has.has(key) || lessonPeriods.some(period => period.start <= key && key <= period.end)
           return (
             <button
               type='button'

@@ -2,10 +2,14 @@
 
 import {createPortal} from 'react-dom'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {useLocale} from 'next-intl'
+import {useLocale, useTranslations} from 'next-intl'
 import styles from './DateTimePickerField.module.scss'
 
 interface Props {
+  id?: string
+  allowPast?: boolean
+  maxDate?: string
+  onClear?: () => void
   date: string                        // YYYY-MM-DD
   time?: string                       // HH:MM (required when showTime=true)
   onDateChange: (d: string) => void
@@ -25,7 +29,7 @@ const DOW: Record<string, string[]> = {
 }
 
 const HOURS   = Array.from({length: 24}, (_, i) => i)
-const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+const MINUTES = Array.from({length: 60}, (_, i) => i)
 
 function toYMD(y: number, m: number, d: number) {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
@@ -33,29 +37,33 @@ function toYMD(y: number, m: number, d: number) {
 
 function sod(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
 
-function formatDisplay(date: string, time?: string): string {
+function parseDate(date: string) { return new Date(date + 'T00:00:00') }
+
+function formatDisplay(locale: string, date: string, time?: string): string {
   if (!date) return ''
-  const d = new Date(date)
-  const dateStr = d.toLocaleDateString('ru-RU', {day: '2-digit', month: 'short', year: 'numeric'})
+  const d = parseDate(date)
+  const dateStr = d.toLocaleDateString(locale, {day: '2-digit', month: '2-digit', year: 'numeric'})
   return time ? `${dateStr}, ${time}` : dateStr
 }
 
 export function DateTimePickerField({
-  date, time = '', onDateChange, onTimeChange,
-  minDate, showTime, timeOnly = false, placeholder = 'Выбрать дату', className,
+  id, date, time = '', onDateChange, onTimeChange, onClear,
+  minDate, maxDate, allowPast = false, showTime, timeOnly = false, placeholder = 'Выбрать дату', className,
 }: Props) {
   const locale = useLocale()
+  const t = useTranslations('calendar')
   const withTime = timeOnly || (showTime ?? !!onTimeChange)
 
   const [open, setOpen]         = useState(false)
-  const [pos,  setPos]          = useState({top: 0, left: 0, width: 0})
+  const [pos,  setPos]          = useState({top: 0, left: 0})
   const triggerRef              = useRef<HTMLButtonElement>(null)
   const popoverRef              = useRef<HTMLDivElement>(null)
 
   // Calendar navigation
   const today   = useMemo(() => sod(new Date()), [])
-  const minD    = useMemo(() => minDate ? sod(new Date(minDate)) : today, [minDate, today])
-  const initD   = date ? sod(new Date(date)) : today
+  const minD    = minDate ? parseDate(minDate) : allowPast ? null : today
+  const maxD    = maxDate ? parseDate(maxDate) : null
+  const initD   = date ? parseDate(date) : today
   const [viewYear,  setViewYear]  = useState(initD.getFullYear())
   const [viewMonth, setViewMonth] = useState(initD.getMonth())
 
@@ -84,14 +92,17 @@ export function DateTimePickerField({
     [locale, viewYear, viewMonth]
   )
 
-  const selDate  = date ? sod(new Date(date)) : null
+  const selDate  = date ? parseDate(date) : null
   const isSelected = (d: number) =>
     selDate?.getFullYear() === viewYear && selDate?.getMonth() === viewMonth && selDate?.getDate() === d
   const isToday = (d: number) =>
     today.getFullYear() === viewYear && today.getMonth() === viewMonth && today.getDate() === d
-  const isDisabled = (d: number) =>
-    sod(new Date(viewYear, viewMonth, d)) < minD
-  const canPrev = new Date(viewYear, viewMonth, 0) >= minD
+  const isDisabled = (d: number) => {
+    const day = new Date(viewYear, viewMonth, d)
+    return (minD !== null && day < minD) || (maxD !== null && day > maxD)
+  }
+  const canPrev = !minD || new Date(viewYear, viewMonth, 0) >= minD
+  const canNext = !maxD || new Date(viewYear, viewMonth + 1, 1) <= maxD
 
   const prevMonth = () => viewMonth === 0
     ? (setViewYear(y => y - 1), setViewMonth(11))
@@ -103,7 +114,10 @@ export function DateTimePickerField({
   const handleDay = (d: number) => {
     if (isDisabled(d)) return
     onDateChange(toYMD(viewYear, viewMonth, d))
-    if (!withTime) setOpen(false)
+    if (!withTime) {
+      setOpen(false)
+      triggerRef.current?.focus({preventScroll: true})
+    }
   }
 
   const handleHour = (h: number) => {
@@ -120,23 +134,32 @@ export function DateTimePickerField({
   const computePos = useCallback(() => {
     if (!triggerRef.current) return
     const r = triggerRef.current.getBoundingClientRect()
-    const popW = timeOnly ? 110 : withTime ? 360 : 248
-    let left = r.left
-    if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8
-    setPos({top: r.bottom + 6, left: Math.max(8, left), width: r.width})
-  }, [timeOnly, withTime])
+    const popW = timeOnly ? 100 : withTime ? 332 : 235
+    const popH = timeOnly ? 230 : 280 + (onClear ? 32 : 0)
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - popW - 8))
+    const fitsBelow = r.bottom + popH + 14 <= window.innerHeight
+    const top = fitsBelow ? r.bottom + 6 : Math.max(8, r.top - popH - 6)
+    setPos({top, left})
+  }, [timeOnly, withTime, onClear])
 
   const toggle = () => {
     if (open) { setOpen(false); return }
     computePos()
     setOpen(true)
-    // sync navigation to selected date
-    if (date) {
-      const d = new Date(date)
-      setViewYear(d.getFullYear())
-      setViewMonth(d.getMonth())
-    }
+    const current = selDate ?? today
+    const visibleMonth = minD && current < minD ? minD : maxD && current > maxD ? maxD : current
+    setViewYear(visibleMonth.getFullYear())
+    setViewMonth(visibleMonth.getMonth())
   }
+
+  useEffect(() => {
+    if (!open) return
+    const popup = popoverRef.current
+    const selected = popup?.querySelector<HTMLButtonElement>(`.${styles.daySel}, .${styles.timeItemSel}`)
+    const first = popup?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+    const focusTarget = selected ?? first
+    focusTarget?.focus({preventScroll: true})
+  }, [open])
 
   // Scroll time columns to selection
   useEffect(() => {
@@ -146,8 +169,7 @@ export function DateTimePickerField({
       hoursRef.current.scrollTop = Math.max(0, selHour * ITEM_H - ITEM_H * 2)
     }
     if (minutesRef.current && selMinute >= 0) {
-      const idx = MINUTES.indexOf(selMinute)
-      if (idx >= 0) minutesRef.current.scrollTop = Math.max(0, idx * ITEM_H - ITEM_H * 2)
+      minutesRef.current.scrollTop = Math.max(0, selMinute * ITEM_H - ITEM_H * 2)
     }
   }, [open, selHour, selMinute, withTime])
 
@@ -160,26 +182,34 @@ export function DateTimePickerField({
         triggerRef.current && !triggerRef.current.contains(e.target as Node)
       ) setOpen(false)
     }
-    const resize = () => computePos()
+    const keydown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
     document.addEventListener('mousedown', handler)
+    document.addEventListener('keydown', keydown, true)
     window.addEventListener('scroll', computePos, true)
-    window.addEventListener('resize', resize)
+    window.addEventListener('resize', computePos)
     return () => {
       document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', keydown, true)
       window.removeEventListener('scroll', computePos, true)
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', computePos)
     }
   }, [open, computePos])
 
   const display = timeOnly
     ? (time || '')
-    : formatDisplay(date, withTime ? time : undefined)
+    : formatDisplay(locale, date, withTime ? time : undefined)
 
   const popover = open && (
     <div
       ref={popoverRef}
       className={styles.popover}
-      style={{top: pos.top, left: pos.left}}
+      style={{top: pos.top, left: pos.left, maxHeight: `calc(100dvh - ${pos.top + 8}px)`}}
     >
       {/* Calendar section */}
       {!timeOnly && (
@@ -190,7 +220,7 @@ export function DateTimePickerField({
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <span className={styles.monthLabel}>{monthLabel}</span>
-            <button type="button" className={styles.navBtn} onClick={nextMonth}>
+            <button type="button" className={styles.navBtn} onClick={nextMonth} disabled={!canNext}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
@@ -217,6 +247,15 @@ export function DateTimePickerField({
               )
             })}
           </div>
+          {date && onClear && (
+            <button type="button" className={styles.clear} onClick={() => {
+              onClear()
+              setOpen(false)
+              triggerRef.current?.focus()
+            }}>
+              {t('clearDate')}
+            </button>
+          )}
         </div>
       )}
 
@@ -257,6 +296,8 @@ export function DateTimePickerField({
     <div className={[styles.wrap, className].filter(Boolean).join(' ')}>
       <button
         ref={triggerRef}
+        id={id}
+        aria-expanded={open}
         type="button"
         className={[styles.trigger, open ? styles.triggerOpen : ''].join(' ')}
         onClick={toggle}

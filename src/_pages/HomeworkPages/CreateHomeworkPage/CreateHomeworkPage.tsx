@@ -3,6 +3,7 @@
 
 import { useActions } from '@/features/hooks/store/useActions'
 import { useTypedSelector } from '@/features/hooks/store/useTypedSelector'
+import { formatDateKey } from '@/shared/helpers/calendar/calendar.helpers'
 import { PostBlockType } from '@/shared/types/Post/Post.type'
 import { DateTimePickerField } from '@/shared/ui/Calendar/DateTimePickerField'
 import { PostCanvas } from '@/widgets/PostBlocks/PostCanvas/PostCanvas'
@@ -31,11 +32,22 @@ interface StudentOption {
   avatarTextColor: string
 }
 
+function parseScheduleParam(value: string | null) {
+  const parts = /^(\d{4}-\d{2}-\d{2})(?:T([01]\d|2[0-3]):([0-5]\d))?$/.exec(value ?? '')
+  if (!parts) return null
+  const date = new Date(parts[1] + 'T00:00:00Z')
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== parts[1]) return null
+  return {date: parts[1], time: parts[2] ? `${parts[2]}:${parts[3]}` : ''}
+}
+
 export default function CreateHomeworkPage() {
   const t = useTranslations('homework')
+  const tCalendar = useTranslations('calendar.createModal')
   const router = useRouter()
   const searchParams = useSearchParams()
   const preSelectedId = searchParams.get('studentId')
+  const sendParam = parseScheduleParam(searchParams.get('sendAt'))
+  const dueParam = parseScheduleParam(searchParams.get('dueAt'))
 
   const { resetPostConstructor, addPostBlock, reorderPostBlocks } = useActions()
   const blocks = useTypedSelector((s) => s.postSlice.blocks)
@@ -44,10 +56,10 @@ export default function CreateHomeworkPage() {
   const [title, setTitle] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>(preSelectedId ? [preSelectedId] : [])
   const [students, setStudents] = useState<StudentOption[]>([])
-  const [sendDate, setSendDate] = useState('')
-  const [sendTime, setSendTime] = useState('')
-  const [dueDate, setDueDate] = useState('')
-  const [dueTime, setDueTime] = useState('')
+  const [sendDate, setSendDate] = useState(sendParam?.date ?? '')
+  const [sendTime, setSendTime] = useState(sendParam?.time ?? '')
+  const [dueDate, setDueDate] = useState(dueParam?.date ?? '')
+  const [dueTime, setDueTime] = useState(dueParam?.time ?? '')
   const [saving, setSaving] = useState(false)
   const [draggingType, setDraggingType] = useState<PostBlockType | null>(null)
 
@@ -92,11 +104,12 @@ export default function CreateHomeworkPage() {
     if (selectedIds.length === 0) { toast.error(t('errorStudents')); return }
     if (blocks.length === 0) { toast.error(t('errorBlocks')); return }
 
+    const sendAt = sendDate ? `${sendDate}T${sendTime || '09:00'}:00` : undefined
+    const dueAt = dueDate ? `${dueDate}T${dueTime || '23:59'}:00` : undefined
+    if (sendAt && dueAt && dueAt < sendAt) { toast.error(tCalendar('invalidDateRange')); return }
+
     setSaving(true)
     try {
-      const sendAt = sendDate ? `${sendDate}T${sendTime || '09:00'}:00` : undefined
-      const dueAt = dueDate ? `${dueDate}T${dueTime || '23:59'}:00` : undefined
-
       const res = await fetch('/api/homework', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -125,7 +138,7 @@ export default function CreateHomeworkPage() {
     }
   }
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = formatDateKey(new Date())
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -207,26 +220,29 @@ export default function CreateHomeworkPage() {
 
           {/* Send at */}
           <div className={styles.field}>
-            <label className={styles.label}>{t('sendAtLabel')}</label>
+            <label className={styles.label} htmlFor='homework-send-date'>{t('sendAtLabel')}</label>
             <DateTimePickerField
+              id='homework-send-date'
               date={sendDate}
               time={sendTime}
               onDateChange={setSendDate}
               onTimeChange={setSendTime}
-              minDate={today}
+              allowPast={!!sendParam}
               placeholder={t('sendAtLabel')}
             />
           </div>
 
           {/* Due date */}
           <div className={styles.field}>
-            <label className={styles.label}>{t('dueAtLabel')}</label>
+            <label className={styles.label} htmlFor='homework-due-date'>{t('dueAtLabel')}</label>
             <DateTimePickerField
+              id='homework-due-date'
               date={dueDate}
               time={dueTime}
               onDateChange={setDueDate}
               onTimeChange={setDueTime}
-              minDate={today}
+              minDate={sendDate || (dueParam ? undefined : today)}
+              allowPast={!!dueParam}
               placeholder={t('dueAtLabel')}
             />
           </div>

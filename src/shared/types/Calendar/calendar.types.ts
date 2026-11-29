@@ -28,10 +28,14 @@ export interface CalendarEvent {
   startTime: string
   endTime: string
   date: string
+  endDate?: string
   color: CalendarEventColor
   studentId?: string
   studentName?: string
+  studentIds?: string[]
+  studentNames?: string[]
   teacherName?: string
+  teacherId?: string
   subject?: string
   categoryId?: string
   description?: string
@@ -45,6 +49,8 @@ export interface CalendarEvent {
   durationMinutes?: number
   /** Payment received for this lesson — see PaymentReminderModal / eventBilling.ts */
   paid?: boolean
+  paidStudentIds?: string[]
+  paymentDue?: {amount: number; currency: string}
   warning?: boolean
   noteType?: 'event' | 'note'
   lessonPlan?: LessonPlan
@@ -62,10 +68,14 @@ export interface CalendarTask {
   id: string
   title: string
   description?: string
+  startDate?: string
   dueDate?: string
+  startTime?: string
+  endTime?: string
   category?: string
   priority?: 'low' | 'medium' | 'high'
   completed: boolean
+  archived?: boolean
   checklistItems?: CalendarChecklistItem[]
 }
 

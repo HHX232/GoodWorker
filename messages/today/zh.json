@@ -1,4 +1,13 @@
 {
+  "myStatistics": "我的统计",
+  "periodEvents": "跨日活动",
+  "homeworkReview": "作业批阅",
+  "periodElapsed": "已过 {elapsed} 天，共 {total} 天",
+  "periodConfirm": "你完成了这 {total} 天的全部目标吗？",
+  "periodCancel": "取消",
+  "periodComplete": "是，已完成",
+  "periodHours": "时间",
+  "periodTasks": "跨日任务",
   "metaTitle": "今天",
   "title": "今天",
   "prevDay": "前一天",

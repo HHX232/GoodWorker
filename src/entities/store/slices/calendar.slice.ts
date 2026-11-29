@@ -6,6 +6,7 @@ export type CalendarView = 'month' | 'week' | 'day'
 interface CreateModalState {
   isOpen: boolean
   date: string | null
+  endDate: string | null
   startTime: string | null
   endTime: string | null
   editingEvent: CalendarEvent | null
@@ -35,6 +36,7 @@ const initialState: CalendarState = {
   createModal: {
     isOpen: false,
     date: null,
+    endDate: null,
     startTime: null,
     endTime: null,
     editingEvent: null,
@@ -122,7 +124,14 @@ const calendarSlice = createSlice({
 
     toggleCalendarTask(state, action: PayloadAction<string>) {
       const task = state.tasks.find((t) => t.id === action.payload)
-      if (task) task.completed = !task.completed
+      if (!task) return
+      task.completed = !task.completed
+      if (!task.completed) delete task.archived
+    },
+
+    toggleCalendarTaskArchive(state, action: PayloadAction<string>) {
+      const task = state.tasks.find((t) => t.id === action.payload)
+      if (task?.completed) task.archived = !task.archived
     },
 
     deleteCalendarTask(state, action: PayloadAction<string>) {
@@ -176,15 +185,17 @@ const calendarSlice = createSlice({
       state,
       action: PayloadAction<{
         date?: string | null
+        endDate?: string | null
         startTime?: string | null
         endTime?: string | null
         editEventId?: string
         initialStudentId?: string
       }>
     ) {
-      const {date, startTime, endTime, editEventId, initialStudentId} = action.payload
+      const {date, endDate, startTime, endTime, editEventId, initialStudentId} = action.payload
       state.createModal.isOpen = true
       state.createModal.date = date ?? null
+      state.createModal.endDate = endDate ?? null
       state.createModal.startTime = startTime ?? null
       state.createModal.endTime = endTime ?? null
       state.createModal.editingEvent = editEventId ? state.events.find((e) => e.id === editEventId) ?? null : null
@@ -209,6 +220,7 @@ export const {
   addCalendarTask,
   updateCalendarTask,
   toggleCalendarTask,
+  toggleCalendarTaskArchive,
   deleteCalendarTask,
   selectTask,
   addStudent,

@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
-import {updateCalendarTask} from '@/entities/store/slices/calendar.slice'
+import {eventStudentIds, isBillableEvent, withEventStudentPayment} from '@/shared/helpers/calendar/eventBilling'
+import {formatDateKey} from '@/shared/helpers/calendar/calendar.helpers'
+import {TaskRanges, getHomeworkRanges, type CalendarRangeItem, type LinearCalendarIssue} from '@/widgets/Calendar/MonthCalendar/TaskRanges'
 import {
   selectCreateModal,
   selectEvents,
@@ -9,13 +11,15 @@ import {
   selectSelectedTask,
   selectStudents,
   selectTasks,
+  selectVisibleTasks,
   selectWeekDays
 } from '@/features/Calendar/selectors/selector'
 import {useActions} from '@/features/hooks/store/useActions'
 import {useTypedSelector} from '@/features/hooks/store/useTypedSelector'
 import {CalendarStudent} from '@/shared/types/Calendar/calendar.types'
-import {CalendarEvent} from '@/shared/types/Calendar/calendar.types'
+import {CalendarEvent, CalendarTask} from '@/shared/types/Calendar/calendar.types'
 import {CalendarHeader} from '@/widgets/Calendar/CalendarHeader/CalendarHeader'
+import {CalendarContextMenu, CalendarTaskContextMenu} from '@/widgets/Calendar/CalendarTaskContextMenu'
 import {CalendarSidebar} from '@/widgets/Calendar/CalendarSidebar/CalendarSidebar'
 import {DayCalendar} from '@/widgets/Calendar/DayCalendar/DayCalendar'
 import {CalendarCreateModal} from '@/widgets/Calendar/Modals/CalendarCreateModal/CalendarCreateModal'
@@ -29,10 +33,27 @@ import {MonthCalendar} from '@/widgets/Calendar/MonthCalendar/MonthCalendar'
 import {WeekCalendar} from '@/widgets/Calendar/WeekCalendar/WeekCalendar'
 import {useLocale, useTranslations} from 'next-intl'
 import {toast} from 'sonner'
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useRef, useState, type MouseEvent} from 'react'
 import styles from './CalendarPage.module.scss'
 
-export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; isVip?: boolean }) {
+function menuPosition(event: MouseEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+  const target = event.target
+  const trigger = target instanceof Element
+    ? target.closest('button') ?? event.currentTarget as HTMLElement
+    : event.currentTarget as HTMLElement
+  const rect = trigger.getBoundingClientRect()
+  return {trigger, x: event.clientX || rect.left, y: event.clientY || rect.bottom}
+}
+
+export function CalendarPage({ teacherId, isVip = false, linearEnabled = false }: {
+  teacherId: string
+  isVip?: boolean
+  linearEnabled?: boolean
+}) {
+  const locale = useLocale()
+  const tEvent = useTranslations('calendar.eventModal')
 
   const {
     addEvent,
@@ -46,6 +67,8 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
     selectEvent,
     selectTask,
     toggleCalendarTask,
+    toggleCalendarTaskArchive,
+    updateCalendarTask,
     goToPrevWeek,
     goToNextWeek,
     goToToday,
@@ -64,6 +87,7 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
 
   const [teacherServices, setTeacherServices] = useState<{id: string; title: string; price: number; duration: number; currency?: string}[]>([])
   const [teacherCategoryIds, setTeacherCategoryIds] = useState<string[]>([])
+  const [paymentEventId, setPaymentEventId] = useState<string | null>(null)
   const [studentModalId, setStudentModalId] = useState<string | null>(null)
   const [paymentDueEventIds, setPaymentDueEventIds] = useState<Set<string>>(new Set())
 
@@ -79,29 +103,31 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
   const [fileDeadlines, setFileDeadlines] = useState<SubmissionStatus[]>([])
   const [deadlineStatus, setDeadlineStatus] = useState<SubmissionStatus | null>(null)
 
-  const loaded = useRef(false)
+  const loadedCalendar = useRef<{events: CalendarEvent[]; tasks: CalendarTask[]} | null>(null)
   useEffect(() => {
-    if (loaded.current) return
-    loaded.current = true
+    const request = new AbortController()
+    const options = {signal: request.signal}
 
-    fetch(`/api/teacher/calendar?teacherId=${teacherId}`)
+    fetch(`/api/teacher/calendar?teacherId=${teacherId}`, options)
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d.events) && d.events.length > 0) setEvents(d.events)
-        if (Array.isArray(d.tasks) && d.tasks.length > 0) setTasks(d.tasks)
+        if (request.signal.aborted || !Array.isArray(d.events) || !Array.isArray(d.tasks)) return
+        loadedCalendar.current = {events: d.events, tasks: d.tasks}
+        setEvents(d.events)
+        setTasks(d.tasks)
         if (Array.isArray(d.categoryIds)) setTeacherCategoryIds(d.categoryIds)
         if (Array.isArray(d.paymentDueEventIds)) setPaymentDueEventIds(new Set(d.paymentDueEventIds))
       })
       .catch(() => {})
 
-    fetch(`/api/teacher/students?teacherId=${teacherId}`)
+    fetch(`/api/teacher/students?teacherId=${teacherId}`, options)
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d.students)) setStudents(d.students as CalendarStudent[])
+        if (!request.signal.aborted && Array.isArray(d.students)) setStudents(d.students as CalendarStudent[])
       })
       .catch(() => {})
 
-    fetch(`/api/services?teacherId=${teacherId}&lang=${locale}`)
+    fetch(`/api/services?teacherId=${teacherId}&lang=${locale}`, options)
       .then(r => r.json())
       .then(d => {
         if (Array.isArray(d.services)) {
@@ -112,7 +138,7 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
       })
       .catch(() => {})
 
-    fetch('/api/homework')
+    fetch('/api/homework', options)
       .then(r => r.json())
       .then(d => {
         if (Array.isArray(d.homeworks)) {
@@ -128,29 +154,29 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
       })
       .catch(() => {})
 
-    fetch('/api/tutor-files/deadlines')
+    fetch('/api/tutor-files/deadlines', options)
       .then(r => r.json())
       .then(d => { if (Array.isArray(d.deadlines)) setFileDeadlines(d.deadlines) })
       .catch(() => {})
-  }, [setEvents, setTasks, setStudents, teacherId])
+    return () => request.abort()
+  }, [setEvents, setTasks, setStudents, teacherId, locale])
 
   const tasks = useTypedSelector(selectTasks)
+  const visibleTasks = useTypedSelector(selectVisibleTasks)
 
   // Save to DB whenever events or tasks change (debounced 1.5s)
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const initialMount = useRef(true)
   useEffect(() => {
-    if (initialMount.current) { initialMount.current = false; return }
-    clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
+    const loaded = loadedCalendar.current
+    if (!loaded || (events === loaded.events && tasks === loaded.tasks)) return
+    const saveTimer = setTimeout(() => {
       fetch(`/api/teacher/calendar?teacherId=${teacherId}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({events, tasks}),
       }).catch(() => {})
     }, 1500)
-    return () => clearTimeout(saveTimer.current)
-  }, [events, tasks])
+    return () => clearTimeout(saveTimer)
+  }, [events, tasks, teacherId])
   const students = useTypedSelector(selectStudents)
   const selectedEvent = useTypedSelector(selectSelectedEvent)
   const selectedTask = useTypedSelector(selectSelectedTask)
@@ -158,7 +184,6 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
   const isOpen = useTypedSelector((state) => state.calendar.createTaskIsOpen)
   const view = useTypedSelector((state) => state.calendar.view)
 
-  const locale = useLocale()
   const intlLocale = locale === 'ru' ? 'ru-RU' : 'en-US'
   const [exporting, setExporting] = useState(false)
   const [importModalOpen, setImportModalOpen] = useState(false)
@@ -176,6 +201,38 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
   const currentDate = weekDays[0] ?? new Date()
   const currentDateRaw = useTypedSelector((state) => state.calendar.currentDate)
   const currentDateObj = new Date(currentDateRaw)
+  const [linearFeed, setLinearFeed] = useState<{key: string; issues: LinearCalendarIssue[]; failed: boolean}>()
+  const year = currentDateObj.getFullYear()
+  const month = currentDateObj.getMonth()
+  const linearStart = formatDateKey(view === 'month' ? new Date(year, month, 1) : view === 'week' ? currentDate : currentDateObj)
+  const linearEnd = formatDateKey(view === 'month' ? new Date(year, month + 1, 0) : view === 'week' ? weekDays[6] ?? currentDate : currentDateObj)
+  const linearKey = new URLSearchParams({teacherId, start: linearStart, end: linearEnd}).toString()
+  const linearIssues = linearFeed?.key === linearKey ? linearFeed.issues : []
+  const tCalendar = useTranslations('calendar')
+
+  useEffect(() => {
+    if (!linearEnabled) return
+    let controller: AbortController | undefined
+    const refresh = async () => {
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      try {
+        const response = await fetch(`/api/calendar/linear?${linearKey}`, {signal: request.signal})
+        if (!response.ok) throw new Error('Linear unavailable')
+        const {issues} = await response.json()
+        if (!request.signal.aborted) setLinearFeed({key: linearKey, issues, failed: false})
+      } catch {
+        if (!request.signal.aborted) setLinearFeed({key: linearKey, issues: [], failed: true})
+      }
+    }
+    void refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      controller?.abort()
+      window.removeEventListener('focus', refresh)
+    }
+  }, [linearEnabled, linearKey])
 
   const handleExportPDF = async () => {
     if (exporting) return
@@ -200,7 +257,7 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
       const d = currentDateObj
       const monthLabel = d.toLocaleDateString(intlLocale, {day: 'numeric', month: 'long', year: 'numeric'})
       const blob = await pdf(
-        <CalendarPDFDoc events={events} tasks={tasks} monthLabel={monthLabel} />
+        <CalendarPDFDoc events={events} tasks={visibleTasks} monthLabel={monthLabel} />
       ).toBlob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -234,6 +291,7 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
         body: JSON.stringify({
           title: eventData.title,
           date: eventData.date,
+          endDate: eventData.endDate,
           startTime: eventData.startTime,
           endTime: eventData.endTime,
           studentName: eventData.studentName,
@@ -253,6 +311,7 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
       body: JSON.stringify({
         title: first.title,
         date: first.date,
+        endDate: first.endDate,
         startTime: first.startTime,
         endTime: first.endTime,
         studentName: first.studentName,
@@ -263,7 +322,51 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
   }
 
   const closeEvent = () => selectEvent(null)
-  const closeTask = () => selectTask(null)
+  const [editTaskImmediately, setEditTaskImmediately] = useState(false)
+  const [taskMenu, setTaskMenu] = useState<{id: string; x: number; y: number; trigger: HTMLElement} | null>(null)
+  const [eventMenu, setEventMenu] = useState<(ReturnType<typeof menuPosition> & {id: string}) | null>(null)
+  const menuTask = tasks.find(task => task.id === taskMenu?.id)
+  const menuEvent = events.find(event => event.id === eventMenu?.id)
+  const setEventStatus = (id: string, status: NonNullable<CalendarEvent['status']>) => {
+    const event = events.find(item => item.id === id)
+    if (event) updateEvent({...event, status})
+  }
+  const openGroupPayment = (id: string) => {
+    selectEvent(null)
+    setStudentModalId(null)
+    setPaymentEventId(id)
+  }
+  const openEventMenu = (event: MouseEvent, item: CalendarEvent) => {
+    setTaskMenu(null)
+    setEventMenu({id: item.id, ...menuPosition(event)})
+  }
+  const closeTask = () => {
+    setEditTaskImmediately(false)
+    selectTask(null)
+  }
+  const openTask = (id: string, edit = false) => {
+    setTaskMenu(null)
+    setEditTaskImmediately(edit)
+    selectTask(id)
+  }
+  const openTaskMenu = (event: MouseEvent, task: CalendarTask) => {
+    setEventMenu(null)
+    setTaskMenu({id: task.id, ...menuPosition(event)})
+  }
+  const rangeItems: CalendarRangeItem[] = [
+    ...events.flatMap(event => event.endDate && event.endDate > event.date ? [{
+      id: `event:${event.id}`,
+      title: event.title,
+      startDate: event.date,
+      endDate: event.endDate,
+      kind: event.noteType === 'note' ? 'note' as const : 'event' as const,
+      status: event.status,
+      timing: event.noteType === 'note' ? undefined : {startTime: event.startTime, endTime: event.endTime},
+      onOpen: () => selectEvent(event.id),
+      onContextMenu: (mouseEvent: MouseEvent) => openEventMenu(mouseEvent, event),
+    }] : []),
+    ...getHomeworkRanges(homeworks),
+  ]
   const closeCreate = () => closeCreateModal()
   const handlePrev = () => {
     if (view === 'month') goToPrevMonth()
@@ -281,7 +384,8 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
       <CalendarSidebar
         tasks={tasks}
         students={students}
-        onTaskClick={(task) => selectTask(task.id)}
+        onTaskClick={(task) => openTask(task.id)}
+        onTaskContextMenu={openTaskMenu}
         onTaskToggle={(id) => toggleCalendarTask(id)}
         onStudentClick={(student) => setStudentModalId(student.id)}
       />
@@ -303,12 +407,22 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
           onImportGoogle={handleImportGoogleClick}
           isVip={isVip}
         />
+        {linearFeed?.key === linearKey && linearFeed.failed && <div role='status'>{tCalendar('linearUnavailable')}</div>}
+        {view === 'day' && linearIssues.length > 0 && <TaskRanges dates={[linearStart]} tasks={[]} issues={linearIssues} />}
         {view === 'week' && (
           <WeekCalendar
             weekDays={weekDays}
             events={events}
+            tasks={visibleTasks}
+            issues={linearIssues}
+            onTaskOpen={openTask}
+            onTaskContextMenu={openTaskMenu}
+            onTaskArchive={toggleCalendarTaskArchive}
+            rangeItems={rangeItems}
+            onTaskSave={updateCalendarTask}
+            onEventContextMenu={openEventMenu}
             onEventClick={(event) => selectEvent(event.id)}
-            onCellClick={(date, startTime, endTime) => openCreateModal({date, startTime, endTime})}
+            onCellClick={(date, startTime, endTime, endDate) => openCreateModal({date, startTime, endTime, endDate})}
             onEventUpdate={updateEvent}
             paymentDueEventIds={paymentDueEventIds}
           />
@@ -316,23 +430,35 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
         {view === 'day' && (
           <DayCalendar
             day={currentDateObj}
+            onTaskOpen={openTask}
+            onTaskContextMenu={openTaskMenu}
+            onTaskArchive={toggleCalendarTaskArchive}
+            rangeItems={rangeItems}
             onTaskSave={updateCalendarTask}
             events={events}
             onTaskToggle={toggleCalendarTask}
-            tasks={tasks}
+            tasks={visibleTasks}
+            onEventContextMenu={openEventMenu}
             onEventClick={(event) => selectEvent(event.id)}
-            onCellClick={(date, startTime, endTime) => openCreateModal({date, startTime, endTime})}
+            onCellClick={(date, startTime, endTime, endDate) => openCreateModal({date, startTime, endTime, endDate})}
             onEventUpdate={updateEvent}
             paymentDueEventIds={paymentDueEventIds}
           />
         )}
         {view === 'month' && (
           <MonthCalendar
-            currentDate={currentDate}
+            currentDate={currentDateObj}
             events={events}
-            tasks={tasks}
+            tasks={visibleTasks}
+            issues={linearIssues}
+            onTaskOpen={openTask}
+            onTaskContextMenu={openTaskMenu}
+            onTaskArchive={toggleCalendarTaskArchive}
+            rangeItems={rangeItems}
+            onTaskSave={updateCalendarTask}
             homeworks={homeworks}
             fileDeadlines={fileDeadlines.map(d => ({ id: d.folderId, title: `${d.folderName} — ${d.students.filter(s => s.submitted).length}/${d.students.length}`, dueAt: d.deadline }))}
+            onEventContextMenu={openEventMenu}
             onEventClick={(event: any) => selectEvent(event.id)}
             onDayClick={(date: any) => openCreateModal({date})}
             onTaskToggle={(id) => toggleCalendarTask(id)}
@@ -341,10 +467,31 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
         )}
       </div>
 
+      {eventMenu && menuEvent && (
+        <CalendarContextMenu key={menuEvent.id} {...eventMenu} title={menuEvent.title} onClose={() => setEventMenu(null)}
+          actions={[
+            {label: tEvent('openEvent'), run: () => {setEventMenu(null); selectEvent(menuEvent.id)}},
+            {label: tEvent('edit'), run: () => {setEventMenu(null); handleEditEvent(menuEvent)}},
+            ...(menuEvent.noteType !== 'note' ? ([
+              ['scheduled', 'statusScheduled'], ['completed', 'statusCompleted'], ['cancelled', 'statusCancelled'],
+            ] as const).filter(([status]) => status !== (menuEvent.status ?? 'scheduled')).map(([status, key]) => ({
+              label: tEvent(key),
+              run: () => {
+                setEventMenu(null)
+                setEventStatus(menuEvent.id, status)
+                eventMenu.trigger.focus()
+              },
+            })) : []),
+            ...(isBillableEvent(menuEvent) && eventStudentIds(menuEvent).length > 1
+              ? [{label: tEvent('groupPayment'), run: () => {setEventMenu(null); openGroupPayment(menuEvent.id)}}] : []),
+          ]} />
+      )}
       <CalendarEventModal
         event={selectedEvent}
         onClose={closeEvent}
         onEdit={handleEditEvent}
+        onStatusChange={setEventStatus}
+        onViewGroupPayment={openGroupPayment}
         onDelete={handleDeleteEvent}
         onConfirm={(id) => {
           updateEvent({ ...selectedEvent!, id, warning: false })
@@ -356,8 +503,17 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
 
       <PaymentReminderModal
         student={students.find(s => s.id === studentModalId) ?? null}
-        studentEvents={events.filter(e => e.studentId === studentModalId)}
-        onClose={() => setStudentModalId(null)}
+        groupEvent={events.find(event => event.id === paymentEventId) ?? null}
+        studentEvents={studentModalId ? events.filter(e => eventStudentIds(e).includes(studentModalId)) : []}
+        onMarkPaid={(eventId, studentId, paid) => {
+          const event = events.find(item => item.id === eventId)
+          if (event) updateEvent(withEventStudentPayment(event, studentId, paid))
+          fetch(`/api/teacher/calendar?teacherId=${teacherId}`)
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {if (Array.isArray(data?.paymentDueEventIds)) setPaymentDueEventIds(new Set(data.paymentDueEventIds))})
+            .catch(() => {})
+        }}
+        onClose={() => {setStudentModalId(null); setPaymentEventId(null)}}
         onCreateBooking={(studentId) => {
           setStudentModalId(null)
           openCreateModal({initialStudentId: studentId})
@@ -386,8 +542,25 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
         onSave={addCalendarTask}
       />
 
+      {taskMenu && menuTask && <CalendarTaskContextMenu
+        key={taskMenu.id}
+        task={menuTask}
+        x={taskMenu.x}
+        y={taskMenu.y}
+        trigger={taskMenu.trigger}
+        onClose={() => setTaskMenu(null)}
+        onOpen={() => openTask(menuTask.id)}
+        onEdit={() => openTask(menuTask.id, true)}
+        onToggle={() => {
+          toggleCalendarTask(menuTask.id)
+          taskMenu.trigger.focus()
+          setTaskMenu(null)
+        }}
+      />}
       <CalendarTaskModal
+        startEditing={editTaskImmediately}
         task={selectedTask}
+        onArchive={toggleCalendarTaskArchive}
         onClose={closeTask}
         onToggle={toggleCalendarTask}
         onSave={updateCalendarTask}
@@ -395,6 +568,7 @@ export function CalendarPage({ teacherId, isVip = false }: { teacherId: string; 
       <CalendarCreateModal
         isOpen={createModal.isOpen}
         initialDate={createModal.date}
+        initialEndDate={createModal.endDate}
         initialStartTime={createModal.startTime}
         initialEndTime={createModal.endTime}
         editingEvent={createModal.editingEvent}

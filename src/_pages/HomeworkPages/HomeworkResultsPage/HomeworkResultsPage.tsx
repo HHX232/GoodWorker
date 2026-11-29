@@ -11,6 +11,8 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
+import { formatDateKey } from '@/shared/helpers/calendar/calendar.helpers'
+import { useTranslations } from 'next-intl'
 import { useActions } from '@/features/hooks/store/useActions'
 import { useTypedSelector } from '@/features/hooks/store/useTypedSelector'
 import { PostBlockType } from '@/shared/types/Post/Post.type'
@@ -236,6 +238,7 @@ function GradePanel({
 }
 
 export function HomeworkResultsPage({ hwId }: Props) {
+  const tCalendar = useTranslations('calendar.createModal')
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('editor')
 
@@ -267,16 +270,12 @@ export function HomeworkResultsPage({ hwId }: Props) {
         const hw: HomeworkData = d.homework
         setHwData(hw)
         setTitle(hw.title)
-        if (hw.dueAt) {
-          const dt = new Date(hw.dueAt)
-          setDueDate(dt.toISOString().split('T')[0])
-          setDueTime(dt.toTimeString().slice(0, 5))
-        }
-        if (hw.sendAt) {
-          const dt = new Date(hw.sendAt)
-          setSendDate(dt.toISOString().split('T')[0])
-          setSendTime(dt.toTimeString().slice(0, 5))
-        }
+        const due = hw.dueAt ? new Date(hw.dueAt) : null
+        const send = hw.sendAt ? new Date(hw.sendAt) : null
+        setDueDate(due ? formatDateKey(due) : '')
+        setDueTime(due ? due.toTimeString().slice(0, 5) : '')
+        setSendDate(send ? formatDateKey(send) : '')
+        setSendTime(send ? send.toTimeString().slice(0, 5) : '')
         const storeBlocks = (hw.content?.blocks ?? []).map((b: any) => ({
           id: b.id ?? Math.random().toString(36).slice(2),
           type: b.type as PostBlockType,
@@ -323,10 +322,12 @@ export function HomeworkResultsPage({ hwId }: Props) {
 
   const handleSave = async () => {
     if (!title.trim()) { toast.error('Введите название'); return }
+    const dueAt = dueDate ? `${dueDate}T${dueTime || '23:59'}:00` : null
+    const sendAt = sendDate ? `${sendDate}T${sendTime || '09:00'}:00` : null
+    if (sendAt && dueAt && dueAt < sendAt) { toast.error(tCalendar('invalidDateRange')); return }
+
     setSaving(true)
     try {
-      const dueAt = dueDate ? `${dueDate}T${dueTime || '23:59'}:00` : undefined
-      const sendAt = sendDate ? `${sendDate}T${sendTime || '09:00'}:00` : undefined
       const res = await fetch(`/api/homework/hw/${hwId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -359,7 +360,6 @@ export function HomeworkResultsPage({ hwId }: Props) {
     })
   }, [])
 
-  const today = new Date().toISOString().split('T')[0]
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -420,12 +420,14 @@ export function HomeworkResultsPage({ hwId }: Props) {
                   />
                 </div>
                 <div className={styles.editorField}>
-                  <label className={styles.editorLabel}>Дата отправки</label>
-                  <DateTimePickerField date={sendDate} time={sendTime} minDate={today} onDateChange={setSendDate} onTimeChange={setSendTime} />
+                  <label className={styles.editorLabel} htmlFor='homework-edit-send-date'>Дата отправки</label>
+                  <DateTimePickerField id='homework-edit-send-date' date={sendDate} time={sendTime} allowPast maxDate={dueDate || undefined}
+                    onDateChange={setSendDate} onTimeChange={setSendTime} onClear={() => { setSendDate(''); setSendTime('') }} />
                 </div>
                 <div className={styles.editorField}>
-                  <label className={styles.editorLabel}>Дата сдачи</label>
-                  <DateTimePickerField date={dueDate} time={dueTime} minDate={today} onDateChange={setDueDate} onTimeChange={setDueTime} />
+                  <label className={styles.editorLabel} htmlFor='homework-edit-due-date'>Дата сдачи</label>
+                  <DateTimePickerField id='homework-edit-due-date' date={dueDate} time={dueTime} allowPast minDate={sendDate || undefined}
+                    onDateChange={setDueDate} onTimeChange={setDueTime} onClear={() => { setDueDate(''); setDueTime('') }} />
                 </div>
                 {hwData && (
                   <div className={styles.editorInfo}>

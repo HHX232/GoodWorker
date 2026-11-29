@@ -1,7 +1,9 @@
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
+import {lockTeacherCalendar, retainEventStudentPayments} from '@/shared/server/calendarPayment'
+import type {Prisma} from '@prisma/client'
 import { auth } from '../../../../auth'
-import { isBillableEvent, type BillableCalendarEvent } from '@/shared/helpers/calendar/eventBilling'
+import { eventStudentIds, isBillableEvent, isEventPaidForStudent, type BillableCalendarEvent } from '@/shared/helpers/calendar/eventBilling'
 
 async function resolveTeacherId(req: NextRequest, sessionId: string, sessionRole: string): Promise<string | null> {
   const tid = req.nextUrl.searchParams.get('teacherId') ?? sessionId
@@ -110,14 +112,17 @@ export async function GET(req: NextRequest) {
   // with 8 unpaid lessons and N=4 gets exactly 2 badges, not 8). Recomputed
   // fresh from "currently still unpaid" each request, so marking one paid
   // shifts the checkpoint to what's now the Nth unpaid lesson.
-  const paymentDueEventIds: string[] = []
+  const paymentDueEventIds = new Set(allEvents.filter(e => {
+    const ids = eventStudentIds(e)
+    return ids.length > 1 && isBillableEvent(e) && ids.some(id => !isEventPaidForStudent(e, id))
+  }).map(e => e.id))
   for (const setting of reminderSettings) {
     if (setting.everyNLessons <= 0) continue
     const unpaidForStudent = allEvents
-      .filter(e => isBillableEvent(e) && e.studentId === setting.studentId && !e.paid)
+      .filter(e => isBillableEvent(e) && eventStudentIds(e).includes(setting.studentId) && !isEventPaidForStudent(e, setting.studentId))
       .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
     for (let i = 0; i < unpaidForStudent.length; i++) {
-      if ((i + 1) % setting.everyNLessons === 0) paymentDueEventIds.push(unpaidForStudent[i].id)
+      if ((i + 1) % setting.everyNLessons === 0) paymentDueEventIds.add(unpaidForStudent[i].id)
     }
   }
 
@@ -125,7 +130,7 @@ export async function GET(req: NextRequest) {
     events: allEvents,
     tasks: calendarData?.tasks ?? [],
     categoryIds: categoryLinks.map(l => l.categoryId),
-    paymentDueEventIds,
+    paymentDueEventIds: [...paymentDueEventIds],
   })
 }
 
@@ -139,12 +144,40 @@ export async function POST(req: NextRequest) {
   const teacherId = await resolveTeacherId(req, id, role)
   if (!teacherId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  const { events, tasks } = await req.json()
+  const {events, tasks} = await req.json()
+  if (!Array.isArray(events) || !Array.isArray(tasks) || events.some(event =>
+    !event || typeof event.id !== 'string' || (event.studentIds !== undefined && !Array.isArray(event.studentIds)))) {
+    return NextResponse.json({error: 'Invalid calendar'}, {status: 400})
+  }
 
-  await prisma.teacher.update({
-    where: { id: teacherId },
-    data: { calendar: { events: events ?? [], tasks: tasks ?? [] } },
+  const groupedEvents: BillableCalendarEvent[] = events.filter(event => Array.isArray(event.studentIds))
+  const participantIds = [...new Set(groupedEvents.flatMap(eventStudentIds))]
+  const links = participantIds.length ? await prisma.teacherStudent.findMany({
+    where: {teacherId, studentId: {in: participantIds}},
+    select: {student: {select: {id: true, name: true}}},
+  }) : []
+  const names = new Map(links.map(({student}) => [student.id, student.name]))
+  const savedCalendar = await prisma.$transaction(async tx => {
+    const saved = await lockTeacherCalendar(tx, teacherId)
+    const previousById = new Map(saved.events?.map(event => [event.id, event]))
+    if (groupedEvents.some(event => eventStudentIds(event).some(id =>
+      !names.has(id) && !eventStudentIds(previousById.get(event.id) ?? {}).includes(id),
+    ))) return false
+    const nextEvents = (events as BillableCalendarEvent[]).map(event => {
+      if (!Array.isArray(event.studentIds)) return retainEventStudentPayments(event, previousById.get(event.id))
+      const ids = eventStudentIds(event)
+      const previous = previousById.get(event.id)
+      const previousIds = eventStudentIds(previous ?? {})
+      const studentNames = ids.map(id => names.get(id) ?? previous?.studentNames?.[previousIds.indexOf(id)] ?? '')
+      return retainEventStudentPayments({...event, studentIds: ids, studentNames,
+        studentId: ids[0], studentName: studentNames[0]}, previousById.get(event.id))
+    })
+    await tx.teacher.update({
+      where: {id: teacherId},
+      data: {calendar: JSON.parse(JSON.stringify({events: nextEvents, tasks})) as Prisma.InputJsonValue},
+    })
+    return true
   })
-
-  return NextResponse.json({ ok: true })
+  if (!savedCalendar) return NextResponse.json({error: 'Student is not linked to this teacher'}, {status: 403})
+  return NextResponse.json({ok: true})
 }

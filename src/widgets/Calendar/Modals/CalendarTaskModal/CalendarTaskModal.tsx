@@ -5,17 +5,28 @@ import {CalendarTask} from '@/shared/types/Calendar/calendar.types'
 import {useLocale, useTranslations} from 'next-intl'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
 import {nanoid} from 'nanoid'
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
+import {TaskScheduleFields} from '../TaskScheduleFields'
+import {invalidTaskSchedule} from '../../TimedTaskCard/TimedTaskCard'
+import {TaskArchiveButton} from '../../TaskArchiveButton'
 import styles from './CalendarTaskModal.module.scss'
 
 interface CalendarTaskModalProps {
   task: CalendarTask | null
+  startEditing?: boolean
   onClose: () => void
   onToggle: (taskId: string) => void
   onSave: (task: CalendarTask) => void
+  onArchive?: (id: string) => void
 }
 
-export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTaskModalProps) {
+export function CalendarTaskModal({task, startEditing = false, ...props}: CalendarTaskModalProps) {
+  if (!task) return null
+  return <CalendarTaskDetails key={`${task.id}:${startEditing}`} task={task} startEditing={startEditing} {...props} />
+}
+
+function CalendarTaskDetails({task, startEditing, onClose, onToggle, onSave, onArchive}: Omit<CalendarTaskModalProps, 'task'> & {task: CalendarTask}) {
+  const tCalendar = useTranslations('calendar')
   const t = useTranslations('calendar.taskModal')
   const locale = useLocale()
   const intlLocale = locale === 'ru' ? 'ru-RU' : 'en-US'
@@ -26,19 +37,11 @@ export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTas
     high: {label: t('priorityHigh'), bg: '#FCEBEB', color: '#A32D2D'}
   }
 
-  const [isEditing, setIsEditing] = useState(false)
-  const [form, setForm] = useState<CalendarTask | null>(null)
+  const [isEditing, setIsEditing] = useState(!!startEditing)
+  const [form, setForm] = useState<CalendarTask | null>(() => startEditing ? {...task} : null)
   const [newItemText, setNewItemText] = useState('')
 
-  // Сбрасываем режим редактирования при смене таска
-  useEffect(() => {
-    setIsEditing(false)
-    setForm(null)
-    setNewItemText('')
-  }, [task?.id])
-
-  if (!task) return null
-
+  const startDate = task.startDate || (task.startTime ? task.dueDate : undefined)
   const priority = task.priority ? PRIORITY_MAP[task.priority] : null
 
   // ── Helpers редактирования ──────────────────────────
@@ -81,6 +84,7 @@ export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTas
 
   const handleSave = () => {
     if (!form?.title.trim()) return
+    if (invalidTaskSchedule(form)) return
     onSave({...form, title: form.title.trim()})
     setIsEditing(false)
     setForm(null)
@@ -118,7 +122,7 @@ export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTas
       <button className={styles.btnSecondary} onClick={cancelEdit}>
         {t('cancel')}
       </button>
-      <button className={styles.btnPrimary} onClick={handleSave}>
+      <button className={styles.btnPrimary} onClick={handleSave} disabled={!form || invalidTaskSchedule(form)}>
         {t('save')}
       </button>
     </div>
@@ -131,22 +135,25 @@ export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTas
       <div className={styles.header}>
         <div className={styles.headerLeft}>
           <div className={styles.eyebrow}>{t('taskLabel')}</div>
-          <div className={styles.title}>{task.title}</div>
+          <div className={styles.titleLine}>
+            <div className={styles.title}>{task.title}</div>
+            {onArchive && <TaskArchiveButton task={task} onArchive={onArchive} />}
+          </div>
         </div>
-        <button className={styles.closeBtn} onClick={onClose}>
-          <svg width='12' height='12' viewBox='0 0 24 24' fill='none'>
-            <path d='M18 6L6 18M6 6l12 12' stroke='currentColor' strokeWidth='2' strokeLinecap='round' />
-          </svg>
-        </button>
       </div>
 
       <div className={styles.body}>
         {task.description && <p className={styles.desc}>{task.description}</p>}
 
         <div className={styles.metaGrid}>
+          {startDate && (
+            <MetaCard icon={<CalIcon />} label={t('startDateLabel')}>
+              {formatDateRu(startDate, intlLocale)}{task.startTime ? ` · ${task.startTime}` : ''}
+            </MetaCard>
+          )}
           {task.dueDate && (
             <MetaCard icon={<CalIcon />} label={t('dueDateLabel')}>
-              {formatDateRu(task.dueDate, intlLocale)}
+              {formatDateRu(task.dueDate, intlLocale)}{task.endTime ? ` · ${task.endTime}` : ''}
             </MetaCard>
           )}
           {task.category && (
@@ -226,11 +233,7 @@ export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTas
           <div className={styles.eyebrow}>{t('editingLabel')}</div>
           <div className={styles.title}>{t('editTitle')}</div>
         </div>
-        <button className={styles.closeBtn} onClick={cancelEdit}>
-          <svg width='12' height='12' viewBox='0 0 24 24' fill='none'>
-            <path d='M18 6L6 18M6 6l12 12' stroke='currentColor' strokeWidth='2' strokeLinecap='round' />
-          </svg>
-        </button>
+
       </div>
 
       <div className={styles.body}>
@@ -254,17 +257,19 @@ export function CalendarTaskModal({task, onClose, onToggle, onSave}: CalendarTas
           />
         </div>
 
+        <TaskScheduleFields
+          schedule={form}
+          onChange={patch => setForm(prev => prev ? {...prev, ...patch} : prev)}
+          idPrefix='calendar-task-schedule'
+          rowClassName={styles.fieldRow}
+          fieldClassName={styles.field}
+          labelClassName={styles.fieldLabel}
+        />
+        {(form.startTime || form.endTime) && invalidTaskSchedule(form) && (
+          <p role='status' className={styles.scheduleError}>{tCalendar('taskTimeInvalid')}</p>
+        )}
+
         <div className={styles.fieldRow}>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}>{t('dueDateLabel')}</label>
-            <input
-              className={styles.input}
-              type='date'
-              value={form.dueDate ?? ''}
-              onChange={(e) => setField('dueDate', e.target.value || undefined)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-            />
-          </div>
           <div className={styles.field}>
             <label className={styles.fieldLabel}>{t('categoryLabel')}</label>
             <input

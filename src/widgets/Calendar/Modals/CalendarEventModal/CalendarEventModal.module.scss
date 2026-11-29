@@ -154,6 +154,7 @@
 
 .footer {
    display: flex;
+   flex-wrap: wrap;
    gap: 8px;
    justify-content: flex-end;
    padding: 12px 20px;
@@ -205,4 +206,93 @@
   .footer { border-top-color: rgba(255,255,255,0.07); }
   .btnSecondary { color: rgba(255,255,255,0.4); border-color: rgba(255,255,255,0.1); &:hover { background: #23263a; } }
   .btnDanger { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.25); color: #f87171; &:hover { background: rgba(239,68,68,0.18); } }
+}
+.statusControl {
+  position: relative;
+  display: inline-block;
+}
+
+.statusButton {
+  border: 0;
+  cursor: pointer;
+}
+
+.statusOptions {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: max-content;
+  display: grid;
+  padding: 4px;
+  border: 1px solid #e3e3ed;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 18px #1313231c;
+
+  button {
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 4px;
+    padding: 6px 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button:hover, button:focus-visible { background: #534ab71a; }
+}
+
+.perParticipant {
+  margin-right: 8px;
+  font-size: 12px;
+}
+
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+  .statusOptions {
+    background: #23263a;
+    border-color: #393d50;
+  }
+}
+
+.footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.footer .btnPlan {
+  border-color: #cfc6ea;
+  color: #554184;
+  &:hover { background: #f1edfa; }
+}
+
+.footer .btnEdit {
+  background: #5244b5;
+  border-color: #5244b5;
+  color: #fff;
+  &:hover { background: #44349d; }
+}
+
+.footer .btnStatus {
+  background: #eaf4ff;
+  border-color: #cedff2;
+  color: #21517f;
+  &:hover { background: #deedff; }
+}
+
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+  .footer .btnPlan {
+    border-color: #625180;
+    color: #e3d7ff;
+    &:hover { background: #3a304e; }
+  }
+
+  .footer .btnStatus {
+    background: #243858;
+    border-color: #395372;
+    color: #cce1ff;
+    &:hover { background: #2d466b; }
+  }
 }

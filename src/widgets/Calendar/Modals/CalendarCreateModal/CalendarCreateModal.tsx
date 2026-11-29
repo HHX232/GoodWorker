@@ -1,6 +1,6 @@
 'use client'
 
-import {useState, useEffect} from 'react'
+import {useState, useEffect, useRef} from 'react'
 import {useRouter} from 'next/navigation'
 import {CalendarEvent, CalendarEventColor, LessonPlan} from '@/shared/types/Calendar/calendar.types'
 import {EVENT_COLORS, formatDateKey} from '@/shared/helpers/calendar/calendar.helpers'
@@ -12,6 +12,8 @@ import styles from './CalendarCreateModal.module.scss'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
 import {LessonPlanModal} from '@/widgets/Calendar/Modals/LessonPlanModal/LessonPlanModal'
 import {CategorySelect, getCategoryPath, useCategories} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
+import {DateTimePickerField} from '@/shared/ui/Calendar/DateTimePickerField'
+import selectStyles from '@/shared/ui/inputs/SelectUI/SelectUI.module.scss'
 import {SelectUI} from '@/shared/ui/inputs/SelectUI/SelectUI'
 
 type Tab = 'event' | 'note' | 'homework'
@@ -39,6 +41,7 @@ interface CalendarCreateModalProps {
   initialDate?: string | null
   initialStartTime?: string | null
   initialEndTime?: string | null
+  initialEndDate?: string | null
   editingEvent?: CalendarEvent | null
   teacherServices?: ServiceOption[]
   teacherStudents?: StudentOption[]
@@ -47,14 +50,30 @@ interface CalendarCreateModalProps {
   initialStudentId?: string | null
 }
 
+const NO_STUDENTS: StudentOption[] = []
+const DEFAULT_DURATION_MS = 60 * 60 * 1000
+
+// Calendar form values are civil dates and times. UTC arithmetic keeps the same
+// duration across midnight without shifting the selected fields at a DST transition.
+function calendarTime(date: string, time: string): number {
+  return Date.parse(`${date}T${time}:00Z`)
+}
+
+function formTime(date: string, time: string, offset: number): {date: string; time: string} {
+  const iso = new Date(calendarTime(date, time) + offset).toISOString()
+  return {date: iso.slice(0, 10), time: iso.slice(11, 16)}
+}
+
 const COLOR_OPTIONS = Object.keys(EVENT_COLORS) as CalendarEventColor[]
 
 const EMPTY_FORM = {
   title: '',
   date: '',
+  endDate: '',
   startTime: '09:00',
   endTime: '10:00',
-  studentId: '',
+  studentIds: [] as string[],
+  studentNames: [] as string[],
   studentName: '',
   subject: '',
   categoryId: '',
@@ -71,20 +90,29 @@ export function CalendarCreateModal({
   initialDate,
   initialStartTime,
   initialEndTime,
+  initialEndDate,
   editingEvent,
   teacherServices,
-  teacherStudents = [],
+  teacherStudents = NO_STUDENTS,
   teacherCategoryIds,
   isVip = false,
   initialStudentId,
 }: CalendarCreateModalProps) {
   const t = useTranslations('calendar.createModal')
+  const tDashboard = useTranslations('dashboard')
+  const tHomework = useTranslations('homework')
   const tPlan = useTranslations('calendar.lessonPlan')
   const router = useRouter()
   const locale = useLocale()
   const {data: categories = []} = useCategories(locale)
   const [tab, setTab] = useState<Tab>('event')
+  const [studentSearch, setStudentSearch] = useState('')
+  const [studentPickerOpen, setStudentPickerOpen] = useState(false)
+  const studentPicker = useRef<HTMLDivElement>(null)
+  const studentTrigger = useRef<HTMLButtonElement>(null)
   const [form, setForm] = useState(EMPTY_FORM)
+  const [endEdited, setEndEdited] = useState(false)
+  const planRequest = useRef<AbortController | null>(null)
   const [selectedServiceId, setSelectedServiceId] = useState('')
   const [lessonPlan, setLessonPlan] = useState<LessonPlan | null>(null)
   const [generatingPlan, setGeneratingPlan] = useState(false)
@@ -103,8 +131,20 @@ export function CalendarCreateModal({
   const [additionalNotes, setAdditionalNotes] = useState('')
 
   useEffect(() => {
-    if (!isOpen) { setTab('event'); return }
+    if (!studentPickerOpen) return
+    const dismiss = (pointer: PointerEvent) => {
+      if (!studentPicker.current?.contains(pointer.target as Node)) setStudentPickerOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [studentPickerOpen])
+
+  useEffect(() => () => planRequest.current?.abort(), [isOpen, editingEvent?.id])
+
+  useEffect(() => {
+    if (!isOpen) { setTab('event'); setStudentPickerOpen(false); return }
     setStudentFieldError(false)
+    setStudentSearch('')
     setSubjectFieldError(false)
     setServiceFieldError(false)
     setPlanModalOpen(false)
@@ -118,12 +158,16 @@ export function CalendarCreateModal({
     setRepeatUntil('')
     setAdditionalNotes('')
     if (editingEvent) {
+      setEndEdited(true)
+      setTab(editingEvent.noteType === 'note' ? 'note' : 'event')
       setForm({
         title: editingEvent.title,
         date: editingEvent.date,
+        endDate: editingEvent.endDate ?? '',
         startTime: editingEvent.startTime,
         endTime: editingEvent.endTime,
-        studentId: editingEvent.studentId ?? '',
+        studentIds: editingEvent.studentIds ?? (editingEvent.studentId ? [editingEvent.studentId] : []),
+        studentNames: editingEvent.studentNames ?? (editingEvent.studentName ? [editingEvent.studentName] : []),
         studentName: editingEvent.studentName ?? '',
         subject: editingEvent.subject ?? '',
         categoryId: editingEvent.categoryId ?? '',
@@ -138,33 +182,80 @@ export function CalendarCreateModal({
       const preselectedStudent = initialStudentId
         ? teacherStudents.find((s) => s.id === initialStudentId)
         : undefined
+      const date = initialDate ?? formatDateKey(new Date())
+      const startTime = initialStartTime ?? EMPTY_FORM.startTime
+      const proposedEndDate = initialEndDate ?? date
+      const validEnd = initialEndTime &&
+        calendarTime(proposedEndDate, initialEndTime) > calendarTime(date, startTime)
+      setEndEdited(Boolean(validEnd))
+      const end = validEnd
+        ? {date: proposedEndDate, time: initialEndTime}
+        : formTime(date, startTime, DEFAULT_DURATION_MS)
       setForm({
         ...EMPTY_FORM,
-        date: initialDate ?? formatDateKey(new Date()),
-        startTime: initialStartTime ?? '09:00',
-        endTime: initialEndTime ?? '10:00',
-        studentId: preselectedStudent?.id ?? '',
+        date,
+        startTime,
+        endDate: end.date,
+        endTime: end.time,
+        studentIds: preselectedStudent ? [preselectedStudent.id] : [],
+        studentNames: preselectedStudent ? [preselectedStudent.name] : [],
         studentName: preselectedStudent?.name ?? ''
       })
       setSelectedServiceId('')
       setLessonPlan(null)
       setAutoSummary('')
     }
-  }, [isOpen, editingEvent, initialDate, initialStartTime, initialEndTime, initialStudentId, teacherStudents])
+  }, [isOpen, editingEvent, initialDate, initialStartTime, initialEndTime, initialEndDate, initialStudentId, teacherStudents])
 
   const set =
     (key: keyof typeof EMPTY_FORM) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setForm((prev) => ({...prev, [key]: e.target.value}))
 
+  const endDate = form.endDate || form.date
+  const studentQuery = studentSearch.trim().toLocaleLowerCase()
+  const visibleStudents = teacherStudents.filter(student => student.name.toLocaleLowerCase().includes(studentQuery))
+  const updateStart = (value: Partial<Pick<typeof EMPTY_FORM, 'date' | 'startTime'>>) => {
+    setForm(prev => {
+      const next = {...prev, ...value}
+      return endEdited ? next : {...next, endDate: next.date, endTime: next.startTime}
+    })
+  }
+  const updateEnd = (value: Partial<Pick<typeof EMPTY_FORM, 'endDate' | 'endTime'>>) => {
+    setEndEdited(true)
+    setForm(prev => ({...prev, ...value}))
+  }
+  const renderDates = () => (
+    <div className={styles.row}>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor='ce-start-date'>
+          {tab === 'event' ? t('startLabel') : tab === 'homework' ? tHomework('sendAtLabel') : t('startDateLabel')}
+        </label>
+        <DateTimePickerField id='ce-start-date' date={form.date} allowPast
+          time={tab === 'event' ? form.startTime : undefined}
+          onDateChange={date => updateStart({date})}
+          onTimeChange={tab === 'event' ? startTime => updateStart({startTime}) : undefined} />
+      </div>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor='ce-end-date'>
+          {tab === 'event' ? t('endLabel') : tab === 'homework' ? tHomework('dueAtLabel') : t('endDateLabel')}
+        </label>
+        <DateTimePickerField id='ce-end-date' date={endDate} minDate={form.date}
+          time={tab === 'event' ? form.endTime : undefined}
+          onDateChange={endDate => updateEnd({endDate})}
+          onTimeChange={tab === 'event' ? endTime => updateEnd({endTime}) : undefined} />
+      </div>
+    </div>
+  )
+
   const handleGeneratePlan = async () => {
     if (!isVip) {
       toast.error(tPlan('vipToast'))
       return
     }
-    if (!form.studentId) {
+    if (form.studentIds.length !== 1) {
       setStudentFieldError(true)
-      toast.error(tPlan('studentRequired'))
+      toast.error(tPlan(form.studentIds.length ? 'singleStudentRequired' : 'studentRequired'))
       return
     }
     if (!form.categoryId) {
@@ -172,15 +263,20 @@ export function CalendarCreateModal({
       toast.error(tPlan('subjectRequired'))
       return
     }
+    const request = new AbortController()
+    planRequest.current?.abort()
+    planRequest.current = request
     setGeneratingPlan(true)
     try {
       const res = await fetch('/api/teacher/lesson-plan', {
         method: 'POST',
+        signal: request.signal,
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({studentId: form.studentId, categoryId: form.categoryId, additionalNotes: additionalNotes.trim() || undefined}),
+        body: JSON.stringify({studentId: form.studentIds[0], categoryId: form.categoryId, additionalNotes: additionalNotes.trim() || undefined}),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Failed to generate plan')
+      if (request.signal.aborted) return
       const plan: LessonPlan = data
       setLessonPlan(plan)
       setForm((prev) => ({
@@ -189,15 +285,20 @@ export function CalendarCreateModal({
       }))
       setAutoSummary(plan.summary)
     } catch {
-      toast.error(tPlan('generateError'))
+      if (!request.signal.aborted) toast.error(tPlan('generateError'))
     } finally {
-      setGeneratingPlan(false)
+      if (planRequest.current === request && !request.signal.aborted) setGeneratingPlan(false)
     }
   }
 
   const handleSave = () => {
     if (!form.title.trim()) {
       document.getElementById('ce-title')?.focus()
+      return
+    }
+    if (!form.date || endDate < form.date || (tab === 'event' &&
+        (!form.startTime || !form.endTime || (endDate === form.date && form.endTime <= form.startTime)))) {
+      toast.error(t('invalidDateRange'))
       return
     }
     if (tab === 'event' && teacherServices && teacherServices.length > 0 && !selectedServiceId) {
@@ -212,10 +313,14 @@ export function CalendarCreateModal({
       title: form.title.trim(),
       startTime: form.startTime,
       endTime: form.endTime,
+      endDate: endDate > form.date ? endDate : undefined,
       color: form.color,
       status: form.status,
-      studentId: form.studentId || undefined,
-      studentName: form.studentName.trim() || undefined,
+      studentIds: form.studentIds.length ? form.studentIds : undefined,
+      studentNames: form.studentNames.length ? form.studentNames : undefined,
+      studentId: form.studentIds[0],
+      studentName: form.studentNames[0] ?? (form.studentName.trim() || undefined),
+      paidStudentIds: editingEvent?.paidStudentIds?.filter(id => form.studentIds.includes(id)),
       subject: subjectPath || undefined,
       categoryId: form.categoryId || undefined,
       description: form.description.trim() || undefined,
@@ -259,7 +364,13 @@ export function CalendarCreateModal({
         count: repeatEndType === 'count' ? repeatCount : undefined,
         until: repeatEndType === 'until' ? repeatUntil : undefined,
       }
-      onSaveMany(dates.map((date) => ({...baseEvent, date, recurrenceRule})))
+      const offset = Date.parse(endDate) - Date.parse(form.date)
+      onSaveMany(dates.map(date => ({
+        ...baseEvent,
+        date,
+        endDate: offset ? new Date(Date.parse(date) + offset).toISOString().slice(0, 10) : undefined,
+        recurrenceRule,
+      })))
       return
     }
 
@@ -300,7 +411,7 @@ export function CalendarCreateModal({
 
   return (
     <>
-    <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={modalTitle}>
+    <ModalWindowDefault isOpen={isOpen} onClose={onClose} additionalTitle={modalTitle} extraClass={styles.wideModal}>
 
       {/* Tab switcher */}
       <div className={styles.tabRow}>
@@ -327,11 +438,13 @@ export function CalendarCreateModal({
         <div className={styles.hwPanel}>
           <p className={styles.hwPanelTitle}>Создать домашнее задание</p>
           <p className={styles.hwPanelSub}>Перейдите в конструктор, чтобы добавить блоки и назначить студентам.</p>
+          {renderDates()}
           <button
             type='button'
             className={styles.hwPanelBtn}
             onClick={() => {
-              router.push(`/homework/create${form.date ? `?sendAt=${form.date}&dueAt=${form.date}T23:59` : ''}`)
+              const params = new URLSearchParams({sendAt: form.date, dueAt: `${endDate}T23:59`})
+              router.push(`/homework/create?${params}`)
               onClose()
             }}
           >
@@ -345,10 +458,7 @@ export function CalendarCreateModal({
               <label className={styles.label}>Заголовок</label>
               <input id='ce-title' className={styles.input} type='text' placeholder='Название заметки...' value={form.title} onChange={set('title')} autoFocus />
             </div>
-            <div className={styles.field}>
-              <label className={styles.label}>Дата</label>
-              <input className={styles.input} type='date' value={form.date} onChange={set('date')} onClick={(e) => e.currentTarget.showPicker?.()} />
-            </div>
+            {renderDates()}
             <div className={styles.field}>
               <label className={styles.label}>Текст заметки</label>
               <textarea className={styles.textarea} placeholder='Напишите заметку...' value={form.description} onChange={set('description')} rows={5} />
@@ -358,7 +468,7 @@ export function CalendarCreateModal({
             <button className={styles.btnSecondary} onClick={onClose}>
               {t('cancel')}
             </button>
-            <button className={styles.btnPrimary} onClick={handleSave}>
+            <button className={styles.btnPrimary} onClick={handleSave} disabled={generatingPlan}>
               {isEditing ? t('save') : t('create')}
             </button>
           </div>
@@ -378,40 +488,79 @@ export function CalendarCreateModal({
           />
         </div>
 
-        <div className={styles.row}>
-          <div className={styles.field}>
-            <label className={styles.label}>{t('dateLabel')}</label>
-            <input className={styles.input} type='date' value={form.date} onChange={set('date')} onClick={(e) => e.currentTarget.showPicker?.()} />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>{t('studentLabel')}</label>
-            {teacherStudents.length > 0 ? (
-              <SelectUI
-                error={studentFieldError}
-                value={form.studentId}
-                onChange={(id) => {
-                  const student = teacherStudents.find(s => s.id === id)
-                  setStudentFieldError(false)
-                  setForm((prev) => ({...prev, studentId: id, studentName: student?.name ?? ''}))
-                }}
-                options={[
-                  {value: '', label: t('studentPlaceholder')},
-                  ...teacherStudents.map(s => {
-                    const gradeLabel = formatGradeLabel(s.schoolGrade, s.courseNumber)
-                    return {value: s.id, label: gradeLabel ? `${s.name} (${gradeLabel})` : s.name}
-                  }),
-                ]}
-              />
-            ) : (
-              <input
-                className={styles.input}
-                type='text'
-                placeholder={t('studentPlaceholder')}
-                value={form.studentName}
-                onChange={set('studentName')}
-              />
-            )}
-          </div>
+        {renderDates()}
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor={teacherStudents.length ? 'ce-student-trigger' : 'ce-student-text'}>{t('studentsLabel')}</label>
+          {teacherStudents.length > 0 ? (
+            <div ref={studentPicker} className={selectStyles.wrapper} onKeyDown={event => {
+              if (event.key !== 'Escape' || !studentPickerOpen) return
+              event.stopPropagation()
+              setStudentPickerOpen(false)
+              studentTrigger.current?.focus()
+            }}>
+              <button ref={studentTrigger} id='ce-student-trigger' type='button'
+                className={`${selectStyles.trigger} ${studentFieldError ? selectStyles.triggerError : ''}`}
+                aria-expanded={studentPickerOpen} aria-controls={studentPickerOpen ? 'ce-student-picker' : undefined}
+                onClick={() => {
+                  if (!studentPickerOpen) setStudentSearch('')
+                  setStudentPickerOpen(!studentPickerOpen)
+                }}>
+                <span className={selectStyles.triggerLabel} title={form.studentNames.join(', ')}>
+                  {form.studentNames.filter(Boolean).join(', ') || t('studentPlaceholder')}
+                </span>
+                <svg className={`${selectStyles.arrow} ${studentPickerOpen ? selectStyles.arrowOpen : ''}`} width='12' height='12'
+                  viewBox='0 0 12 12' fill='none' aria-hidden='true'>
+                  <path d='M2 4L6 8L10 4' stroke='currentColor' strokeWidth='1.5' strokeLinecap='round' />
+                </svg>
+              </button>
+              {studentPickerOpen && (
+                <div id='ce-student-picker' className={`${selectStyles.dropdown} ${styles.studentDropdown}`}>
+                  <input id='ce-student-search' className={styles.input} type='search'
+                    placeholder={t('studentSearch')} aria-label={t('studentSearch')} value={studentSearch} autoFocus
+                    onChange={event => setStudentSearch(event.target.value)} />
+                  <div className={styles.studentOptions}>
+                    {visibleStudents.length === 0 && <p role='status' className={styles.studentEmpty}>{tDashboard('noResults')}</p>}
+                    {visibleStudents.map(student => {
+                      const checked = form.studentIds.includes(student.id)
+                      const grade = formatGradeLabel(student.schoolGrade, student.courseNumber)
+                      return (
+                        <label key={student.id} className={`${selectStyles.dropdownItem} ${styles.studentOption} ${checked ? selectStyles.dropdownItemActive : ''}`}>
+                          <input type='checkbox' checked={checked} onChange={() => {
+                            setStudentFieldError(false)
+                            planRequest.current?.abort()
+                            setGeneratingPlan(false)
+                            const savedPlan = editingEvent?.lessonPlan ?? null
+                            if (lessonPlan && lessonPlan !== savedPlan) {
+                              setLessonPlan(savedPlan)
+                              setAutoSummary(savedPlan?.summary ?? '')
+                            }
+                            setForm(prev => {
+                              const studentIds = checked ? prev.studentIds.filter(id => id !== student.id) : [...prev.studentIds, student.id]
+                              const studentNames = studentIds.map(id => teacherStudents.find(item => item.id === id)?.name ??
+                                prev.studentNames[prev.studentIds.indexOf(id)] ?? '')
+                              const description = lessonPlan && lessonPlan !== savedPlan && prev.description === autoSummary
+                                ? (editingEvent?.description ?? '') : prev.description
+                              return {...prev, studentIds, studentNames, studentName: '', description}
+                            })
+                          }} />
+                          <span>{student.name}{grade ? ` (${grade})` : ''}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <input
+              id='ce-student-text'
+              className={styles.input}
+              type='text'
+              placeholder={t('studentPlaceholder')}
+              value={form.studentName}
+              onChange={set('studentName')}
+            />
+          )}
         </div>
 
         {!isEditing && (
@@ -504,28 +653,11 @@ export function CalendarCreateModal({
                   onChange={(e) => setRepeatCount(Math.max(1, Number(e.target.value) || 1))}
                 />
               ) : (
-                <input
-                  className={styles.input}
-                  type='date'
-                  value={repeatUntil}
-                  onChange={(e) => setRepeatUntil(e.target.value)}
-                  onClick={(e) => e.currentTarget.showPicker?.()}
-                />
+                <DateTimePickerField date={repeatUntil} minDate={form.date} onDateChange={setRepeatUntil} />
               )}
             </div>
           </div>
         )}
-
-        <div className={styles.row}>
-          <div className={styles.field}>
-            <label className={styles.label}>{t('startLabel')}</label>
-            <input className={styles.input} type='time' value={form.startTime} onChange={set('startTime')} />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>{t('endLabel')}</label>
-            <input className={styles.input} type='time' value={form.endTime} onChange={set('endTime')} />
-          </div>
-        </div>
 
         <div className={styles.row}>
           <div className={styles.field}>
@@ -646,18 +778,20 @@ export function CalendarCreateModal({
         <button className={styles.btnSecondary} onClick={onClose}>
           {t('cancel')}
         </button>
-        <button className={styles.btnPrimary} onClick={handleSave}>
+        <button className={styles.btnPrimary} onClick={handleSave} disabled={generatingPlan}>
           {isEditing ? t('save') : t('create')}
         </button>
       </div>
       </>)}
     </ModalWindowDefault>
-    <LessonPlanModal
-      isOpen={planModalOpen}
-      onClose={() => setPlanModalOpen(false)}
-      plan={lessonPlan}
-      onSave={setLessonPlan}
-    />
+    {planModalOpen && (
+      <LessonPlanModal
+        isOpen
+        onClose={() => setPlanModalOpen(false)}
+        plan={lessonPlan}
+        onSave={setLessonPlan}
+      />
+    )}
     </>
   )
 }

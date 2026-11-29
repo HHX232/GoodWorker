@@ -1,6 +1,7 @@
 'use client'
 
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
+import { eventAmount, eventStudentIds, isEventPaidForStudent } from '@/shared/helpers/calendar/eventBilling'
 import { CalendarEvent, CalendarStudent } from '@/shared/types/Calendar/calendar.types'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useState } from 'react'
@@ -51,15 +52,106 @@ function StudentMiniHeader({ student }: { student: CalendarStudent }) {
   )
 }
 
+type MarkPaid = (eventId: string, studentId: string, paid: boolean) => void
+
+async function updatePayment(bookingId: string, studentId: string, paid: boolean) {
+  const response = await fetch('/api/teacher/payment-reminder/summary', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bookingId, studentId, paid }),
+  })
+  if (!response.ok) throw new Error('Unable to update payment')
+}
+
 interface PaymentReminderModalProps {
   student: CalendarStudent | null
   studentEvents?: CalendarEvent[]
+  groupEvent?: CalendarEvent | null
   onClose: () => void
   onCreateBooking: (studentId: string) => void
   onEditEvent?: (eventId: string) => void
+  onMarkPaid?: MarkPaid
 }
 
-export function PaymentReminderModal({ student, studentEvents = [], onClose, onCreateBooking, onEditEvent }: PaymentReminderModalProps) {
+export function PaymentReminderModal({ groupEvent, ...props }: PaymentReminderModalProps) {
+  if (groupEvent) {
+    return <GroupPaymentModal key={groupEvent.id} event={groupEvent} onClose={props.onClose} onMarkPaid={props.onMarkPaid} />
+  }
+  if (!props.student) return null
+  return <StudentPaymentModal key={props.student.id} {...props} student={props.student} />
+}
+
+function GroupPaymentModal({ event, onClose, onMarkPaid }: {
+  event: CalendarEvent
+  onClose: () => void
+  onMarkPaid?: MarkPaid
+}) {
+  const t = useTranslations('calendar.paymentReminder')
+  const locale = useLocale()
+  const [pendingId, setPendingId] = useState<string | null>(null)
+  const amount = eventAmount(event)
+  const participants = eventStudentIds(event).map(id => ({
+    id,
+    name: event.studentNames?.[event.studentIds?.indexOf(id) ?? -1] ||
+      (id === event.studentId ? event.studentName : undefined) || id,
+  }))
+  const formatDate = (date: string) => new Date(`${date}T12:00:00`)
+    .toLocaleDateString(locale, { day: 'numeric', month: 'short' })
+  const startDate = formatDate(event.date)
+  const endDate = event.endDate && event.endDate !== event.date ? formatDate(event.endDate) : null
+
+  const togglePaid = async (studentId: string, paid: boolean) => {
+    if (pendingId) return
+    setPendingId(studentId)
+    try {
+      await updatePayment(`cal:${event.id}`, studentId, paid)
+      onMarkPaid?.(event.id, studentId, paid)
+    } catch {
+      toast.error(t('markPaidError'))
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  return (
+    <ModalWindowDefault isOpen onClose={onClose} additionalTitle={<span className={styles.studentHeaderName}>{t('tabPayment')}</span>}>
+      <div className={`${styles.body} ${styles.groupBody}`}>
+        <div className={styles.groupHeading}>
+          <strong>{event.title}</strong>
+          <span>{endDate ? `${startDate} – ${endDate}` : startDate} · {event.startTime}–{event.endTime}</span>
+        </div>
+        <ul className={`${styles.list} ${styles.groupList}`}>
+          {participants.map(({id, name}) => {
+            const paid = isEventPaidForStudent(event, id)
+            const status = t(paid ? 'statusPaid' : 'statusUnpaid')
+            return (
+              <li key={id} className={`${styles.item} ${styles.groupItem} ${paid ? styles.itemPaid : ''}`}>
+                <div className={styles.itemInfo}>
+                  <span className={styles.itemTitle} title={name}>{name}</span>
+                </div>
+                {amount !== null && <span className={styles.itemPrice}>{amount.toLocaleString(locale)} {event.serviceCurrency ?? 'BYN'}</span>}
+                <button
+                  type="button"
+                  className={`${styles.statusBtn} ${paid ? styles.statusPaid : styles.statusUnpaid}`}
+                  aria-label={`${name} · ${status}`}
+                  aria-pressed={paid}
+                  aria-busy={pendingId === id}
+                  disabled={pendingId !== null}
+                  onClick={() => void togglePaid(id, !paid)}
+                >
+                  {pendingId === id ? t('saving') : status}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </ModalWindowDefault>
+  )
+}
+
+function StudentPaymentModal({ student, studentEvents = [], onClose, onCreateBooking, onEditEvent, onMarkPaid }:
+  Omit<PaymentReminderModalProps, 'groupEvent' | 'student'> & { student: CalendarStudent }) {
   const t = useTranslations('calendar.paymentReminder')
   const locale = useLocale()
   const intlLocale = locale === 'ru' ? 'ru-RU' : 'en-US'
@@ -68,14 +160,17 @@ export function PaymentReminderModal({ student, studentEvents = [], onClose, onC
   const [loading, setLoading] = useState(false)
   const [everyN, setEveryN] = useState('')
   const [savingSetting, setSavingSetting] = useState(false)
+  const [savingPayment, setSavingPayment] = useState(false)
 
-  const studentId = student?.id ?? null
+  const studentId = student.id
 
   const load = useCallback(() => {
-    if (!studentId) return
     setLoading(true)
     fetch(`/api/teacher/payment-reminder/summary?studentId=${studentId}`)
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error()
+        return r.json()
+      })
       .then((d: Summary) => {
         setSummary(d)
         setEveryN(d.everyNLessons != null ? String(d.everyNLessons) : '')
@@ -85,9 +180,6 @@ export function PaymentReminderModal({ student, studentEvents = [], onClose, onC
   }, [studentId, t])
 
   useEffect(() => { load() }, [load])
-  useEffect(() => { if (student) setTab('payment') }, [student])
-
-  if (!student) return null
 
   const now = new Date()
   const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
@@ -126,21 +218,21 @@ export function PaymentReminderModal({ student, studentEvents = [], onClose, onC
   }
 
   const togglePaid = async (item: SummaryItem) => {
+    if (savingPayment) return
+    setSavingPayment(true)
     setSummary(prev => prev && {
       ...prev,
       items: prev.items.map(i => i.id === item.id ? { ...i, paid: !i.paid } : i),
     })
     try {
-      const res = await fetch('/api/teacher/payment-reminder/summary', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingId: item.id, paid: !item.paid }),
-      })
-      if (!res.ok) throw new Error()
+      await updatePayment(item.id, studentId, !item.paid)
+      if (item.id.startsWith('cal:')) onMarkPaid?.(item.id.slice(4), studentId, !item.paid)
       load()
     } catch {
       toast.error(t('markPaidError'))
       load()
+    } finally {
+      setSavingPayment(false)
     }
   }
 
@@ -208,7 +300,8 @@ export function PaymentReminderModal({ student, studentEvents = [], onClose, onC
                   <span className={styles.itemPrice}>{item.price.toLocaleString()} {item.currency}</span>
                   <button
                     className={`${styles.statusBtn} ${item.paid ? styles.statusPaid : styles.statusUnpaid}`}
-                    onClick={() => togglePaid(item)}
+                    disabled={savingPayment}
+                    onClick={() => void togglePaid(item)}
                   >
                     {item.paid ? t('statusPaid') : t('statusUnpaid')}
                   </button>

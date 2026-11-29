@@ -63,7 +63,9 @@
   border: 1.5px solid #E0E0EA;
   border-radius: 12px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
-  overflow: hidden;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
   animation: fadeIn 0.12s ease;
 }
 
@@ -229,6 +231,20 @@
   font-weight: 600;
 }
 
+.clear {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid #e0e0ea;
+  background: transparent;
+  color: #534ab7;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover { background: #eef2ff; }
+}
+
 // ── Dark theme ─────────────────────────────────────────────────────────────────
 :global(html.theme-dark), :global(html.pomodoro-dark) {
   .trigger {
@@ -257,6 +273,11 @@
   .daySel { background: #818cf8 !important; }
   .dayToday::after { background: #818cf8; }
   .dayDis { color: rgba(255,255,255,0.15); }
+  .clear {
+    color: #a5b4fc;
+    border-color: rgba(255,255,255,0.07);
+    &:hover { background: rgba(129,140,248,0.12); }
+  }
 
   .timeCols { border-color: rgba(255,255,255,0.07); }
   .timeCol { scrollbar-color: rgba(255,255,255,0.08) transparent; }

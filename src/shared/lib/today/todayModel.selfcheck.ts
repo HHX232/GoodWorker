@@ -1,6 +1,6 @@
 // npx tsx src/shared/lib/today/todayModel.selfcheck.ts → "todayModel ok"
 import assert from 'node:assert/strict'
-import { buildStudentDay, buildTeacherDay, isPartial, localDateKey } from './todayModel'
+import { buildStudentDay, buildTeacherDay, calendarPeriodProgress, isPartial, localDateKey } from './todayModel'
 
 // «сейчас» — 26 октября 2026, 10:30 по местному времени
 const now = new Date(2026, 9, 26, 10, 30)
@@ -31,6 +31,24 @@ assert.equal(localDateKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
   assert.equal(day.totalCount, 3)
 }
 
+// Событие входит в сводку в каждый день диапазона, включая конечную дату.
+{
+  const range = ev('range', '2026-10-24', '12:00', '14:06', {endDate: '2026-11-16', status: 'scheduled'})
+  const calendar = {events: [range, ev('previous', '2026-10-25', '11:00', '12:00')]}
+  const teacher = {calendar: {...calendar, tasks: []}, students: [], homeworks: [], deadlines: []}
+  const student = {calendar, plans: null, homeworks: [], deadlines: []}
+  assert.deepEqual(buildTeacherDay(teacher, now, '2026-10-23').items, [])
+  for (const day of ['2026-10-24', '2026-10-26', '2026-11-16']) {
+    for (const view of [buildTeacherDay(teacher, now, day), buildStudentDay(student, now, day)]) {
+      assert.deepEqual(view.items.map(item => item.id), ['lesson:range'])
+      assert.deepEqual(view.items[0].period, {start: '2026-10-24', end: '2026-11-16'})
+      assert.equal(view.items[0].done, false)
+    }
+  }
+  assert.equal(buildTeacherDay(teacher, now).nextLessonStart, '12:00')
+  assert.equal(buildTeacherDay(teacher, new Date(2026, 10, 16, 15)).items[0].done, true)
+}
+
 // задачи: на выбранный день + (только «сегодня») просроченные несделанные — первыми с overdue
 {
   const tasks = [
@@ -52,6 +70,28 @@ assert.equal(localDateKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
   const past = buildTeacherDay({ calendar: { events: [], tasks }, students: [], homeworks: [], deadlines: [] }, now, '2026-10-20')
   assert.deepEqual(past.items.map(i => i.id), ['task:t-late', 'task:t-late-done'])
   assert.equal(past.date, '2026-10-20')
+}
+
+// Многодневная задача видна на обеих границах и внутри периода.
+{
+  const task = { id: 'range', title: 'Подготовка', startDate: '2026-10-24', dueDate: '2026-10-28', completed: false }
+  const archived = { ...task, id: 'archived', completed: true, archived: true }
+  const raw = { calendar: { events: [], tasks: [task, archived] }, students: [], homeworks: [], deadlines: [] }
+  for (const date of ['2026-10-24', '2026-10-26', '2026-10-28']) {
+    const day = buildTeacherDay(raw, now, date)
+    assert.deepEqual(day.items.map(item => item.id), ['task:range'])
+    assert.deepEqual(day.items[0].period, { start: task.startDate, end: task.dueDate })
+  }
+  assert.equal(buildTeacherDay(raw, now, '2026-10-23').items.length, 0)
+  assert.equal(buildTeacherDay(raw, now, '2026-10-29').items.length, 0)
+}
+
+{
+  const period = { start: '2026-11-29', end: '2026-12-05' }
+  assert.deepEqual(calendarPeriodProgress(period, '2026-11-28'), { elapsed: 0, total: 7 })
+  assert.deepEqual(calendarPeriodProgress(period, '2026-12-01'), { elapsed: 2, total: 7 })
+  assert.deepEqual(calendarPeriodProgress(period, '2026-12-05'), { elapsed: 6, total: 7 })
+  assert.deepEqual(calendarPeriodProgress(period, '2026-12-06'), { elapsed: 7, total: 7 })
 }
 
 // репетитор: ДЗ на проверку (SUBMITTED — не сделано; REVIEWED сегодня — сделано), дедлайн папки сегодня

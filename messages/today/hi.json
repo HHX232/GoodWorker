@@ -1,4 +1,13 @@
 {
+  "myStatistics": "मेरे आँकड़े",
+  "periodEvents": "कई दिनों के इवेंट",
+  "homeworkReview": "गृहकार्य की जाँच",
+  "periodElapsed": "{total} में से {elapsed} दिन",
+  "periodConfirm": "क्या आपने {total} दिनों का पूरा लक्ष्य पूरा कर लिया है?",
+  "periodCancel": "रद्द करें",
+  "periodComplete": "हाँ, पूरा हुआ",
+  "periodHours": "समय",
+  "periodTasks": "कई दिनों के कार्य",
   "metaTitle": "आज",
   "title": "आज",
   "prevDay": "पिछला दिन",

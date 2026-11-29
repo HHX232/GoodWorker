@@ -14,16 +14,18 @@ import styles from './CalendarSidebar.module.scss'
 interface CalendarSidebarProps {
   tasks: CalendarTask[]
   students: CalendarStudent[]
+  onTaskContextMenu?: (event: React.MouseEvent, task: CalendarTask) => void
   onTaskClick: (task: CalendarTask) => void
   onTaskToggle: (taskId: string) => void
   onStudentClick?: (student: CalendarStudent) => void
   peopleLabel?: string
 }
 
-export function CalendarSidebar({tasks, students, onTaskClick, onTaskToggle, onStudentClick, peopleLabel}: CalendarSidebarProps) {
+export function CalendarSidebar({tasks, students, onTaskClick, onTaskContextMenu, onTaskToggle, onStudentClick, peopleLabel}: CalendarSidebarProps) {
   const t = useTranslations('calendar.sidebar')
   const { data: session } = useSession()
   const role = (session?.user as { role?: string })?.role ?? ''
+  const [showAll, setShowAll] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [weekCollapsed, setWeekCollapsed] = useState(false)
   const [monthCollapsed, setMonthCollapsed] = useState(false)
@@ -76,7 +78,20 @@ export function CalendarSidebar({tasks, students, onTaskClick, onTaskToggle, onS
         </nav>
 
         <div className={styles.divider} />
+        <div className={styles.section}>
+          <button type='button' className={styles.addTaskBtn} aria-expanded={showAll}
+            onClick={() => setShowAll(value => !value)}>
+            {t(showAll ? 'showActiveTasks' : 'showAllTasks')}
+          </button>
+          {showAll && tasks.map(task => (
+            <TaskItem key={task.id} task={task}
+              onClick={() => onTaskClick(task)}
+              onContextMenu={event => onTaskContextMenu?.(event, task)}
+              onToggle={() => onTaskToggle(task.id)} />
+          ))}
+        </div>
 
+        {!showAll && <>
         <div className={styles.section}>
           <button className={styles.sectionToggle} onClick={() => setWeekCollapsed((v) => !v)}>
             <span className={styles.sectionLabel}>{t('weekTasks')}</span>
@@ -102,6 +117,7 @@ export function CalendarSidebar({tasks, students, onTaskClick, onTaskToggle, onS
                 key={task.id}
                 task={task}
                 onClick={() => onTaskClick(task)}
+                onContextMenu={event => onTaskContextMenu?.(event, task)}
                 onToggle={() => onTaskToggle(task.id)}
               />
             ))}
@@ -134,11 +150,13 @@ export function CalendarSidebar({tasks, students, onTaskClick, onTaskToggle, onS
                 key={task.id}
                 task={task}
                 onClick={() => onTaskClick(task)}
+                onContextMenu={event => onTaskContextMenu?.(event, task)}
                 onToggle={() => onTaskToggle(task.id)}
               />
             ))}
         </div>
 
+        </>}
         <div className={styles.divider} />
 
         <div className={styles.section}>
@@ -246,10 +264,10 @@ function NavItem({icon, label, active, badge, onClick}: {icon: string; label: st
   )
 }
 
-function TaskItem({task, onClick, onToggle}: {task: CalendarTask; onClick: () => void; onToggle: () => void}) {
+function TaskItem({task, onClick, onToggle, onContextMenu}: {task: CalendarTask; onClick: () => void; onToggle: () => void; onContextMenu?: React.MouseEventHandler}) {
   const t = useTranslations('calendar.sidebar')
   return (
-    <div className={styles.taskItem} onClick={onClick}>
+    <div className={styles.taskItem} onClick={onClick} onContextMenu={onContextMenu}>
       <button
         className={`${styles.taskCheck} ${task.completed ? styles.taskCheckDone : ''}`}
         onClick={(e) => {

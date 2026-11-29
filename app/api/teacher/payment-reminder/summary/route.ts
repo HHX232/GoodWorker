@@ -1,7 +1,9 @@
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../../auth'
-import { eventAmount, isBillableEvent } from '@/shared/helpers/calendar/eventBilling'
+import { eventAmount, eventStudentIds, isBillableEvent, isEventPaidForStudent, withEventStudentPayment } from '@/shared/helpers/calendar/eventBilling'
+import {lockTeacherCalendar} from '@/shared/server/calendarPayment'
+import type {Prisma} from '@prisma/client'
 import { loadMergedEvents } from '@/shared/server/calendarEvents'
 
 // GET /api/teacher/payment-reminder/summary?studentId=xxx
@@ -49,7 +51,7 @@ export async function GET(req: NextRequest) {
     }))
 
     const eventItems = merged
-      .filter(e => e.studentId === studentId && isBillableEvent(e))
+      .filter(e => eventStudentIds(e).includes(studentId) && isBillableEvent(e))
       .map(e => ({
         id: `cal:${e.id}`,
         serviceTitle: e.serviceTitle ?? '',
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
         currency: e.serviceCurrency ?? 'BYN',
         date: e.date,
         time: e.startTime,
-        paid: !!e.paid,
+        paid: isEventPaidForStudent(e, studentId),
       }))
 
     const items = [...bookingItems, ...eventItems].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
@@ -98,33 +100,35 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { bookingId, paid } = await req.json()
-    if (!bookingId) return NextResponse.json({ error: 'bookingId required' }, { status: 400 })
+    const { bookingId, paid, studentId } = await req.json()
+    if (typeof bookingId !== 'string' || !bookingId || typeof paid !== 'boolean') return NextResponse.json({error: 'Invalid payment'}, {status: 400})
 
     const teacherId = session.user.id
 
     if (typeof bookingId === 'string' && bookingId.startsWith('cal:')) {
       const eventId = bookingId.slice('cal:'.length)
-      const { stored, merged } = await loadMergedEvents(teacherId)
-
-      const target = merged.find(e => e.id === eventId)
-      if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-
-      const alreadyStored = stored.some(e => e.id === eventId)
-      const nextStored = alreadyStored
-        ? stored.map(e => (e.id === eventId ? { ...e, paid: !!paid } : e))
-        : [...stored, { ...target, paid: !!paid }]
-
-      const teacher = await prisma.teacher.findUnique({ where: { id: teacherId }, select: { calendar: true } })
-      const tasks = (teacher?.calendar as { tasks?: unknown[] } | null)?.tasks ?? []
-
-      await prisma.teacher.update({
-        where: { id: teacherId },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        data: { calendar: { events: nextStored, tasks } as any },
+      const {merged} = await loadMergedEvents(teacherId)
+      const fallback = merged.find(e => e.id === eventId)
+      const result = await prisma.$transaction(async tx => {
+        const calendar = await lockTeacherCalendar(tx, teacherId)
+        const stored = calendar.events ?? []
+        // A booking generated from a scheduled conference can have no JSON row yet.
+        const existing = stored.find(event => event.id === eventId)
+        const target = existing ?? fallback
+        if (!target || !isBillableEvent(target)) return 404
+        const ids = eventStudentIds(target)
+        const participant = typeof studentId === 'string' ? studentId : ids.length === 1 ? ids[0] : undefined
+        if (!participant || !ids.includes(participant)) return 400
+        const updated = withEventStudentPayment(target, participant, paid)
+        const events = existing ? stored.map(event => event.id === eventId ? updated : event) : [...stored, updated]
+        await tx.teacher.update({
+          where: {id: teacherId},
+          data: {calendar: JSON.parse(JSON.stringify({...calendar, events})) as Prisma.InputJsonValue},
+        })
+        return 200
       })
-
-      return NextResponse.json({ id: bookingId, paid: !!paid })
+      if (result !== 200) return NextResponse.json({error: result === 404 ? 'Not found' : 'Invalid participant'}, {status: result})
+      return NextResponse.json({id: bookingId, studentId, paid})
     }
 
     const booking = await prisma.serviceBooking.findUnique({

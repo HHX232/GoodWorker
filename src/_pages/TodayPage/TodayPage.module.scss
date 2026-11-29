@@ -1849,3 +1849,145 @@ button.item {
   opacity: 0.5;
   cursor: default;
 }
+
+.periodSection {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+  }
+}
+
+.periodSection .periodCard {
+  text-align: start;
+  border: 1px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.periodPill {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodCard {
+  position: relative;
+
+  .check {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+.periodTitle {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: start;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 20px;
+  }
+}
+
+.periodProgress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  margin-top: 6px;
+}
+
+.periodTrack {
+  position: relative;
+  flex: 1 0 118px;
+  min-width: 0;
+  min-height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: var(--line);
+  isolation: isolate;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background-size: inherit;
+    background-image: linear-gradient(to right, transparent calc(100% - 1px), color-mix(in srgb, var(--card-soft) 70%, transparent) calc(100% - 1px));
+  }
+}
+
+.periodFill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  height: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  span { position: relative; z-index: 2; white-space: nowrap; }
+}
+
+.periodScreenReader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.periodProgressLabel {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodDialog {
+  padding: 24px;
+  color: var(--ink);
+
+  h2 { margin: 0 0 18px; }
+  p { white-space: pre-wrap; }
+}
+
+.periodMeta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+
+  div { padding: 8px 10px; border-radius: 8px; background: var(--card-soft); }
+  dt { font-size: 12px; }
+  dd { margin: 3px 0 0; font-weight: 650; }
+}
+
+.periodChecklist {
+  display: grid;
+  gap: 5px;
+  padding-inline-start: 22px;
+}
+
+.statsLink {
+  margin-top: 0;
+  justify-content: space-between;
+}

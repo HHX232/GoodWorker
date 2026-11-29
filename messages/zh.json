@@ -801,6 +801,20 @@
       "participants": "人"
     },
     "heroCard": {
+      "unpaidCount": "未支付：{count}",
+      "filterStudent": "学生",
+      "filterStatus": "状态",
+      "filterCurrency": "币种",
+      "filterMin": "最低金额",
+      "filterMax": "最高金额",
+      "filterAll": "全部",
+      "noMatchingReceipts": "没有符合筛选条件的收据",
+      "markPaid": "标记为已支付",
+      "markUnpaid": "标记为未支付",
+      "paymentSaving": "正在保存…",
+      "paymentSaveError": "无法更改状态",
+      "paymentRefreshError": "状态已保存，无法刷新列表。",
+      "paymentRetry": "刷新列表",
       "teacher": "教师",
       "receipts": "收据",
       "profile": "个人资料",
@@ -2961,6 +2975,13 @@
     "hint": "WASD / 方向键 — 移动"
   },
   "calendar": {
+    "taskArchive": "归档任务",
+    "taskRestore": "恢复任务",
+    "clearDate": "清除日期",
+    "taskTimeStart": "开始时间",
+    "taskTimeEnd": "结束时间",
+    "taskTimeInvalid": "请选择日期和起止时间。同一天内，结束时间必须晚于开始时间。",
+    "linearUnavailable": "无法加载 Linear 任务",
     "today": "今天",
     "month": "月",
     "week": "周",
@@ -2980,6 +3001,8 @@
       "openFolder": "打开文件夹"
     },
     "sidebar": {
+      "showAllTasks": "查看所有任务",
+      "showActiveTasks": "收起任务列表",
       "collapse": "收起",
       "navigation": "导航",
       "calendarNav": "日历",
@@ -3002,6 +3025,11 @@
       "teachers": "教师"
     },
     "createModal": {
+      "studentsLabel": "学生",
+      "studentSearch": "搜索学生",
+      "startDateLabel": "开始日期",
+      "endDateLabel": "结束日期",
+      "invalidDateRange": "结束时间必须晚于开始时间。",
       "newEvent": "新事件",
       "editEvent": "编辑",
       "createTitle": "创建预约",
@@ -3059,6 +3087,12 @@
       "weekdaySun": "周日"
     },
     "eventModal": {
+      "studentsLabel": "学生",
+      "changeStatus": "更改状态",
+      "perParticipant": "每位参加者",
+      "groupPayment": "参加者付款",
+      "ownPaymentDue": "应付金额",
+      "openEvent": "打开活动",
       "eventLabel": "事件",
       "studentLabel": "学生",
       "timeLabel": "时间",
@@ -3084,6 +3118,7 @@
       "titlePlaceholder": "任务标题...",
       "descLabel": "描述",
       "descPlaceholder": "详情...",
+      "startDateLabel": "开始日期",
       "dueDateLabel": "截止日期",
       "categoryLabel": "类别",
       "categoryPlaceholder": "数学...",
@@ -3099,6 +3134,8 @@
       "save": "保存"
     },
     "taskModal": {
+      "openTask": "打开任务",
+      "completeTask": "标为已完成",
       "taskLabel": "任务",
       "editingLabel": "编辑中",
       "editTitle": "编辑任务",
@@ -3106,6 +3143,7 @@
       "edit": "编辑",
       "markDone": "完成",
       "unmarkDone": "取消标记",
+      "startDateLabel": "开始日期",
       "dueDateLabel": "截止日期",
       "categoryLabel": "类别",
       "priorityLabel": "优先级",
@@ -3144,6 +3182,7 @@
       "vipToast": "Google 日历导入仅对 VIP 用户开放"
     },
     "lessonPlan": {
+      "singleStudentRequired": "请选择一名学生以生成个人课程计划",
       "button": "自动生成课程计划",
       "regenerateButton": "重新生成课程计划",
       "vipBadge": "VIP",

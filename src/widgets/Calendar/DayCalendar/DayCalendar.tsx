@@ -1,28 +1,29 @@
 'use client'
 
 import {
-  DAY_END_HOUR,
   DAY_START_HOUR,
-  HOURS,
   HOUR_HEIGHT,
   EVENT_COLORS,
   formatDateKey,
+  getCalendarGridHours,
   getCurrentTimeTop,
   getEventHeight,
   getEventTop,
   getEventsForDay,
   isToday,
   minutesToTime,
-  roundToHalfHour,
-  layoutDayEvents,
   timeToMinutes,
 } from '@/shared/helpers/calendar/calendar.helpers'
 import {LUNCH_BREAKS} from '@/shared/helpers/calendar/calendar.mock'
 import {CalendarEvent, CalendarTask} from '@/shared/types/Calendar/calendar.types'
+import {useCalendarClock} from '@/shared/ui/Calendar/CalendarElapsed/CalendarElapsed'
 import {CalendarEventCard} from '@/shared/ui/Calendar/CalendarEventCard/CalendarEventCard'
 import {useLocale, useTranslations} from 'next-intl'
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {CalendarTaskModal} from '../Modals/CalendarTaskModal/CalendarTaskModal'
+import {TimedTaskCard, isTimedTask, isTimedMultiDayEvent, layoutCalendarDay} from '../TimedTaskCard/TimedTaskCard'
+import {TaskRanges, type CalendarRangeItem} from '../MonthCalendar/TaskRanges'
+import {selectionStyle, useCalendarRangeSelection} from '../useCalendarRangeSelection'
 import styles from './DayCalendar.module.scss'
 
 interface DayCalendarDragState {
@@ -38,8 +39,13 @@ interface DayCalendarProps {
   day: Date
   events: CalendarEvent[]
   tasks: CalendarTask[]
+  rangeItems?: CalendarRangeItem[]
+  onTaskArchive?: (id: string) => void
+  onTaskContextMenu?: (event: React.MouseEvent, task: CalendarTask) => void
   onEventClick: (event: CalendarEvent) => void
-  onCellClick: (date: string, startTime: string, endTime: string) => void
+  onEventContextMenu?: (event: React.MouseEvent, item: CalendarEvent) => void
+  onCellClick: (date: string, startTime: string, endTime: string, endDate?: string) => void
+  onTaskOpen?: (id: string) => void
   onTaskToggle: (taskId: string) => void
   onTaskSave: (task: CalendarTask) => void
   onEventUpdate?: (event: CalendarEvent) => void
@@ -51,8 +57,13 @@ export function DayCalendar({
   events,
   tasks,
   onEventClick,
+  onEventContextMenu,
   onCellClick,
   onTaskToggle,
+  onTaskOpen,
+  onTaskContextMenu,
+  onTaskArchive,
+  rangeItems,
   onTaskSave,
   onEventUpdate,
   paymentDueEventIds,
@@ -68,30 +79,41 @@ export function DayCalendar({
     high: {label: tTask('priorityHigh'), bg: '#FCEBEB', color: '#A32D2D'}
   }
 
-  const [nowTop, setNowTop] = useState(getCurrentTimeTop())
+  const now = useCalendarClock()
   const [hoverTop, setHoverTop] = useState<number | null>(null)
   const [activeTask, setActiveTask] = useState<CalendarTask | null>(null)
   const [dragState, setDragState] = useState<DayCalendarDragState | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const suppressClickRef = useRef<string | null>(null)
 
-  useEffect(() => {
-    const interval = setInterval(() => setNowTop(getCurrentTimeTop()), 60_000)
-    return () => clearInterval(interval)
-  }, [])
-
-  useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = HOUR_HEIGHT * 0.5
-  }, [])
-
   const dateKey = formatDateKey(day)
-  const dayEvents = getEventsForDay(events, dateKey)
+  const timedRanges = events.filter(event => isTimedMultiDayEvent(event) && event.date <= dateKey && dateKey <= event.endDate)
+  const dayEvents = [
+    ...getEventsForDay(events, dateKey).filter(event => !event.endDate || event.endDate <= event.date),
+    ...timedRanges,
+  ]
+  const layout = layoutCalendarDay(dayEvents, tasks, dateKey)
+  const gridHours = getCalendarGridHours(layout.map(entry => entry.event))
+  const {startHour, endHour} = gridHours
+  const hours = Array.from({length: endHour - startHour}, (_, i) => startHour + i)
+  const nowTop = getCurrentTimeTop(now, gridHours)
+  const {selection, gridHandlers, handleCellClick} = useCalendarRangeSelection(onCellClick, !dragState, gridHours)
+
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = startHour < DAY_START_HOUR ? 0 : HOUR_HEIGHT / 2
+  }, [startHour])
+
+  const headerRanges = rangeItems?.filter(item => !timedRanges.some(event => item.id === `event:${event.id}`))
   const isWeekend = day.getDay() === 0 || day.getDay() === 6
   const showNowLine = isToday(day)
 
-  const dayTasks = tasks.filter((t) => !t.dueDate || t.dueDate === dateKey)
+  const dayTasks = tasks.filter(t => !isTimedTask(t) && (!t.dueDate || ((t.startDate || t.dueDate) <= dateKey && dateKey <= t.dueDate)))
+  const openTask = (taskId: string) => {
+    if (onTaskOpen) onTaskOpen(taskId)
+    else setActiveTask(tasks.find(task => task.id === taskId) ?? null)
+  }
 
-  const lunchTop = getEventTop(LUNCH_BREAKS.startTime)
+  const lunchTop = getEventTop(LUNCH_BREAKS.startTime, startHour)
   const lunchHeight = getEventHeight(LUNCH_BREAKS.startTime, LUNCH_BREAKS.endTime)
 
   const handleCardDragStart = useCallback((event: CalendarEvent, grabOffsetY: number) => {
@@ -101,15 +123,15 @@ export function DayCalendar({
       event,
       duration,
       grabOffsetY,
-      currentTop: getEventTop(event.startTime),
+      currentTop: getEventTop(event.startTime, startHour),
       startMin: timeToMinutes(event.startTime),
       endMin: timeToMinutes(event.endTime),
     })
-  }, [])
+  }, [startHour])
 
   useEffect(() => {
     if (!dragState) return
-    document.body.style.cursor = 'grabbing'
+    document.body.style.setProperty('cursor', 'grabbing')
 
     const handleMouseMove = (e: MouseEvent) => {
       if (!bodyRef.current) return
@@ -117,12 +139,12 @@ export function DayCalendar({
       const relY = e.clientY - bodyRect.top + bodyRef.current.scrollTop
       const rawTop = relY - dragState.grabOffsetY
       const halfH = HOUR_HEIGHT / 2
-      const totalH = (DAY_END_HOUR - DAY_START_HOUR) * HOUR_HEIGHT
+      const totalH = (endHour - startHour) * HOUR_HEIGHT
       const cardH = Math.max((dragState.duration / 60) * HOUR_HEIGHT, 24)
       const snappedTop = Math.round(rawTop / halfH) * halfH
       const clampedTop = Math.max(0, Math.min(totalH - cardH, snappedTop))
-      const startMin = Math.round((clampedTop / HOUR_HEIGHT) * 60) + DAY_START_HOUR * 60
-      const endMin = startMin + dragState.duration
+      const startMin = Math.round((clampedTop / HOUR_HEIGHT) * 60) + startHour * 60
+      const endMin = Math.min(24 * 60 - 1, endHour * 60, startMin + dragState.duration)
       setDragState((prev) => prev ? {...prev, currentTop: clampedTop, startMin, endMin} : null)
     }
 
@@ -141,11 +163,11 @@ export function DayCalendar({
         }
       }
       setDragState(null)
-      document.body.style.cursor = ''
+      document.body.style.removeProperty('cursor')
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setDragState(null); document.body.style.cursor = '' }
+      if (e.key === 'Escape') { setDragState(null); document.body.style.removeProperty('cursor') }
     }
 
     document.addEventListener('mousemove', handleMouseMove)
@@ -155,9 +177,9 @@ export function DayCalendar({
       document.removeEventListener('mousemove', handleMouseMove)
       document.removeEventListener('mouseup', handleMouseUp)
       document.removeEventListener('keydown', handleKeyDown)
-      document.body.style.cursor = ''
+      document.body.style.removeProperty('cursor')
     }
-  }, [dragState, onEventUpdate, dateKey])
+  }, [dragState, onEventUpdate, dateKey, startHour, endHour])
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (dragState) return
@@ -166,17 +188,7 @@ export function DayCalendar({
     setHoverTop(Math.round(relY / (HOUR_HEIGHT / 2)) * (HOUR_HEIGHT / 2))
   }
 
-  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (dragState) return
-    if ((e.target as HTMLElement).closest('[data-event]')) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const relY = e.clientY - rect.top
-    const startMin = Math.min(
-      roundToHalfHour(Math.round((relY / HOUR_HEIGHT) * 60) + DAY_START_HOUR * 60),
-      DAY_END_HOUR * 60 - 60
-    )
-    onCellClick(dateKey, minutesToTime(startMin), minutesToTime(startMin + 60))
-  }
+  const selected = selectionStyle(selection, dateKey, startHour)
 
   return (
     <div className={styles.root}>
@@ -200,7 +212,8 @@ export function DayCalendar({
               <button
                 key={task.id}
                 className={`${styles.taskChip} ${task.completed ? styles.taskChipDone : ''}`}
-                onClick={() => setActiveTask(task)}
+                onClick={() => openTask(task.id)}
+                onContextMenu={event => onTaskContextMenu?.(event, task)}
               >
                 <span className={`${styles.taskDot} ${task.completed ? styles.taskDotDone : ''}`} />
                 <span className={styles.taskChipTitle}>{task.title}</span>
@@ -221,11 +234,13 @@ export function DayCalendar({
         </div>
       )}
 
+      <TaskRanges now={now} dates={[dateKey]} tasks={[]} items={headerRanges} />
+
       {/* Тело */}
       <div className={styles.body} ref={bodyRef}>
-        <div className={styles.grid}>
+        <div className={styles.grid} {...gridHandlers}>
           <div className={styles.timeCol}>
-            {HOURS.map((h) => (
+            {hours.map((h) => (
               <div key={h} className={styles.timeSlot}>
                 <span className={styles.timeLabel}>{h}:00</span>
               </div>
@@ -234,22 +249,24 @@ export function DayCalendar({
 
           <div
             className={`${styles.dayTrack} ${isWeekend ? styles.weekend : ''} ${dragState ? styles.dragging : ''}`}
-            onClick={handleClick}
+            data-task-time-date={dateKey}
+            onClick={handleCellClick}
             onMouseMove={handleMouseMove}
             onMouseLeave={() => { if (!dragState) setHoverTop(null) }}
           >
-            {HOURS.map((h) => (
-              <div key={h} className={styles.hourLine} style={{top: (h - DAY_START_HOUR) * HOUR_HEIGHT}} />
+            {hours.map((h) => (
+              <div key={h} className={styles.hourLine} style={{top: (h - startHour) * HOUR_HEIGHT}} />
             ))}
-            {HOURS.map((h) => (
+            {hours.map((h) => (
               <div
                 key={`h${h}`}
                 className={styles.halfLine}
-                style={{top: (h - DAY_START_HOUR) * HOUR_HEIGHT + HOUR_HEIGHT / 2}}
+                style={{top: (h - startHour) * HOUR_HEIGHT + HOUR_HEIGHT / 2}}
               />
             ))}
 
-            {!dragState && hoverTop !== null && <div className={styles.hoverGhost} style={{top: hoverTop}} />}
+            {selected && <div className={styles.selection} style={selected} data-calendar-selection />}
+            {!selection && !dragState && hoverTop !== null && <div className={styles.hoverGhost} style={{top: hoverTop}} />}
 
             {dragState && (() => {
               const colors = EVENT_COLORS[dragState.event.color] ?? EVENT_COLORS.purple
@@ -284,14 +301,32 @@ export function DayCalendar({
               <span className={styles.lunchLabel}>{t('lunch')}</span>
             </div>
 
-            {layoutDayEvents(dayEvents).map(({event, col, cols}) => (
+            {layout.map(({event, task, col, cols}) => task ? (
+              <TimedTaskCard
+                key={event.id}
+                task={task}
+                date={dateKey}
+                now={now}
+                gridHours={gridHours}
+                col={col}
+                cols={cols}
+                onOpen={openTask}
+                onSave={onTaskSave}
+                onArchive={onTaskArchive}
+                onContextMenu={onTaskContextMenu}
+              />
+            ) : (
               <CalendarEventCard
                 key={event.id}
                 event={event}
+                date={dateKey}
+                now={now}
+                gridHours={gridHours}
+                onContextMenu={onEventContextMenu}
                 onClick={onEventClick}
                 col={col}
                 cols={cols}
-                onDragStart={handleCardDragStart}
+                onDragStart={isTimedMultiDayEvent(event) ? undefined : handleCardDragStart}
                 isDragging={dragState?.event.id === event.id}
                 suppressClickRef={suppressClickRef}
                 paymentDue={paymentDueEventIds?.has(event.id) ?? false}

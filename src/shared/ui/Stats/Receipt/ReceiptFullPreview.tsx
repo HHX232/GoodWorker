@@ -6,6 +6,7 @@ import styles from './ReceiptPreview.module.scss'
 interface ReceiptFullPreviewProps {
   receipt: Receipt
   onBack: () => void
+  paymentAction?: {label: string; disabled: boolean; onClick: () => void}
 }
 
 function Row({label, value}: {label: string; value: string}) {
@@ -27,7 +28,7 @@ const STATUS_ICON: Record<Receipt['status'], string> = {
   planned: styles.icon_planned,
 }
 
-export function ReceiptFullPreview({receipt, onBack}: ReceiptFullPreviewProps) {
+export function ReceiptFullPreview({receipt, onBack, paymentAction}: ReceiptFullPreviewProps) {
   const t = useTranslations('statsPage.heroCard')
 
   return (
@@ -88,6 +89,11 @@ export function ReceiptFullPreview({receipt, onBack}: ReceiptFullPreviewProps) {
           {receipt.amount.toLocaleString('ru')} {receipt.currency}
         </span>
       </div>
+      {paymentAction && (
+        <button type='button' className={styles.payment_action} disabled={paymentAction.disabled} onClick={paymentAction.onClick}>
+          {paymentAction.label}
+        </button>
+      )}
     </div>
   )
 }

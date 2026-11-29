@@ -814,6 +814,20 @@
       "navNext": "Следующая неделя"
     },
     "heroCard": {
+      "unpaidCount": "Не оплачено: {count}",
+      "filterStudent": "Ученик",
+      "filterStatus": "Статус",
+      "filterCurrency": "Валюта",
+      "filterMin": "Сумма от",
+      "filterMax": "Сумма до",
+      "filterAll": "Все",
+      "noMatchingReceipts": "Чеков с такими фильтрами нет",
+      "markPaid": "Отметить оплаченным",
+      "markUnpaid": "Отметить неоплаченным",
+      "paymentSaving": "Сохраняем…",
+      "paymentSaveError": "Не удалось изменить статус",
+      "paymentRefreshError": "Статус сохранён. Не удалось обновить список.",
+      "paymentRetry": "Обновить список",
       "teacher": "Учитель",
       "receipts": "Чеки",
       "profile": "Профиль",
@@ -1403,6 +1417,13 @@
     }
   },
   "calendar": {
+    "taskArchive": "В архив",
+    "taskRestore": "Вернуть из архива",
+    "clearDate": "Очистить дату",
+    "taskTimeStart": "Время начала",
+    "taskTimeEnd": "Время окончания",
+    "taskTimeInvalid": "Укажите дату и оба времени. В пределах одного дня окончание должно быть позже начала.",
+    "linearUnavailable": "Не удалось загрузить задачи Linear",
     "today": "Сегодня",
     "month": "Месяц",
     "week": "Неделя",
@@ -1422,6 +1443,8 @@
       "openFolder": "Открыть папку"
     },
     "sidebar": {
+      "showAllTasks": "Просмотреть все задачи",
+      "showActiveTasks": "Свернуть список задач",
       "collapse": "Свернуть",
       "navigation": "Навигация",
       "calendarNav": "Календарь",
@@ -1444,6 +1467,11 @@
       "teachers": "Учителя"
     },
     "createModal": {
+      "studentsLabel": "Ученики",
+      "studentSearch": "Найти ученика",
+      "startDateLabel": "Дата начала",
+      "endDateLabel": "Дата окончания",
+      "invalidDateRange": "Окончание должно быть позже начала.",
       "newEvent": "Новое событие",
       "editEvent": "Редактировать",
       "createTitle": "Создать запись",
@@ -1501,6 +1529,12 @@
       "weekdaySun": "Вс"
     },
     "eventModal": {
+      "studentsLabel": "Ученики",
+      "changeStatus": "Сменить статус",
+      "perParticipant": "за участника",
+      "groupPayment": "Оплата участников",
+      "ownPaymentDue": "К оплате",
+      "openEvent": "Открыть событие",
       "eventLabel": "Событие",
       "studentLabel": "Ученик",
       "timeLabel": "Время",
@@ -1526,6 +1560,7 @@
       "titlePlaceholder": "Название задачи...",
       "descLabel": "Описание",
       "descPlaceholder": "Подробности...",
+      "startDateLabel": "Начало",
       "dueDateLabel": "Срок",
       "categoryLabel": "Категория",
       "categoryPlaceholder": "Математика...",
@@ -1541,6 +1576,8 @@
       "save": "Сохранить"
     },
     "taskModal": {
+      "openTask": "Открыть задачу",
+      "completeTask": "Отметить выполненной",
       "taskLabel": "Задача",
       "editingLabel": "Редактирование",
       "editTitle": "Изменить задачу",
@@ -1548,6 +1585,7 @@
       "edit": "Редактировать",
       "markDone": "Выполнено",
       "unmarkDone": "Снять выполнение",
+      "startDateLabel": "Начало",
       "dueDateLabel": "Срок",
       "categoryLabel": "Категория",
       "priorityLabel": "Приоритет",
@@ -1586,6 +1624,7 @@
       "vipToast": "Импорт Google Calendar доступен только для VIP"
     },
     "lessonPlan": {
+      "singleStudentRequired": "Для персонального плана выберите одного ученика",
       "button": "Автоматически создать план урока",
       "regenerateButton": "Пересоздать план урока",
       "vipBadge": "VIP",
@@ -1613,9 +1652,9 @@
     "paymentReminder": {
       "eyebrow": "Оплата",
       "studentFallback": "Ученик",
-      "settingLabel": "Напоминать об оплате после скольких занятий",
+      "settingLabel": "Списывать оплату после скольких занятий",
       "settingPlaceholder": "напр. 4",
-      "settingHint": "Оставьте пустым, чтобы отключить напоминания для этого ученика.",
+      "settingHint": "Оставьте пустым, чтобы не показывать отметку об оплате после заданного числа занятий.",
       "save": "Сохранить",
       "saving": "Сохранение…",
       "settingSaved": "Настройка сохранена",

@@ -2,7 +2,7 @@ import { prisma } from '@/shared/prisma/prisma'
 import { MAX_HOURS_PER_CALL } from '@/shared/lib/videoRoom/getTeacherCallStats'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
-import { eventAmount, isBillableEvent } from '@/shared/helpers/calendar/eventBilling'
+import { eventAmount, eventStudentIds, isBillableEvent, isEventPaidForStudent } from '@/shared/helpers/calendar/eventBilling'
 import { loadMergedEvents } from '@/shared/server/calendarEvents'
 
 const isoMonthKey = (d: Date) =>
@@ -271,7 +271,6 @@ export async function GET(
           student: { select: { id: true, name: true, avatarUrl: true } },
         },
         orderBy: { createdAt: 'desc' },
-        take: 200,
       }),
       loadMergedEvents(teacherId),
     ])
@@ -285,6 +284,7 @@ export async function GET(
           : 'unpaid'
       return {
         id: b.id,
+        paymentId: b.id,
         studentId: b.student.id,
         studentName: b.student.name,
         studentAvatar: b.student.avatarUrl,
@@ -301,7 +301,7 @@ export async function GET(
     // calls. booking-* events are skipped inside isBillableEvent to avoid
     // double-counting a lesson already covered by its ServiceBooking row.
     const billableEventIds = [...new Set(
-      mergedCalendarEvents.filter(isBillableEvent).map(e => e.studentId!)
+      mergedCalendarEvents.filter(isBillableEvent).flatMap(eventStudentIds)
     )]
     const eventStudents = billableEventIds.length > 0
       ? await prisma.student.findMany({ where: { id: { in: billableEventIds } }, select: { id: true, name: true, avatarUrl: true } })
@@ -310,17 +310,18 @@ export async function GET(
 
     const eventReceipts = mergedCalendarEvents
       .filter(isBillableEvent)
-      .map((e) => {
-        const student = eventStudentMap.get(e.studentId!)
-        const status: 'paid' | 'unpaid' | 'planned' = e.paid
+      .flatMap(e => eventStudentIds(e).map((studentId, index, ids) => {
+        const student = eventStudentMap.get(studentId)
+        const status: 'paid' | 'unpaid' | 'planned' = isEventPaidForStudent(e, studentId)
           ? 'paid'
           : e.date > todayStr
             ? 'planned'
             : 'unpaid'
         return {
-          id: `cal:${e.id}`,
-          studentId: e.studentId!,
-          studentName: student?.name ?? e.studentName ?? '',
+          id: ids.length === 1 ? `cal:${e.id}` : `cal:${e.id}:${studentId}`,
+          paymentId: `cal:${e.id}`,
+          studentId,
+          studentName: student?.name ?? e.studentNames?.[index] ?? e.studentName ?? '',
           studentAvatar: student?.avatarUrl ?? null,
           serviceTitle: e.serviceTitle ?? '',
           amount: eventAmount(e) ?? 0,
@@ -328,20 +329,30 @@ export async function GET(
           date: e.date,
           status,
         }
-      })
+      }))
 
     const allReceipts = [...bookingReceipts, ...eventReceipts]
 
     const receipts = allReceipts
       .filter((r) => r.status !== 'planned')
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-      .slice(0, 50)
 
     const upcomingReceipts = allReceipts
       .filter((r) => r.status === 'planned' && r.date! <= in30DaysStr)
       .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
 
+    const unpaid = allReceipts.filter(receipt => receipt.status === 'unpaid')
+    const unpaidTotals = new Map<string, number>()
+    for (const receipt of unpaid) {
+      unpaidTotals.set(receipt.currency, (unpaidTotals.get(receipt.currency) ?? 0) + receipt.amount)
+    }
+
     return NextResponse.json({
+      canEditReceipts: userId === teacherId,
+      unpaidSummary: {
+        count: unpaid.length,
+        totals: [...unpaidTotals].map(([currency, amount]) => ({currency, amount})),
+      },
       teacher: { id: teacher.id, name: teacher.name, avatarUrl: teacher.avatarUrl },
       totalCalls,
       totalHours: +totalHours.toFixed(1),

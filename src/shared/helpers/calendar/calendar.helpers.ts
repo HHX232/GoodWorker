@@ -1,12 +1,15 @@
 import {CalendarEvent} from '@/shared/types/Calendar/calendar.types'
 
 export const HOUR_HEIGHT = 56
-export const DAY_START_HOUR = 7
+export const DAY_START_HOUR = 6
 export const DAY_END_HOUR = 23
 
-export const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+export interface CalendarGridHours {
+  startHour: number
+  endHour: number
+}
 
-export const HOURS = Array.from({length: DAY_END_HOUR - DAY_START_HOUR}, (_, i) => DAY_START_HOUR + i)
+export const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 export const MONTHS_GEN = [
   'января',
@@ -50,6 +53,13 @@ export function formatDateKey(date: Date): string {
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
+export function calendarDateFromTimestamp(value: string | null): string | undefined {
+  if (!value) return undefined
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? formatDateKey(date) : undefined
+}
+
 export function isToday(date: Date): boolean {
   const today = new Date()
   return (
@@ -64,9 +74,25 @@ export function timeToMinutes(time: string): number {
   return h * 60 + m
 }
 
-export function getEventTop(startTime: string): number {
+export function getCalendarGridHours(intervals: {startTime: string; endTime: string}[]): CalendarGridHours {
+  let startHour = DAY_START_HOUR
+  let endHour = DAY_END_HOUR
+  for (const interval of intervals) {
+    const start = timeToMinutes(interval.startTime)
+    const end = timeToMinutes(interval.endTime)
+    if (Number.isFinite(start) && start >= 0 && start < 24 * 60) {
+      startHour = Math.min(startHour, Math.floor(start / 60))
+    }
+    if (Number.isFinite(end) && end > 0 && end <= 24 * 60) {
+      endHour = Math.max(endHour, Math.ceil(end / 60))
+    }
+  }
+  return {startHour, endHour}
+}
+
+export function getEventTop(startTime: string, startHour = DAY_START_HOUR): number {
   const startMinutes = timeToMinutes(startTime)
-  const offsetMinutes = startMinutes - DAY_START_HOUR * 60
+  const offsetMinutes = startMinutes - startHour * 60
   return (offsetMinutes / 60) * HOUR_HEIGHT
 }
 
@@ -75,12 +101,14 @@ export function getEventHeight(startTime: string, endTime: string): number {
   return (duration / 60) * HOUR_HEIGHT
 }
 
-export function getCurrentTimeTop(): number {
-  const now = new Date()
+export function getCurrentTimeTop(now = new Date(), {
+  startHour = DAY_START_HOUR,
+  endHour = DAY_END_HOUR,
+}: Partial<CalendarGridHours> = {}): number {
   const minutes = now.getHours() * 60 + now.getMinutes()
-  const offsetMinutes = minutes - DAY_START_HOUR * 60
+  const offsetMinutes = minutes - startHour * 60
   if (offsetMinutes < 0) return 0
-  const maxTop = (DAY_END_HOUR - DAY_START_HOUR) * HOUR_HEIGHT
+  const maxTop = (endHour - startHour) * HOUR_HEIGHT
   return Math.min((offsetMinutes / 60) * HOUR_HEIGHT, maxTop)
 }
 
@@ -159,7 +187,6 @@ export function layoutDayEvents(
     }
 
     // Assign columns within this overlap group greedily
-    const cols = groupEnd - groupStart
     const endTimes: number[] = []
 
     for (let i = groupStart; i < groupEnd; i++) {

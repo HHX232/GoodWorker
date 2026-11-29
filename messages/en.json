@@ -814,6 +814,20 @@
       "navNext": "Next week"
     },
     "heroCard": {
+      "unpaidCount": "Unpaid: {count}",
+      "filterStudent": "Student",
+      "filterStatus": "Status",
+      "filterCurrency": "Currency",
+      "filterMin": "Min amount",
+      "filterMax": "Max amount",
+      "filterAll": "All",
+      "noMatchingReceipts": "No receipts match these filters",
+      "markPaid": "Mark paid",
+      "markUnpaid": "Mark unpaid",
+      "paymentSaving": "Saving…",
+      "paymentSaveError": "Could not change payment status",
+      "paymentRefreshError": "Status saved. Could not refresh the list.",
+      "paymentRetry": "Refresh list",
       "teacher": "Teacher",
       "receipts": "Receipts",
       "profile": "Profile",
@@ -1403,6 +1417,13 @@
     }
   },
   "calendar": {
+    "taskArchive": "Archive task",
+    "taskRestore": "Restore task",
+    "clearDate": "Clear date",
+    "taskTimeStart": "Start time",
+    "taskTimeEnd": "End time",
+    "taskTimeInvalid": "Choose a date and both times. On the same day, the end must be later than the start.",
+    "linearUnavailable": "Could not load Linear issues",
     "today": "Today",
     "month": "Month",
     "week": "Week",
@@ -1422,6 +1443,8 @@
       "openFolder": "Open folder"
     },
     "sidebar": {
+      "showAllTasks": "View all tasks",
+      "showActiveTasks": "Collapse task list",
       "collapse": "Collapse",
       "navigation": "Navigation",
       "calendarNav": "Calendar",
@@ -1444,6 +1467,11 @@
       "teachers": "Teachers"
     },
     "createModal": {
+      "studentsLabel": "Students",
+      "studentSearch": "Find a student",
+      "startDateLabel": "Start date",
+      "endDateLabel": "End date",
+      "invalidDateRange": "The end must be after the start.",
       "newEvent": "New event",
       "editEvent": "Edit",
       "createTitle": "Create appointment",
@@ -1501,6 +1529,12 @@
       "weekdaySun": "Sun"
     },
     "eventModal": {
+      "studentsLabel": "Students",
+      "changeStatus": "Change status",
+      "perParticipant": "per participant",
+      "groupPayment": "Participant payments",
+      "ownPaymentDue": "Amount due",
+      "openEvent": "Open event",
       "eventLabel": "Event",
       "studentLabel": "Student",
       "timeLabel": "Time",
@@ -1526,6 +1560,7 @@
       "titlePlaceholder": "Task title...",
       "descLabel": "Description",
       "descPlaceholder": "Details...",
+      "startDateLabel": "Start date",
       "dueDateLabel": "Due date",
       "categoryLabel": "Category",
       "categoryPlaceholder": "Mathematics...",
@@ -1541,6 +1576,8 @@
       "save": "Save"
     },
     "taskModal": {
+      "openTask": "Open task",
+      "completeTask": "Mark complete",
       "taskLabel": "Task",
       "editingLabel": "Editing",
       "editTitle": "Edit task",
@@ -1548,6 +1585,7 @@
       "edit": "Edit",
       "markDone": "Done",
       "unmarkDone": "Unmark",
+      "startDateLabel": "Start date",
       "dueDateLabel": "Due date",
       "categoryLabel": "Category",
       "priorityLabel": "Priority",
@@ -1586,6 +1624,7 @@
       "vipToast": "Google Calendar import is available for VIP users only"
     },
     "lessonPlan": {
+      "singleStudentRequired": "Select one student for a personal lesson plan",
       "button": "Automatically create a lesson plan",
       "regenerateButton": "Regenerate lesson plan",
       "vipBadge": "VIP",

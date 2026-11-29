@@ -192,6 +192,7 @@
   transition: opacity 0.15s;
 
   &:hover { opacity: 0.8; }
+  &:disabled { cursor: wait; opacity: 0.72; }
 }
 
 .statusUnpaid {
@@ -287,4 +288,31 @@
   .footer { border-top-color: rgba(255, 255, 255, 0.07); }
   .totalLabel { color: rgba(255, 255, 255, 0.3); }
   .totalValue { color: #e8eaf0; }
+}
+
+.groupBody {
+  padding-block: 14px 18px;
+}
+
+.groupHeading {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
+
+  span { font-size: 12px; opacity: 0.75; }
+}
+
+.groupList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groupItem {
+  flex-wrap: wrap;
+
+  .itemInfo { min-width: 7rem; }
+
+  .statusBtn { min-height: 32px; }
 }

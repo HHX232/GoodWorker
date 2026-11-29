@@ -26,24 +26,6 @@
    line-height: 1.3;
 }
 
-.closeBtn {
-   width: 28px;
-   height: 28px;
-   border-radius: 8px;
-   border: 0.5px solid rgba(0, 0, 0, 0.1);
-   background: transparent;
-   cursor: pointer;
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   color: #888;
-   flex-shrink: 0;
-   transition: background 0.15s;
-
-   &:hover {
-      background: #f3f3f7;
-   }
-}
 
 // ── Body ──────────────────────────────────────────────
 
@@ -510,4 +492,19 @@
   .progressBar { background: rgba(255,255,255,0.06); }
   .checklistViewLabel { color: rgba(255,255,255,0.2); }
   .checklistViewCount { color: rgba(255,255,255,0.25); }
+}
+.scheduleError {
+   margin: 0;
+   color: #b21e35;
+   font-size: 12px;
+}
+
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+   .scheduleError { color: #ffa2b3; }
+}
+
+.titleLine {
+   display: flex;
+   align-items: center;
+   gap: 6px;
 }

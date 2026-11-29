@@ -1,5 +1,7 @@
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
+import {eventAmount, eventStudentIds, isBillableEvent, isEventPaidForStudent} from '@/shared/helpers/calendar/eventBilling'
+import type {CalendarEvent} from '@/shared/types/Calendar/calendar.types'
 import { auth } from '../../../../auth'
 
 function pad(n: number) {
@@ -116,6 +118,36 @@ export async function GET() {
     }
   }).filter(Boolean)
 
+  const teacherLinks = await prisma.teacherStudent.findMany({
+    where: {studentId},
+    select: {teacher: {select: {id: true, name: true, calendar: true}}},
+  })
+  const existingIds = new Set([...conferenceEvents, ...bookingEvents].map(event => event?.id))
+  const sharedEvents = teacherLinks.flatMap(({teacher}) => {
+    const calendar = teacher.calendar as {events?: CalendarEvent[]} | null
+    if (!Array.isArray(calendar?.events)) return []
+    return calendar.events.flatMap(event => {
+      if (existingIds.has(event.id) || event.id.startsWith('booking-') || event.noteType === 'note' ||
+          !eventStudentIds(event).includes(studentId)) return []
+      const amount = isBillableEvent(event) && !isEventPaidForStudent(event, studentId) ? eventAmount(event) : null
+      return [{
+        id: event.id,
+        title: event.title,
+        date: event.date,
+        endDate: event.endDate,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        color: event.color,
+        status: event.status,
+        subject: event.subject,
+        teacherName: teacher.name,
+        teacherId: teacher.id,
+        fromTeacher: true,
+        ...(amount && {paymentDue: {amount, currency: event.serviceCurrency ?? 'BYN'}}),
+      }]
+    })
+  })
+
   // Unique teachers from conferences + bookings for the sidebar
   const teacherMap = new Map<string, { id: string; name: string }>()
   for (const c of conferences as ConfRow[]) {
@@ -124,6 +156,10 @@ export async function GET() {
   for (const b of bookings) {
     const t = b.service.teacher
     if (t?.id) teacherMap.set(t.id, t)
+  }
+
+  for (const {teacher} of teacherLinks) {
+    teacherMap.set(teacher.id, {id: teacher.id, name: teacher.name})
   }
 
   const COLORS = ['#7C3AED', '#2563EB', '#059669', '#D97706', '#DC2626', '#7C3AED']
@@ -140,7 +176,7 @@ export async function GET() {
   })
 
   return NextResponse.json({
-    events: [...conferenceEvents, ...bookingEvents],
+    events: [...conferenceEvents, ...bookingEvents, ...sharedEvents],
     tasks: [],
     teachers,
   })

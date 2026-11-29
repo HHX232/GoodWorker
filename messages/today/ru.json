@@ -1,4 +1,13 @@
 {
+  "myStatistics": "Моя статистика",
+  "periodEvents": "Многодневные события",
+  "homeworkReview": "Проверка домашних заданий",
+  "periodElapsed": "{elapsed} из {total} дн.",
+  "periodConfirm": "Вы выполнили всю поставленную цель на {total, plural, one {# день} few {# дня} many {# дней} other {# дня}}?",
+  "periodCancel": "Отмена",
+  "periodComplete": "Да, выполнена",
+  "periodHours": "Время",
+  "periodTasks": "Многодневные задачи",
   "metaTitle": "Сегодня",
   "title": "Сегодня",
   "prevDay": "Предыдущий день",

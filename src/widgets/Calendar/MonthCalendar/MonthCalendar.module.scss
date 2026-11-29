@@ -1,6 +1,6 @@
 .monthGrid {
    display: grid;
-   grid-template-columns: repeat(7, 1fr);
+   grid-template-columns: repeat(7, minmax(0, 1fr));
    flex: 1;
    overflow-y: auto;
    background: #ffffff;
@@ -15,6 +15,7 @@
    padding: 10px 0 8px;
    border-bottom: 0.5px solid rgba(0, 0, 0, 0.06);
    background: #fff;
+   z-index: 1;
    position: sticky;
    top: 0;
 }
@@ -59,8 +60,13 @@
 }
 
 .monthEvent {
+   position: relative;
+   isolation: isolate;
    font-size: 11px;
-   color: #fff;
+   display: flex;
+   align-items: center;
+   gap: 3px;
+   border: 1px solid transparent;
    padding: 2px 6px;
    border-radius: 4px;
    white-space: nowrap;
@@ -71,6 +77,8 @@
 
 /* Таск в месячном виде */
 .monthTask {
+   position: relative;
+   isolation: isolate;
    display: flex;
    align-items: center;
    gap: 4px;
@@ -198,4 +206,52 @@
   .monthHwDot { background: #c4b5fd; }
   .monthDeadline { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.3); color: #fcd34d; &:hover { background: rgba(245,158,11,0.2); } }
   .monthDeadlineDot { background: #fcd34d; }
+}
+.monthWeek {
+   grid-column: 1 / -1;
+   border-bottom: 1px solid rgba(120, 105, 190, 0.2);
+
+   > :nth-child(2) {
+      padding-bottom: 3px;
+   }
+}
+
+.monthCells {
+   display: grid;
+   grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+button.monthTaskTitle {
+   border: 0;
+   padding: 0;
+   background: transparent;
+   text-align: left;
+   color: inherit;
+   cursor: pointer;
+}
+
+.monthEventTitle {
+   min-width: 0;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
+.monthEvent[data-event-status='cancelled'] .monthEventTitle {
+   text-decoration: line-through;
+}
+
+.monthEvent[data-calendar-progress] .monthEventTitle {
+   background: var(--calendar-label-color);
+   border-radius: 3px;
+   padding: 0 3px;
+}
+
+.monthTask[data-calendar-progress] {
+   --calendar-progress-color: #c3b5ec;
+   background: transparent;
+}
+
+.monthTaskDone[data-calendar-progress] {
+   --calendar-progress-color: #a6d8b7;
+   opacity: 1;
 }

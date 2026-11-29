@@ -1,4 +1,5 @@
 import { prisma } from '@/shared/prisma/prisma'
+import {eventStudentIds} from '@/shared/helpers/calendar/eventBilling'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
 
@@ -114,7 +115,7 @@ export async function GET(req: NextRequest) {
     const calendarData = teacher?.calendar as { events?: { id?: string; studentId?: string; title?: string; date?: string; startTime?: string }[] } | null
     const now = new Date()
     const blobMeetings = (calendarData?.events ?? [])
-      .filter(e => e?.studentId === studentId && e?.id && !conferenceIds.has(e.id) && e?.date)
+      .filter(e => e?.id && eventStudentIds(e).includes(studentId) && !conferenceIds.has(e.id) && e?.date)
       .map(e => {
         const scheduledAt = e.startTime ? new Date(`${e.date}T${e.startTime}:00`) : new Date(`${e.date}T00:00:00`)
         return { id: e.id!, title: e.title ?? '', scheduledAt: scheduledAt.toISOString(), roomName: null, type: 'calendar' as const }

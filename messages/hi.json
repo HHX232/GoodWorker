@@ -801,6 +801,20 @@
       "participants": "प्रतिभागी"
     },
     "heroCard": {
+      "unpaidCount": "अवैतनिक: {count}",
+      "filterStudent": "विद्यार्थी",
+      "filterStatus": "स्थिति",
+      "filterCurrency": "मुद्रा",
+      "filterMin": "न्यूनतम राशि",
+      "filterMax": "अधिकतम राशि",
+      "filterAll": "सभी",
+      "noMatchingReceipts": "इन फ़िल्टर से कोई रसीद नहीं मिली",
+      "markPaid": "भुगतान चिह्नित करें",
+      "markUnpaid": "अवैतनिक चिह्नित करें",
+      "paymentSaving": "सहेज रहे हैं…",
+      "paymentSaveError": "स्थिति बदल नहीं सकी",
+      "paymentRefreshError": "स्थिति सहेजी गई, सूची अपडेट नहीं हुई।",
+      "paymentRetry": "सूची अपडेट करें",
       "teacher": "शिक्षक",
       "receipts": "रसीदें",
       "profile": "प्रोफ़ाइल",
@@ -2960,6 +2974,13 @@
     "hint": "WASD / तीर — चलें"
   },
   "calendar": {
+    "taskArchive": "कार्य संग्रहित करें",
+    "taskRestore": "कार्य वापस लाएँ",
+    "clearDate": "तारीख हटाएँ",
+    "taskTimeStart": "शुरू होने का समय",
+    "taskTimeEnd": "समाप्ति का समय",
+    "taskTimeInvalid": "तारीख और दोनों समय चुनें। एक ही दिन में समाप्ति शुरुआत के बाद होनी चाहिए।",
+    "linearUnavailable": "Linear के कार्य लोड नहीं हो सके",
     "today": "आज",
     "month": "महीना",
     "week": "सप्ताह",
@@ -2979,6 +3000,8 @@
       "openFolder": "फ़ोल्डर खोलें"
     },
     "sidebar": {
+      "showAllTasks": "सभी कार्य देखें",
+      "showActiveTasks": "कार्य सूची समेटें",
       "collapse": "समेटें",
       "navigation": "नेविगेशन",
       "calendarNav": "कैलेंडर",
@@ -3001,6 +3024,11 @@
       "teachers": "शिक्षक"
     },
     "createModal": {
+      "studentsLabel": "विद्यार्थी",
+      "studentSearch": "विद्यार्थी खोजें",
+      "startDateLabel": "शुरुआत की तारीख",
+      "endDateLabel": "समाप्ति की तारीख",
+      "invalidDateRange": "समाप्ति शुरुआत के बाद होनी चाहिए।",
       "newEvent": "नया कार्यक्रम",
       "editEvent": "संपादित करें",
       "createTitle": "अपॉइंटमेंट बनाएं",
@@ -3058,6 +3086,12 @@
       "weekdaySun": "रवि"
     },
     "eventModal": {
+      "studentsLabel": "विद्यार्थी",
+      "changeStatus": "स्थिति बदलें",
+      "perParticipant": "प्रति प्रतिभागी",
+      "groupPayment": "प्रतिभागियों का भुगतान",
+      "ownPaymentDue": "देय राशि",
+      "openEvent": "इवेंट खोलें",
       "eventLabel": "कार्यक्रम",
       "studentLabel": "छात्र",
       "timeLabel": "समय",
@@ -3083,6 +3117,7 @@
       "titlePlaceholder": "कार्य का शीर्षक...",
       "descLabel": "विवरण",
       "descPlaceholder": "विवरण...",
+      "startDateLabel": "आरंभ तिथि",
       "dueDateLabel": "नियत तारीख",
       "categoryLabel": "श्रेणी",
       "categoryPlaceholder": "गणित...",
@@ -3098,6 +3133,8 @@
       "save": "सहेजें"
     },
     "taskModal": {
+      "openTask": "कार्य खोलें",
+      "completeTask": "पूर्ण चिह्नित करें",
       "taskLabel": "कार्य",
       "editingLabel": "संपादन",
       "editTitle": "कार्य संपादित करें",
@@ -3105,6 +3142,7 @@
       "edit": "संपादित करें",
       "markDone": "पूर्ण",
       "unmarkDone": "पूर्ववत करें",
+      "startDateLabel": "आरंभ तिथि",
       "dueDateLabel": "नियत तारीख",
       "categoryLabel": "श्रेणी",
       "priorityLabel": "प्राथमिकता",
@@ -3143,6 +3181,7 @@
       "vipToast": "Google Calendar आयात केवल VIP उपयोगकर्ताओं के लिए उपलब्ध है"
     },
     "lessonPlan": {
+      "singleStudentRequired": "व्यक्तिगत पाठ योजना के लिए एक विद्यार्थी चुनें",
       "button": "पाठ योजना स्वतः बनाएं",
       "regenerateButton": "पाठ योजना फिर से बनाएं",
       "vipBadge": "VIP",

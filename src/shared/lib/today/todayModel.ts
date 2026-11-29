@@ -1,5 +1,6 @@
 // Правила дня для страницы /today: чистое ядро без React/Prisma.
 // Сводит сырые ответы API в ленту дел и список людей. Даты — местные 'YYYY-MM-DD', как в календаре.
+import { eventStudentIds } from '@/shared/helpers/calendar/eventBilling'
 import { formatDateKey } from '@/shared/helpers/calendar/calendar.helpers'
 import type { CalendarEvent, CalendarTask, LessonPlan } from '@/shared/types/Calendar/calendar.types'
 import type { ReadingCover, ReadingSummary } from './readingModel'
@@ -7,11 +8,20 @@ import type { ReadingCover, ReadingSummary } from './readingModel'
 export type TodayRole = 'teacher' | 'student'
 export type TodayKind = 'lesson' | 'task' | 'homework' | 'deadline' | 'reading'
 
+export function calendarPeriodProgress(period: {start: string; end: string}, date: string) {
+  const dayMs = 86_400_000
+  const start = Date.parse(period.start)
+  const total = Math.round((Date.parse(period.end) - start) / dayMs) + 1
+  const elapsed = Math.max(0, Math.min(total, Math.round((Date.parse(date) - start) / dayMs)))
+  return {elapsed, total}
+}
+
 export interface TodayItem {
   id: string
   kind: TodayKind
   title: string
   description?: string
+  period?: {start: string; end: string}
   checklist?: { text: string; completed: boolean }[]
   subtitle?: string
   person?: string
@@ -51,6 +61,7 @@ export interface TodayDay {
   items: TodayItem[]
   people: TodayPerson[]
   lessonDates: string[]
+  lessonPeriods: {start: string; end: string}[]
   doneCount: number
   totalCount: number
   nextLessonStart?: string
@@ -124,14 +135,20 @@ function ctxOf(now: Date, date?: string): Ctx {
   return { date: d, today, now, nowTime: hhmm(now), isToday: d === today }
 }
 
-type LessonLike = Pick<CalendarEvent, 'id' | 'title' | 'date' | 'startTime' | 'endTime' | 'status' | 'description' | 'subject' | 'serviceTitle'>
+type LessonLike = Pick<CalendarEvent, 'id' | 'title' | 'date' | 'endDate' | 'startTime' | 'endTime' | 'status' | 'description' | 'subject' | 'serviceTitle'>
+
+function lessonOnDay(lesson: {date: string; endDate?: string}, date: string) {
+  return lesson.date <= date && date <= (lesson.endDate ?? lesson.date)
+}
 
 function lessonItem(e: LessonLike & { lessonPlan?: LessonPlan | null }, ctx: Ctx, person: string | undefined, personId: string | undefined): TodayItem {
-  const ended = e.date < ctx.today || (e.date === ctx.today && !!e.endTime && e.endTime <= ctx.nowTime)
+  const endDate = e.endDate ?? e.date
+  const ended = endDate < ctx.today || (endDate === ctx.today && !!e.endTime && e.endTime <= ctx.nowTime)
   return {
     id: `lesson:${e.id}`,
     kind: 'lesson',
     title: e.title,
+    ...(endDate > e.date && {period: {start: e.date, end: endDate}}),
     description: e.description || e.subject || e.serviceTitle || undefined,
     person,
     start: e.startTime || undefined,
@@ -146,7 +163,7 @@ function lessonItem(e: LessonLike & { lessonPlan?: LessonPlan | null }, ctx: Ctx
 
 const isLive = (e: { status?: string }) => e.status !== 'cancelled'
 
-type PersonLesson = { id: string; title: string; date: string; startTime: string; lessonPlan?: LessonPlan | null }
+type PersonLesson = { id: string; title: string; date: string; endDate?: string; startTime: string; lessonPlan?: LessonPlan | null }
 type PersonBase = Omit<TodayPerson, 'initials' | 'todayLessonAt' | 'plan'> & { initials?: string }
 
 const byWhen = (a: PersonLesson, b: PersonLesson) => (a.date + a.startTime).localeCompare(b.date + b.startTime)
@@ -154,8 +171,8 @@ const byWhen = (a: PersonLesson, b: PersonLesson) => (a.date + a.startTime).loca
 /** Человек + его живые уроки → время урока в выбранный день и ближайший план с сегодняшнего дня. */
 function personOf(base: PersonBase, lessons: PersonLesson[], ctx: Ctx): TodayPerson {
   const sorted = [...lessons].sort(byWhen)
-  const onDay = sorted.find(l => l.date === ctx.date)
-  const next = sorted.find(l => l.date >= ctx.today && l.lessonPlan)
+  const onDay = sorted.find(l => lessonOnDay(l, ctx.date))
+  const next = sorted.find(l => (l.endDate ?? l.date) >= ctx.today && l.lessonPlan)
   return {
     ...base,
     initials: base.initials || initialsOf(base.name),
@@ -180,7 +197,7 @@ function sortItems(items: TodayItem[]): TodayItem[] {
     || a.title.localeCompare(b.title))
 }
 
-function finish(ctx: Ctx, items: TodayItem[], people: TodayPerson[], lessonDates: Iterable<string>): TodayDay {
+function finish(ctx: Ctx, items: TodayItem[], people: TodayPerson[], lessons: LessonLike[]): TodayDay {
   const sorted = sortItems(items)
   const nextLessonStart = ctx.isToday
     ? sorted.filter(i => i.kind === 'lesson' && !i.done && i.start && i.start > ctx.nowTime)[0]?.start
@@ -189,7 +206,9 @@ function finish(ctx: Ctx, items: TodayItem[], people: TodayPerson[], lessonDates
     date: ctx.date,
     items: sorted,
     people,
-    lessonDates: [...new Set(lessonDates)].sort(),
+    lessonDates: [...new Set(lessons.map(lesson => lesson.date))].sort(),
+    lessonPeriods: lessons.flatMap(lesson => lesson.endDate && lesson.endDate > lesson.date
+      ? [{start: lesson.date, end: lesson.endDate}] : []),
     doneCount: sorted.filter(i => i.done).length,
     totalCount: sorted.length,
     ...(nextLessonStart ? { nextLessonStart } : {}),
@@ -200,17 +219,20 @@ export function buildTeacherDay(raw: TeacherRaw, now: Date, date?: string): Toda
   const ctx = ctxOf(now, date)
   const events = (raw.calendar?.events ?? []).filter(isLive)
   const items: TodayItem[] = events
-    .filter(e => e.date === ctx.date)
-    .map(e => lessonItem(e, ctx, e.studentName, e.studentId))
+    .filter(e => lessonOnDay(e, ctx.date))
+    .map(e => lessonItem(e, ctx, e.studentNames?.join(', ') || e.studentName, e.studentId))
 
   for (const t of raw.calendar?.tasks ?? []) {
-    if (!t.dueDate) continue
+    if (t.archived || !t.dueDate) continue
     const overdue = !t.completed && t.dueDate < ctx.today
-    if (t.dueDate !== ctx.date && !(ctx.isToday && overdue)) continue
+    const period = t.startDate && t.startDate < t.dueDate ? {start: t.startDate, end: t.dueDate} : undefined
+    const inPeriod = period && period.start <= ctx.date && ctx.date <= period.end
+    if (!inPeriod && t.dueDate !== ctx.date && !(ctx.isToday && overdue)) continue
     items.push({
       id: `task:${t.id}`,
       kind: 'task',
       title: t.title,
+      ...(period ? {period} : {}),
       description: t.description || undefined,
       checklist: t.checklistItems?.length ? t.checklistItems.map(c => ({ text: c.text, completed: c.completed })) : undefined,
       done: t.completed,
@@ -253,9 +275,9 @@ export function buildTeacherDay(raw: TeacherRaw, now: Date, date?: string): Toda
 
   const people = (raw.students ?? []).map(s => personOf(
     { id: s.id, name: s.name, initials: s.initials, avatarColor: s.avatarColor, avatarTextColor: s.avatarTextColor, avatarUrl: s.avatarUrl },
-    events.filter(e => e.studentId === s.id), ctx))
+    events.filter(e => eventStudentIds(e).includes(s.id)), ctx))
 
-  return finish(ctx, items, sortPeople(people), events.map(e => e.date))
+  return finish(ctx, items, sortPeople(people), events)
 }
 
 export function buildStudentDay(raw: StudentRaw, now: Date, date?: string): TodayDay {
@@ -270,7 +292,7 @@ export function buildStudentDay(raw: StudentRaw, now: Date, date?: string): Toda
   const live = [...lessons.values()].filter(isLive)
 
   const items: TodayItem[] = live
-    .filter(l => l.date === ctx.date)
+    .filter(l => lessonOnDay(l, ctx.date))
     .map(l => lessonItem(l, ctx, l.teacherName, l.teacherId))
 
   for (const h of raw.homeworks ?? []) {
@@ -311,5 +333,5 @@ export function buildStudentDay(raw: StudentRaw, now: Date, date?: string): Toda
   const people = teachers.map(t => personOf({ id: t.id, name: t.name, avatarUrl: t.avatarUrl },
     live.filter(l => l.teacherId ? l.teacherId === t.id : nameCount.get(t.name) === 1 && l.teacherName === t.name), ctx))
 
-  return finish(ctx, items, sortPeople(people), live.map(l => l.date))
+  return finish(ctx, items, sortPeople(people), live)
 }

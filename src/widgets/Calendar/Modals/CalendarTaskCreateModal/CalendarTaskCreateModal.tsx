@@ -5,6 +5,8 @@ import {useTranslations} from 'next-intl'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
 import {nanoid} from 'nanoid'
 import {useState} from 'react'
+import {TaskScheduleFields} from '../TaskScheduleFields'
+import {invalidTaskSchedule} from '../../TimedTaskCard/TimedTaskCard'
 import styles from './CalendarTaskCreateModal.module.scss'
 
 interface CalendarTaskCreateModalProps {
@@ -23,14 +25,19 @@ interface ChecklistItem {
 const EMPTY_FORM = {
   title: '',
   description: '',
-  dueDate: '',
+  startDate: undefined as string | undefined,
+  dueDate: undefined as string | undefined,
+  startTime: undefined as string | undefined,
+  endTime: undefined as string | undefined,
   category: '',
   priority: 'medium' as CalendarTask['priority']
 }
 
 export function CalendarTaskCreateModal({isOpen, onClose, onSave, editingTask}: CalendarTaskCreateModalProps) {
+  const tCalendar = useTranslations('calendar')
   const t = useTranslations('calendar.taskCreateModal')
   const [form, setForm] = useState(EMPTY_FORM)
+  const [scheduleVersion, setScheduleVersion] = useState(0)
   const [items, setItems] = useState<ChecklistItem[]>([])
   const [newItemText, setNewItemText] = useState('')
 
@@ -70,16 +77,21 @@ export function CalendarTaskCreateModal({isOpen, onClose, onSave, editingTask}: 
       document.getElementById('ct-title')?.focus()
       return
     }
+    if (invalidTaskSchedule(form)) return
     onSave({
       title: form.title.trim(),
       description: form.description.trim() || undefined,
+      startDate: form.startDate || undefined,
       dueDate: form.dueDate || undefined,
+      startTime: form.startTime || undefined,
+      endTime: form.endTime || undefined,
       category: form.category.trim() || undefined,
       priority: form.priority,
       completed: false,
       checklistItems: items.length > 0 ? items : undefined
     })
     setForm(EMPTY_FORM)
+    setScheduleVersion(version => version + 1)
     setItems([])
     setNewItemText('')
   }
@@ -92,7 +104,7 @@ export function CalendarTaskCreateModal({isOpen, onClose, onSave, editingTask}: 
       <button className={styles.btnSecondary} onClick={onClose}>
         {t('cancel')}
       </button>
-      <button className={styles.btnPrimary} onClick={handleSave}>
+      <button className={styles.btnPrimary} onClick={handleSave} disabled={invalidTaskSchedule(form)}>
         {editingTask ? t('save') : t('create')}
       </button>
     </div>
@@ -130,11 +142,20 @@ export function CalendarTaskCreateModal({isOpen, onClose, onSave, editingTask}: 
           />
         </div>
 
+        <TaskScheduleFields
+          key={scheduleVersion}
+          schedule={form}
+          onChange={patch => setForm(prev => ({...prev, ...patch}))}
+          idPrefix='ct-schedule'
+          rowClassName={styles.row}
+          fieldClassName={styles.field}
+          labelClassName={styles.label}
+        />
+        {(form.startTime || form.endTime) && invalidTaskSchedule(form) && (
+          <p role='status' className={styles.scheduleError}>{tCalendar('taskTimeInvalid')}</p>
+        )}
+
         <div className={styles.row}>
-          <div className={styles.field}>
-            <label className={styles.label}>{t('dueDateLabel')}</label>
-            <input className={styles.input} type='date' value={form.dueDate} onChange={set('dueDate')} onClick={(e) => e.currentTarget.showPicker?.()} />
-          </div>
           <div className={styles.field}>
             <label className={styles.label}>{t('categoryLabel')}</label>
             <input

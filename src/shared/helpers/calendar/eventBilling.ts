@@ -15,6 +15,9 @@ export interface BillableCalendarEvent {
   id: string
   studentId?: string
   studentName?: string
+  studentIds?: string[]
+  studentNames?: string[]
+  noteType?: 'event' | 'note'
   status?: 'scheduled' | 'completed' | 'cancelled'
   serviceId?: string
   serviceTitle?: string
@@ -25,7 +28,26 @@ export interface BillableCalendarEvent {
   startTime: string
   endTime: string
   date: string
+  endDate?: string
   paid?: boolean
+  paidStudentIds?: string[]
+}
+
+export function eventStudentIds(event: Pick<BillableCalendarEvent, 'studentId' | 'studentIds'>): string[] {
+  return Array.isArray(event.studentIds)
+    ? [...new Set(event.studentIds.filter(id => typeof id === 'string' && id.length > 0))]
+    : event.studentId ? [event.studentId] : []
+}
+
+export function isEventPaidForStudent(event: BillableCalendarEvent, studentId: string): boolean {
+  return Array.isArray(event.paidStudentIds)
+    ? event.paidStudentIds.includes(studentId)
+    : !!event.paid && event.studentId === studentId
+}
+
+export function withEventStudentPayment<T extends BillableCalendarEvent>(event: T, studentId: string, paid: boolean): T {
+  const paidStudentIds = eventStudentIds(event).filter(id => id === studentId ? paid : isEventPaidForStudent(event, id))
+  return {...event, paidStudentIds, paid: paidStudentIds.length === eventStudentIds(event).length}
 }
 
 function timeToMins(t: string): number {
@@ -42,15 +64,22 @@ export function isBillableEvent(e: BillableCalendarEvent): boolean {
     !!e.serviceId &&
     !!e.servicePrice &&
     !!e.serviceDurationMinutes &&
-    !!e.studentId &&
+    eventStudentIds(e).length > 0 &&
     e.status !== 'cancelled' &&
+    e.noteType !== 'note' &&
     !isBookingConfirmedEvent(e.id)
   )
 }
 
 export function eventAmount(e: BillableCalendarEvent): number | null {
   if (!e.servicePrice || !e.serviceDurationMinutes) return null
-  const meetingMins = e.durationMinutes ?? (timeToMins(e.endTime) - timeToMins(e.startTime))
-  if (meetingMins <= 0) return null
+  const windowMinutes = timeToMins(e.endTime) - timeToMins(e.startTime)
+  const elapsedDays = e.endDate ? (Date.parse(e.endDate) - Date.parse(e.date)) / 86_400_000 : 0
+  const extraDays = Number.isFinite(elapsedDays) ? Math.max(0, elapsedDays) : 0
+  const scheduledMinutes = windowMinutes > 0
+    ? (extraDays + 1) * windowMinutes
+    : extraDays * 24 * 60 + windowMinutes
+  const meetingMins = e.durationMinutes ?? scheduledMinutes
+  if (!Number.isFinite(meetingMins) || meetingMins <= 0) return null
   return Math.round((e.servicePrice * meetingMins) / e.serviceDurationMinutes)
 }

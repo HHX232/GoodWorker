@@ -1,0 +1,16 @@
+.elapsed {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--calendar-progress-color, currentColor) 20%, transparent);
+
+  > span {
+    background: var(--calendar-progress-color, currentColor);
+  }
+}

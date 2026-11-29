@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
-import {updateCalendarTask} from '@/entities/store/slices/calendar.slice'
 import {
   selectEvents,
   selectSelectedEvent,
   selectSelectedTask,
   selectTasks,
+  selectVisibleTasks,
   selectWeekDays
 } from '@/features/Calendar/selectors/selector'
 import {useActions} from '@/features/hooks/store/useActions'
@@ -20,6 +20,7 @@ import {CalendarTaskCreateModal} from '@/widgets/Calendar/Modals/CalendarTaskCre
 import {CalendarTaskModal} from '@/widgets/Calendar/Modals/CalendarTaskModal/CalendarTaskModal'
 import {GoogleCalendarImportModal} from '@/widgets/Calendar/Modals/GoogleCalendarImportModal/GoogleCalendarImportModal'
 import {MonthCalendar} from '@/widgets/Calendar/MonthCalendar/MonthCalendar'
+import {getHomeworkRanges, type CalendarRangeItem} from '@/widgets/Calendar/MonthCalendar/TaskRanges'
 import {WeekCalendar} from '@/widgets/Calendar/WeekCalendar/WeekCalendar'
 import {useLocale, useTranslations} from 'next-intl'
 import {useRouter} from 'next/navigation'
@@ -42,6 +43,8 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
     selectEvent,
     selectTask,
     toggleCalendarTask,
+    toggleCalendarTaskArchive,
+    updateCalendarTask,
     goToPrevWeek,
     goToNextWeek,
     goToToday,
@@ -70,6 +73,7 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
   const weekDays = useTypedSelector(selectWeekDays)
   const events = useTypedSelector(selectEvents)
   const tasks = useTypedSelector(selectTasks)
+  const visibleTasks = useTypedSelector(selectVisibleTasks)
   const selectedEvent = useTypedSelector(selectSelectedEvent)
   const selectedTask = useTypedSelector(selectSelectedTask)
   const isOpen = useTypedSelector((state) => state.calendar.createTaskIsOpen)
@@ -90,6 +94,17 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
   const router = useRouter()
   const [teachers, setTeachers] = useState<CalendarStudent[]>([])
   const [homeworks, setHomeworks] = useState<HomeworkCalItem[]>([])
+  const paymentDueEventIds = new Set(events.filter(event => event.paymentDue).map(event => event.id))
+  const rangeItems: CalendarRangeItem[] = [
+    ...events.flatMap(event => event.endDate && event.endDate > event.date ? [{
+      id: `event:${event.id}`, title: event.title, startDate: event.date, endDate: event.endDate,
+      kind: 'event' as const,
+      status: event.status,
+      timing: {startTime:event.startTime,endTime:event.endTime},
+      onOpen: () => selectEvent(event.id),
+    }] : []),
+    ...getHomeworkRanges(homeworks),
+  ]
   const [fileDeadlines, setFileDeadlines] = useState<FileDeadlineItem[]>([])
 
   const loaded = useRef(false)
@@ -157,28 +172,40 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
           <WeekCalendar
             weekDays={weekDays}
             events={events}
+            tasks={visibleTasks}
+            rangeItems={rangeItems}
+            onTaskOpen={selectTask}
+            onTaskArchive={toggleCalendarTaskArchive}
+            onTaskSave={updateCalendarTask}
             onEventClick={(event) => selectEvent(event.id)}
             onCellClick={() => setCreateTaskModalStatus(true)}
-            onEventUpdate={() => {}}
+            paymentDueEventIds={paymentDueEventIds}
           />
         )}
         {view === 'day' && (
           <DayCalendar
             day={currentDateObj}
+            onTaskOpen={selectTask}
+            onTaskArchive={toggleCalendarTaskArchive}
+            rangeItems={rangeItems}
             onTaskSave={updateCalendarTask}
             events={events}
             onTaskToggle={toggleCalendarTask}
-            tasks={tasks}
+            tasks={visibleTasks}
             onEventClick={(event) => selectEvent(event.id)}
             onCellClick={() => setCreateTaskModalStatus(true)}
-            onEventUpdate={() => {}}
+            paymentDueEventIds={paymentDueEventIds}
           />
         )}
         {view === 'month' && (
           <MonthCalendar
-            currentDate={weekDays[0] ?? new Date()}
+            currentDate={currentDateObj}
+            onTaskOpen={selectTask}
+            onTaskArchive={toggleCalendarTaskArchive}
+            onTaskSave={updateCalendarTask}
+            rangeItems={rangeItems}
             events={events}
-            tasks={tasks}
+            tasks={visibleTasks}
             homeworks={homeworks}
             fileDeadlines={fileDeadlines.map(d => ({ id: d.folderId, title: d.submitted ? `✓ ${d.folderName}` : d.folderName, dueAt: d.deadline }))}
             onEventClick={(event: any) => selectEvent(event.id)}
@@ -192,8 +219,7 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
       <CalendarEventModal
         event={selectedEvent}
         onClose={() => selectEvent(null)}
-        onEdit={() => {}}
-        onDelete={() => {}}
+        readOnly
       />
 
       <CalendarTaskCreateModal
@@ -204,6 +230,7 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
 
       <CalendarTaskModal
         task={selectedTask}
+        onArchive={toggleCalendarTaskArchive}
         onClose={() => selectTask(null)}
         onToggle={toggleCalendarTask}
         onSave={updateCalendarTask}

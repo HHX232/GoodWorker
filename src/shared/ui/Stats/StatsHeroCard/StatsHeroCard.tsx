@@ -1,6 +1,7 @@
 'use client'
 import Image from 'next/image'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
+import {toast} from 'sonner'
 import {useLocale, useTranslations} from 'next-intl'
 
 import styles from './StatsHeroCard.module.scss'
@@ -16,19 +17,36 @@ interface TeacherInfo {
 }
 
 type ListTab = 'current' | 'upcoming'
-type ModalState = {type: 'none'} | {type: 'list'; tab: ListTab} | {type: 'receipt'; receipt: Receipt}
+type ModalState = {type: 'none'} | {type: 'list'; tab: ListTab} | {type: 'receipt'; receipt: Receipt; tab: ListTab}
+
+const EMPTY_FILTERS = {student: '', status: '', currency: '', min: '', max: ''}
+type Filters = typeof EMPTY_FILTERS
 
 function ReceiptsListContent({
-  tab, onTabChange, receipts, upcomingReceipts, onSelect, t,
+  tab, onTabChange, receipts, upcomingReceipts, onSelect, filters, onFiltersChange, t,
 }: {
   tab: ListTab
   onTabChange: (tab: ListTab) => void
   receipts: Receipt[]
   upcomingReceipts: Receipt[]
   onSelect: (r: Receipt) => void
+  filters: Filters
+  onFiltersChange: (filters: Filters) => void
   t: ReturnType<typeof useTranslations>
 }) {
+  const allReceipts = [...receipts, ...upcomingReceipts]
+  const students = new Map(allReceipts.map(r => [r.studentId, r.studentName]))
+  const currencies = [...new Set(allReceipts.map(r => r.currency))].sort()
   const active = tab === 'current' ? receipts : upcomingReceipts
+  const visible = active.filter(r =>
+    (!filters.student || r.studentId === filters.student) &&
+    (!filters.status || r.status === filters.status) &&
+    (!filters.currency || r.currency === filters.currency) &&
+    (filters.min === '' || r.amount >= Number(filters.min)) &&
+    (filters.max === '' || r.amount <= Number(filters.max)),
+  )
+  const amountAvailable = currencies.length < 2 || !!filters.currency
+  const setFilter = (key: keyof Filters, value: string) => onFiltersChange(key === 'currency' ? {...filters, currency: value, min: '', max: ''} : {...filters, [key]: value})
 
   return (
     <div className={styles.list_grid_container}>
@@ -36,6 +54,7 @@ function ReceiptsListContent({
         <button
           type='button'
           className={`${styles.list_tab} ${tab === 'current' ? styles.list_tab_active : ''}`}
+          aria-pressed={tab === 'current'}
           onClick={() => onTabChange('current')}
         >
           {t('tabCurrent')}
@@ -43,18 +62,54 @@ function ReceiptsListContent({
         <button
           type='button'
           className={`${styles.list_tab} ${tab === 'upcoming' ? styles.list_tab_active : ''}`}
+          aria-pressed={tab === 'upcoming'}
           onClick={() => onTabChange('upcoming')}
         >
           {t('tabUpcoming')} {upcomingReceipts.length > 0 && `(${upcomingReceipts.length})`}
         </button>
       </div>
 
-      {active.length === 0 ? (
-        <p className={styles.list_empty}>{t('noReceipts')}</p>
+      {allReceipts.length > 0 && (
+        <div className={styles.receipt_filters}>
+          <label>
+            <span>{t('filterStudent')}</span>
+            <select value={filters.student} onChange={event => setFilter('student', event.target.value)}>
+              <option value=''>{t('filterAll')}</option>
+              {[...students].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>{t('filterStatus')}</span>
+            <select value={filters.status} onChange={event => setFilter('status', event.target.value)}>
+              <option value=''>{t('filterAll')}</option>
+              {(['paid', 'unpaid', 'planned'] as const).map(status =>
+                <option key={status} value={status}>{t(`status_${status}`)}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>{t('filterCurrency')}</span>
+            <select value={filters.currency} onChange={event => setFilter('currency', event.target.value)}>
+              <option value=''>{t('filterAll')}</option>
+              {currencies.map(currency => <option key={currency} value={currency}>{currency}</option>)}
+            </select>
+          </label>
+          {(['min', 'max'] as const).map(key => (
+            <label key={key}>
+              <span>{t(key === 'min' ? 'filterMin' : 'filterMax')}</span>
+              <input type='number' min={0} step='any' inputMode='decimal' value={filters[key]}
+                disabled={!amountAvailable} placeholder={amountAvailable ? undefined : t('filterCurrency')}
+                onChange={event => setFilter(key, event.target.value)} />
+            </label>
+          ))}
+        </div>
+      )}
+
+      {visible.length === 0 ? (
+        <p className={styles.list_empty}>{t(active.length ? 'noMatchingReceipts' : 'noReceipts')}</p>
       ) : (
         <div className={styles.list_grid}>
-          {active.map((r, i) => (
-            <div key={r.id} style={{animationDelay: `${i * 0.06}s`}}>
+          {visible.map(r => (
+            <div key={r.id}>
               <ReceiptMiniPreview receipt={r} onClick={() => onSelect(r)} />
             </div>
           ))}
@@ -65,14 +120,20 @@ function ReceiptsListContent({
 }
 
 function StatsHeroCard({
-  extraClass, teacher, receipts = [], upcomingReceipts = [],
+  extraClass, teacher, receipts = [], upcomingReceipts = [], unpaidSummary, onReceiptChange,
 }: {
   extraClass?: string
   teacher?: TeacherInfo
   receipts?: Receipt[]
   upcomingReceipts?: Receipt[]
+  unpaidSummary?: {count: number; totals: {currency: string; amount: number}[]}
+  onReceiptChange?: () => Promise<void>
 }) {
   const [modal, setModal] = useState<ModalState>({type: 'none'})
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
+  const [paymentBusy, setPaymentBusy] = useState(false)
+  const [refreshNeeded, setRefreshNeeded] = useState(false)
+  const paymentRunning = useRef(false)
   const locale = useLocale()
   const t = useTranslations('statsPage.heroCard')
 
@@ -80,11 +141,60 @@ function StatsHeroCard({
   const displayName = getDisplayName(rawName, locale)
   const displayAvatar = teacher?.avatarUrl ?? null
 
+  const all = [...receipts, ...upcomingReceipts]
+  const unpaid = all.filter(receipt => receipt.status === 'unpaid')
+  const unpaidAmounts = new Map<string, number>()
+  for (const receipt of unpaid) {
+    unpaidAmounts.set(receipt.currency, (unpaidAmounts.get(receipt.currency) ?? 0) + receipt.amount)
+  }
+
+  const unpaidCount = unpaidSummary?.count ?? unpaid.length
+  const unpaidTotals = unpaidSummary?.totals ?? [...unpaidAmounts].map(([currency, amount]) => ({currency, amount}))
+
   const isOpen = modal.type !== 'none'
   const closeAll = () => setModal({type: 'none'})
-  const openList = (tab: ListTab) => setModal({type: 'list', tab})
-  const openReceipt = (r: Receipt) => setModal({type: 'receipt', receipt: r})
-  const backToList = () => setModal({type: 'list', tab: 'current'})
+  const openList = (tab: ListTab, status = '') => {
+    setFilters({...EMPTY_FILTERS, status})
+    setModal({type: 'list', tab})
+  }
+  const openReceipt = (receipt: Receipt) => setModal({type: 'receipt', receipt, tab: modal.type === 'list' ? modal.tab : 'current'})
+  const backToList = () => setModal({type: 'list', tab: modal.type === 'receipt' ? modal.tab : 'current'})
+  const selected = modal.type === 'receipt'
+    ? all.find(receipt => receipt.id === modal.receipt.id) ?? modal.receipt
+    : undefined
+
+  const updatePayment = async () => {
+    if (!selected?.paymentId || !onReceiptChange || paymentRunning.current) return
+    paymentRunning.current = true
+    setPaymentBusy(true)
+    try {
+      if (!refreshNeeded) {
+        const paid = selected.status !== 'paid'
+        const response = await fetch('/api/teacher/payment-reminder/summary', {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({bookingId: selected.paymentId, studentId: selected.studentId, paid}),
+        }).catch(() => null)
+        if (!response?.ok) {
+          toast.error(t('paymentSaveError'))
+          return
+        }
+        setModal(current => current.type === 'receipt' && current.receipt.id === selected.id
+          ? {...current, receipt: {...selected, status: paid ? 'paid' : 'unpaid'}}
+          : current)
+      }
+      try {
+        await onReceiptChange()
+        setRefreshNeeded(false)
+      } catch {
+        setRefreshNeeded(true)
+        toast.error(t('paymentRefreshError'))
+      }
+    } finally {
+      paymentRunning.current = false
+      setPaymentBusy(false)
+    }
+  }
 
   const modalTitle =
     modal.type === 'list'
@@ -154,6 +264,13 @@ function StatsHeroCard({
             </button>
           )}
 
+          {unpaidCount > 0 && (
+            <button type='button' className={styles.unpaid_summary} onClick={() => openList('current', 'unpaid')}>
+              <strong>{t('unpaidCount', {count: unpaidCount})}</strong>
+              <span>{unpaidTotals.map(({currency, amount}) => `${amount.toLocaleString(locale, {maximumFractionDigits: 2})} ${currency}`).join(' · ')}</span>
+            </button>
+          )}
+
           <div className={styles.review_box}>
             <span className={styles.avatar_reviews}>{t('profile')}</span>
             <div className={styles.avatar_badge}>★ 5.0</div>
@@ -174,10 +291,19 @@ function StatsHeroCard({
             receipts={receipts}
             upcomingReceipts={upcomingReceipts}
             onSelect={openReceipt}
+            filters={filters}
+            onFiltersChange={setFilters}
             t={t}
           />
         )}
-        {modal.type === 'receipt' && <ReceiptFullPreview receipt={modal.receipt} onBack={backToList} />}
+        {selected && (
+          <ReceiptFullPreview receipt={selected} onBack={backToList}
+            paymentAction={selected.paymentId && onReceiptChange ? {
+              label: t(paymentBusy ? 'paymentSaving' : refreshNeeded ? 'paymentRetry' : selected.status === 'paid' ? 'markUnpaid' : 'markPaid'),
+              disabled: paymentBusy,
+              onClick: updatePayment,
+            } : undefined} />
+        )}
       </ModalWindowDefault>
     </>
   )

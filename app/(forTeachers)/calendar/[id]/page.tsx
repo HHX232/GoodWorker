@@ -29,5 +29,8 @@ export default async function CalendarPageRoute({ params }: { params: Promise<{ 
   const teacherIsVip =
     teacher?.isVip === true && (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
 
-  return <CalendarPage teacherId={id} isVip={role === 'ADMIN' || teacherIsVip} />
+  const linearEnabled = id === userId && userId === process.env.LINEAR_CALENDAR_USER_ID &&
+    Boolean(process.env.LINEAR_CALENDAR_API_KEY && process.env.LINEAR_CALENDAR_TEAM_ID)
+
+  return <CalendarPage key={id} teacherId={id} isVip={role === 'ADMIN' || teacherIsVip} linearEnabled={linearEnabled} />
 }

@@ -18,7 +18,7 @@ export default async function TodayRoute() {
   // ADMIN = TEACHER: сид-репетитор входит ролью ADMIN; ему, как и в календаре, VIP-функции открыты
   if (role === 'TEACHER' || role === 'ADMIN') {
     const isVip = role === 'ADMIN' || (!!email && await resolveVip(email))
-    return <TodayPage role='teacher' isVip={isVip} />
+    return <TodayPage role='teacher' isVip={isVip} teacherId={session.user.id} />
   }
   if (role === 'STUDENT') return <TodayPage role='student' />
   redirect('/profile')

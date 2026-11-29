@@ -1,4 +1,13 @@
 {
+  "myStatistics": "My statistics",
+  "periodEvents": "Multi-day events",
+  "homeworkReview": "Homework review",
+  "periodElapsed": "{elapsed} of {total} days",
+  "periodConfirm": "Did you complete the entire goal set for {total, plural, one {# day} other {# days}}?",
+  "periodCancel": "Cancel",
+  "periodComplete": "Yes, complete",
+  "periodHours": "Time",
+  "periodTasks": "Multi-day tasks",
   "metaTitle": "Today",
   "title": "Today",
   "prevDay": "Previous day",

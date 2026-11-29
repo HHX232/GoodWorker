@@ -1,48 +1,67 @@
 'use client'
 
 import {EVENT_COLORS, formatDateRu} from '@/shared/helpers/calendar/calendar.helpers'
+import {eventAmount, isBillableEvent} from '@/shared/helpers/calendar/eventBilling'
+import {ListChecks, NotebookText, Pencil, Trash2} from 'lucide-react'
 import {CalendarEvent} from '@/shared/types/Calendar/calendar.types'
 import {useLocale, useTranslations} from 'next-intl'
+import {LessonPlanModal} from '@/widgets/Calendar/Modals/LessonPlanModal/LessonPlanModal'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
 import { FEATURED_CURRENCIES, convertBetween, formatConverted } from '@/shared/utils/currencyConverter'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styles from './CalendarEventModal.module.scss'
 
 interface CalendarEventModalProps {
   event: CalendarEvent | null
   onClose: () => void
-  onEdit: (event: CalendarEvent) => void
-  onDelete: (id: string) => void
+  onEdit?: (event: CalendarEvent) => void
+  onDelete?: (id: string) => void
+  readOnly?: boolean
+  onStatusChange?: (id: string, status: NonNullable<CalendarEvent['status']>) => void
+  onViewGroupPayment?: (eventId: string) => void
   onConfirm?: (id: string) => void
   onViewPayment?: (studentId: string) => void
   /** Ids of "checkpoint" lessons per the student's reminder cadence — see GET /api/teacher/calendar. */
   paymentDueEventIds?: Set<string>
 }
 
-function timeToMins(t: string): number {
-  const [h, m] = t.split(':').map(Number)
-  return h * 60 + (m || 0)
-}
-
-export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm, onViewPayment, paymentDueEventIds}: CalendarEventModalProps) {
+export function CalendarEventModal({event, onClose, onEdit, onDelete, readOnly, onStatusChange, onViewGroupPayment, onConfirm, onViewPayment, paymentDueEventIds}: CalendarEventModalProps) {
   const t = useTranslations('calendar.eventModal')
+  const tPlan = useTranslations('calendar.lessonPlan')
   const locale = useLocale()
   const intlLocale = locale === 'ru' ? 'ru-RU' : 'en-US'
   const [showTooltip, setShowTooltip] = useState(false)
+  const [statusEventId, setStatusEventId] = useState<string | null>(null)
+  const [planEventId, setPlanEventId] = useState<string | null>(null)
+  const statusControl = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (!statusEventId) return
+    const dismiss = (pointer: PointerEvent) => {
+      if (!statusControl.current?.contains(pointer.target as Node)) setStatusEventId(null)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [statusEventId])
 
   if (!event) return null
+  if (event.lessonPlan && planEventId === event.id) {
+    return (
+      <LessonPlanModal isOpen onClose={() => setPlanEventId(null)}
+        plan={event.lessonPlan} eyebrow={event.title} readOnly />
+    )
+  }
 
-  const paymentDue = paymentDueEventIds?.has(event.id) ?? false
+  const studentNames = event.studentNames?.filter(Boolean) ?? (event.studentName ? [event.studentName] : [])
+  const isGroup = (event.studentIds?.length ?? studentNames.length) > 1
+  const paymentDue = !readOnly && (paymentDueEventIds?.has(event.id) ?? false)
+  const status = event.status ?? 'scheduled'
+  const canChangeStatus = !readOnly && onStatusChange
+  const editingStatus = canChangeStatus && statusEventId === event.id
 
   const colors = EVENT_COLORS[event.color] ?? EVENT_COLORS.purple
 
-  const meetingCost = (() => {
-    if (!event.servicePrice || !event.serviceDurationMinutes) return null
-    const meetingMins = event.durationMinutes
-      ?? (timeToMins(event.endTime) - timeToMins(event.startTime))
-    if (meetingMins <= 0) return null
-    return Math.round(event.servicePrice * meetingMins / event.serviceDurationMinutes)
-  })()
+  const meetingCost = eventAmount(event)
 
   const STATUS_MAP = {
     scheduled: {label: t('statusScheduled'), bg: '#E6F1FB', color: '#0C447C'},
@@ -63,7 +82,7 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
   return (
     <ModalWindowDefault isOpen={!!event} onClose={onClose} additionalTitle={modalTitle}>
       <div className={styles.body}>
-        {event.warning && (
+        {!readOnly && event.warning && (
           <div style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
             background: '#FEF3C7', borderRadius: 10, marginBottom: 12,
@@ -99,9 +118,9 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
             </span>
           </div>
         )}
-        {event.studentName && (
-          <InfoRow icon={<PersonIcon />} label={t('studentLabel')}>
-            {event.studentName}
+        {!readOnly && studentNames.length > 0 && (
+          <InfoRow icon={<PersonIcon />} label={t(isGroup ? 'studentsLabel' : 'studentLabel')}>
+            {studentNames.join(', ')}
           </InfoRow>
         )}
         <InfoRow icon={<ClockIcon />} label={t('timeLabel')}>
@@ -110,6 +129,7 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
         {event.date && (
           <InfoRow icon={<CalIcon />} label={t('dateLabel')}>
             {formatDateRu(event.date, intlLocale)}
+            {event.endDate && event.endDate > event.date && ` — ${formatDateRu(event.endDate, intlLocale)}`}
           </InfoRow>
         )}
         {event.subject && (
@@ -119,17 +139,42 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
             </span>
           </InfoRow>
         )}
-        {event.status && (
+        {(event.status || canChangeStatus) && (
           <InfoRow icon={<CheckCircleIcon />} label={t('statusLabel')}>
-            <span
-              className={styles.tag}
-              style={{background: STATUS_MAP[event.status].bg, color: STATUS_MAP[event.status].color}}
-            >
-              {STATUS_MAP[event.status].label}
+            <span ref={statusControl} className={styles.statusControl} onKeyDown={key => {
+              if (key.key === 'Escape') setStatusEventId(null)
+            }}>
+              {canChangeStatus ? (
+                <button id='calendar-event-status' type='button' className={`${styles.tag} ${styles.statusButton}`}
+                  style={{background: STATUS_MAP[status].bg, color: STATUS_MAP[status].color}}
+                  aria-expanded={Boolean(editingStatus)} onClick={() => setStatusEventId(editingStatus ? null : event.id)}>
+                  {STATUS_MAP[status].label} ▾
+                </button>
+              ) : (
+                <span className={styles.tag} style={{background: STATUS_MAP[status].bg, color: STATUS_MAP[status].color}}>
+                  {STATUS_MAP[status].label}
+                </span>
+              )}
+              {editingStatus && (
+                <span className={styles.statusOptions} role='group' aria-label={t('changeStatus')}>
+                  {(Object.keys(STATUS_MAP) as (keyof typeof STATUS_MAP)[]).map(option => (
+                    <button key={option} type='button' onClick={() => {
+                      onStatusChange(event.id, option)
+                      setStatusEventId(null)
+                      document.getElementById('calendar-event-status')?.focus()
+                    }}>{STATUS_MAP[option].label}</button>
+                  ))}
+                </span>
+              )}
             </span>
           </InfoRow>
         )}
-        {meetingCost != null && (() => {
+        {readOnly && event.paymentDue && (
+          <InfoRow icon={<RubIcon />} label={t('ownPaymentDue')}>
+            {event.paymentDue.amount.toLocaleString(locale)} {event.paymentDue.currency}
+          </InfoRow>
+        )}
+        {!readOnly && meetingCost != null && (() => {
           // formatConverted takes a RUB amount — convert the event's own
           // currency into RUB first, otherwise a BYN price gets displayed as
           // if it were RUB (156 BYN showing up as "≈5.62 BYN" in its own row).
@@ -139,6 +184,7 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
           return (
           <InfoRow icon={<RubIcon />} label={t('costLabel')}>
             <span style={{fontWeight: 700, marginRight: 8}}>{meetingCost.toLocaleString()} {costCurrency}</span>
+            {isGroup && <span className={styles.perParticipant}>{t('perParticipant')}</span>}
             {event.serviceTitle && (
               <span style={{fontSize: 11, color: '#9CA3AF', marginRight: 8}}>
                 ({event.serviceTitle})
@@ -169,6 +215,11 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
                 </div>
               )}
             </span>
+            {isGroup && onViewGroupPayment && isBillableEvent(event) && (
+              <button type='button' className={styles.btnSecondary} onClick={() => onViewGroupPayment(event.id)}>
+                {t('groupPayment')}
+              </button>
+            )}
           </InfoRow>
           )
         })()}
@@ -181,7 +232,12 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
       </div>
 
       <div className={styles.footer}>
-        {paymentDue && event.studentId && onViewPayment && (
+        {event.lessonPlan && (
+          <button type='button' className={`${styles.btnSecondary} ${styles.btnPlan}`} onClick={() => setPlanEventId(event.id)}>
+            <NotebookText size={15} aria-hidden='true' /> {tPlan('viewFullPlan')}
+          </button>
+        )}
+        {paymentDue && !isGroup && event.studentId && onViewPayment && (
           <button
             className={styles.btnSecondary}
             style={{background: '#2563EB', color: '#fff', borderColor: '#2563EB'}}
@@ -190,7 +246,7 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
             {t('paymentDueBtn')}
           </button>
         )}
-        {event.warning && onConfirm && (
+        {!readOnly && event.warning && onConfirm && (
           <button
             className={styles.btnSecondary}
             style={{background: '#10B981', color: '#fff', borderColor: '#10B981'}}
@@ -199,12 +255,18 @@ export function CalendarEventModal({event, onClose, onEdit, onDelete, onConfirm,
             ✓ Подтвердить
           </button>
         )}
-        <button className={styles.btnSecondary} onClick={() => onEdit(event)}>
-          {t('edit')}
-        </button>
-        <button className={styles.btnDanger} onClick={() => onDelete(event.id)}>
-          {t('delete')}
-        </button>
+        {!readOnly && onEdit && (
+          <button type='button' className={`${styles.btnSecondary} ${styles.btnEdit}`} onClick={() => onEdit(event)}><Pencil size={15} aria-hidden='true' /> {t('edit')}</button>
+        )}
+        {canChangeStatus && (
+          <button type='button' className={`${styles.btnSecondary} ${styles.btnStatus}`} onClick={() => {
+            setStatusEventId(event.id)
+            document.getElementById('calendar-event-status')?.focus()
+          }}><ListChecks size={15} aria-hidden='true' /> {t('changeStatus')}</button>
+        )}
+        {!readOnly && onDelete && (
+          <button type='button' className={styles.btnDanger} onClick={() => onDelete(event.id)}><Trash2 size={15} aria-hidden='true' /> {t('delete')}</button>
+        )}
       </div>
     </ModalWindowDefault>
   )

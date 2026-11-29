@@ -401,3 +401,19 @@
       transform: scale(0.99);
    }
 }
+.payment_action {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #534ab7;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { background: #463e9c; }
+  &:disabled { cursor: wait; opacity: .65; }
+}

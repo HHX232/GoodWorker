@@ -12,6 +12,7 @@ import styles from './TutorStatsPage.module.scss'
 
 interface ReceiptRow {
   id: string
+  paymentId?: string
   studentId: string
   studentName: string
   studentAvatar: string | null
@@ -25,6 +26,7 @@ interface ReceiptRow {
 function receiptRowToReceipt(r: ReceiptRow): Receipt {
   return {
     id: r.id,
+    paymentId: r.paymentId,
     status: r.status,
     subject: r.serviceTitle,
     date: r.date,
@@ -75,6 +77,8 @@ interface StatsData {
   heroStats: HeroStats
   errorStats: ErrorStat[]
   correctionStats?: ErrorStat[]
+  canEditReceipts?: boolean
+  unpaidSummary?: {count: number; totals: {currency: string; amount: number}[]}
   receipts?: ReceiptRow[]
   upcomingReceipts?: ReceiptRow[]
 }
@@ -130,6 +134,14 @@ export default function TutorStatsPage({ teacherId }: { teacherId: string }) {
       .finally(() => setLoading(false))
   }, [teacherId, t, locale])
 
+  const refreshReceipts = async () => {
+    const response = await fetch(`/api/statistics/${teacherId}`, {cache: 'no-store'})
+    if (!response.ok) throw new Error('Could not reload receipts')
+    const next: StatsData = await response.json()
+    setData(previous => previous ? {...previous, receipts: next.receipts,
+      upcomingReceipts: next.upcomingReceipts, unpaidSummary: next.unpaidSummary} : next)
+  }
+
   if (loading) {
     return (
       <div className={`container ${styles.dop_container}`}>
@@ -160,6 +172,8 @@ export default function TutorStatsPage({ teacherId }: { teacherId: string }) {
         <StatsHeroCard
           extraClass={styles.hero_card}
           teacher={data.teacher}
+          unpaidSummary={data.unpaidSummary}
+          onReceiptChange={data.canEditReceipts ? refreshReceipts : undefined}
           receipts={(data.receipts ?? []).map(receiptRowToReceipt)}
           upcomingReceipts={(data.upcomingReceipts ?? []).map(receiptRowToReceipt)}
         />

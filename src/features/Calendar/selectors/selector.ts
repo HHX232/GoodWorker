@@ -20,12 +20,14 @@ export const selectSelectedTask = createSelector(
   (cal) => cal.tasks.find((t) => t.id === cal.selectedTaskId) ?? null
 )
 
-export const selectWeekTasks = createSelector(selectTasks, (t) => t.slice(0, 3))
-export const selectMonthTasks = createSelector(selectTasks, (t) => t.slice(3))
+export const selectVisibleTasks = createSelector(selectTasks, tasks => tasks.filter(task => !task.archived))
+
+export const selectWeekTasks = createSelector(selectVisibleTasks, (t) => t.slice(0, 3))
+export const selectMonthTasks = createSelector(selectVisibleTasks, (t) => t.slice(3))
 
 export const selectWeekDays = createSelector(selectCurrentDate, (date) => getWeekDays(date))
 
 export const makeSelectEventsForDay = (dateKey: string) =>
   createSelector(selectEvents, (events) => getEventsForDay(events, dateKey))
 
-export const selectPendingTasksCount = createSelector(selectTasks, (tasks) => tasks.filter((t) => !t.completed).length)
+export const selectPendingTasksCount = createSelector(selectVisibleTasks, (tasks) => tasks.filter((t) => !t.completed).length)
