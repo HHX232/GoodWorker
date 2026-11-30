@@ -2514,10 +2514,7 @@ $border-dark: rgba(255, 255, 255, 0.07);
   gap: 8px 16px;
   font-size: 12px;
 
-  span:first-child::before { background: #ec6580; }
-  span:last-child::before { background: #e6aa37; }
-  span::before {
-    content: '';
+  i {
     display: inline-block;
     width: 9px;
     height: 9px;

@@ -1,4 +1,4 @@
-import { callAI, parseJSON } from '@/lib/openrouter'
+import { callAI, hasAIProvider } from '@/lib/openrouter'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -19,6 +19,8 @@ export interface DetectedError {
   description: string
   fragment: string | null
   type: 'error' | 'correction'
+  outcome?: 'self' | 'progress' | 'unresolved'
+  priorId?: string
 }
 
 // ─── System prompt ────────────────────────────────────────────────────────────
@@ -37,8 +39,10 @@ const SYSTEM_INSTRUCTION = `
 7. description — краткое описание на русском языке (1-2 предложения).
 8. type: "error" если ошибка допущена в этом уроке, "correction" если ошибка была исправлена.
 
-Верни ТОЛЬКО JSON-массив без markdown-блоков:
-[
+На один случай дай одну запись с финальным исходом. Если ученик исправил ошибку самостоятельно, укажи outcome "self". Если ошибка осталась до конца разбора, укажи "unresolved". Исправление после подсказки записывай как correction без outcome.
+Если есть подтверждённое старое затруднение того же ученика и он сегодня правильно применил именно это правило в аналогичном месте или сам исправился, укажи type "correction", outcome "progress" и priorId из истории. Не угадывай совпадения только по тематике и не дублируй запись. Нужна цитата сегодняшнего применения правила.
+Верни JSON-объект с массивом errors:
+{"errors":[
   {
     "studentName": "<имя ученика или ALL_STUDENTS>",
     "categoryIds": ["<id1>", "<id2>"],
@@ -46,9 +50,9 @@ const SYSTEM_INSTRUCTION = `
     "fragment": "<цитата или null>",
     "type": "error"
   }
-]
+]}
 
-Если ошибок и исправлений нет — верни пустой массив [].
+Если ошибок и исправлений нет — верни {"errors":[]}.
 `.trim()
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -56,21 +60,25 @@ const SYSTEM_INSTRUCTION = `
 export async function analyzeTranscriptErrors(
   transcript: string,
   participants: Participant[],
-  categories: CategoryRef[]
+  categories: CategoryRef[],
+  history: { id: string; student: string; description: string | null; categories: string[] }[] = []
 ): Promise<DetectedError[]> {
+  if (!hasAIProvider()) throw new Error('AI provider is not configured')
+
   const categoriesBlock = categories.map(c => `  - id="${c.id}" name="${c.name}"`).join('\n')
   const participantsBlock = participants
     .map(p => `  - ${p.role === 'TEACHER' ? '[Учитель]' : '[Ученик]'} ${p.name}`)
     .join('\n')
 
-  const prompt = `Список категорий для классификации ошибок:\n${categoriesBlock}\n\n=== УЧАСТНИКИ ===\n${participantsBlock}\n\n=== ТРАНСКРИПТ ===\n${transcript}`
+  const prompt = `Список категорий для классификации ошибок:\n${categoriesBlock}\n\n=== УЧАСТНИКИ ===\n${participantsBlock}\n\n=== ПРОШЛЫЕ ОШИБКИ ===\n${JSON.stringify(history)}\n\n=== ТРАНСКРИПТ ===\n${transcript}`
 
   const raw = await callAI(SYSTEM_INSTRUCTION, prompt, { temperature: 0.2 })
 
   let parsed: DetectedError[]
   try {
     const clean = raw.trim().replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim()
-    parsed = JSON.parse(clean)
+    const data = JSON.parse(clean)
+    parsed = Array.isArray(data) ? data : data?.errors
   } catch {
     const match = raw.match(/\[[\s\S]*\]/)
     if (!match) return []
@@ -82,7 +90,7 @@ export async function analyzeTranscriptErrors(
   return parsed
     .filter(
       e =>
-        typeof e.studentName === 'string' &&
+        e && typeof e.studentName === 'string' &&
         Array.isArray(e.categoryIds) &&
         typeof e.description === 'string'
     )

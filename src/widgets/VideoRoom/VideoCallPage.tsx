@@ -134,6 +134,7 @@ interface AnalyzedError {
   description: string | null
   fragment: string | null
   isCorrection: boolean
+  outcome?: 'self' | 'progress' | 'unresolved' | 'unknown'
   student: { name: string }
   categories: { category: { translations: { name: string }[] } }[]
 }

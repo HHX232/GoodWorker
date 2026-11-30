@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
 
     let transcript: string
     let participants: Participant[]
+    let previousRooms: string[] = []
 
     if (body.roomName) {
       // Fetch transcript from DB
@@ -22,6 +23,16 @@ export async function POST(req: NextRequest) {
         include: { participants: true },
       })
       if (!room) return NextResponse.json({ error: 'Room not found' }, { status: 404 })
+      if (room.ownerId !== session.user.id) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
+      const prior = await prisma.videoCallRoom.findMany({
+        where: { ownerId: room.ownerId, name: { not: room.name }, createdAt: { lt: room.createdAt } },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        select: { name: true },
+      })
+      previousRooms = prior.map(item => item.name)
       if (!room.transcriptRaw) return NextResponse.json({ error: 'No transcript for this room' }, { status: 400 })
 
       transcript = room.transcriptRaw
@@ -62,8 +73,22 @@ export async function POST(req: NextRequest) {
 
     const validCategoryIds = new Set(categoryRefs.map(c => c.id))
 
-    // Call Gemini
-    const detected = await analyzeTranscriptErrors(transcript, participants, categoryRefs)
+    const priorErrors = previousRooms.length ? await prisma.studentError.findMany({
+      where: {
+        sourceType: 'video_call', sourceId: { in: previousRooms }, isCorrection: false,
+        studentId: { in: participants.filter(p => p.role === 'STUDENT').flatMap(p => p.userId ? [p.userId] : []) },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 60,
+      select: { id: true, studentId: true, description: true, categories: { select: { categoryId: true } } },
+    }) : []
+    const history = priorErrors.map(error => ({
+      id: error.id,
+      student: participants.find(p => p.userId === error.studentId)?.name ?? '',
+      description: error.description,
+      categories: error.categories.map(category => category.categoryId),
+    }))
+    const detected = await analyzeTranscriptErrors(transcript, participants, categoryRefs, history)
 
     if (detected.length === 0) {
       return NextResponse.json({ errors: [], message: 'No errors detected' })
@@ -94,6 +119,14 @@ export async function POST(req: NextRequest) {
               })()
 
         for (const studentId of targetStudentIds) {
+          const prior = priorErrors.find(item => item.id === detected_error.priorId && item.studentId === studentId)
+          const outcome = detected_error.type === 'correction'
+            ? detected_error.outcome === 'progress' && prior && detected_error.fragment &&
+              transcript.includes(detected_error.fragment) &&
+              prior.categories.some(category => validCatIds.includes(category.categoryId))
+              ? 'progress' : detected_error.outcome === 'self' ? 'self' : 'unknown'
+            : detected_error.outcome === 'unresolved' ? 'unresolved' : 'unknown'
+          if (detected_error.outcome === 'progress' && outcome !== 'progress') continue
           const error = await tx.studentError.create({
             data: {
               studentId,
@@ -113,7 +146,7 @@ export async function POST(req: NextRequest) {
               categories: { include: { category: { include: { translations: { where: { langCode: 'ru' } } } } } },
             },
           })
-          result.push(error)
+          result.push({ ...error, outcome })
         }
       }
 
