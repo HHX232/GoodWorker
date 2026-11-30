@@ -3,3 +3,5 @@ livekit==0.17.*
 faster-whisper==1.0.*
 numpy==1.26.*
 python-dotenv==1.0.*
+# faster-whisper 1.0 imports requests without declaring it
+requests==2.*

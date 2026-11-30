@@ -7,18 +7,23 @@ LiveKit STT Agent — faster-whisper (CPU, бесплатно)
 condition_on_previous_text=False — свободное переключение языков внутри разговора.
 """
 
+from __future__ import annotations
+
 import asyncio
 import json
 import logging
 import os
 from collections import defaultdict
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-import numpy as np
 from dotenv import load_dotenv
-from faster_whisper import WhisperModel
 from livekit import rtc
 from livekit.agents import AutoSubscribe, JobContext, WorkerOptions, cli
+
+if TYPE_CHECKING:
+    import numpy as np
+    from faster_whisper import WhisperModel
 
 load_dotenv()
 
@@ -40,18 +45,22 @@ participant_is_mobile: dict[str, bool] = {}
 
 
 def load_model() -> WhisperModel:
+    from faster_whisper import WhisperModel
+
     logger.info(f"Загружаем Whisper модель '{WHISPER_MODEL}' (CPU)...")
     model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
     logger.info("Модель загружена ✓")
     return model
 
 
-whisper = load_model()
-
 TARGET_RMS = 0.10
 
 
-def transcribe_chunk(audio_data: np.ndarray, is_mobile: bool = False) -> tuple[str, str | None]:
+def transcribe_chunk(
+    whisper: WhisperModel, audio_data: np.ndarray, is_mobile: bool = False
+) -> tuple[str, str | None]:
+    import numpy as np
+
     if len(audio_data) < SAMPLE_RATE * 0.3:
         return "", None
 
@@ -95,7 +104,10 @@ async def transcribe_participant_audio(
     audio_stream: rtc.AudioStream,
     participant: rtc.RemoteParticipant,
     room: rtc.Room,
+    whisper: WhisperModel,
 ):
+    import numpy as np
+
     identity = participant.identity
     role = participant.metadata or "participant"
     logger.info(f"Начинаем транскрипцию для {identity} (роль: {role})")
@@ -117,7 +129,7 @@ async def transcribe_participant_audio(
                 np.linspace(0, len(pcm_float32), new_len),
                 np.arange(len(pcm_float32)),
                 pcm_float32,
-            )
+            ).astype(np.float32)
 
         buffer.append(pcm_float32)
         buffer_samples += len(pcm_float32)
@@ -130,7 +142,7 @@ async def transcribe_participant_audio(
             # Read isMobile at chunk time — client_info may arrive after stream starts
             is_mobile = participant_is_mobile.get(identity, False)
             text, lang = await asyncio.get_event_loop().run_in_executor(
-                None, transcribe_chunk, chunk, is_mobile
+                None, transcribe_chunk, whisper, chunk, is_mobile
             )
 
             if not text:
@@ -178,18 +190,20 @@ def start_transcription(
     participant: rtc.RemoteParticipant,
     room: rtc.Room,
     active_streams: dict,
+    whisper: WhisperModel,
 ):
     if identity in active_streams and not active_streams[identity].done():
         return
     logger.info(f"Начинаем транскрипцию для {identity}")
     task = asyncio.ensure_future(
-        transcribe_participant_audio(rtc.AudioStream(track), participant, room)
+        transcribe_participant_audio(rtc.AudioStream(track), participant, room, whisper)
     )
     active_streams[identity] = task
 
 
 async def entrypoint(ctx: JobContext):
     logger.info(f"Агент подключается к комнате: {ctx.room.name}")
+    whisper = await asyncio.to_thread(load_model)
 
     room = ctx.room
     active_streams: dict[str, asyncio.Task] = {}
@@ -203,7 +217,7 @@ async def entrypoint(ctx: JobContext):
     ):
         if track.kind != rtc.TrackKind.KIND_AUDIO:
             return
-        start_transcription(participant.identity, track, participant, room, active_streams)
+        start_transcription(participant.identity, track, participant, room, active_streams, whisper)
 
     @room.on("track_unsubscribed")
     def on_track_unsubscribed(
@@ -292,7 +306,7 @@ async def entrypoint(ctx: JobContext):
             track = publication.track
             if track:
                 logger.info(f"Уже подписан на трек от {participant.identity}")
-                start_transcription(participant.identity, track, participant, room, active_streams)
+                start_transcription(participant.identity, track, participant, room, active_streams, whisper)
             else:
                 logger.info(f"Форсируем подписку на трек от {participant.identity}")
                 try:
@@ -304,4 +318,5 @@ async def entrypoint(ctx: JobContext):
 
 
 if __name__ == "__main__":
-    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint))
+    # Agents 0.8 takes every job from the idle pool, so it needs at least one process.
+    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, num_idle_processes=1))
