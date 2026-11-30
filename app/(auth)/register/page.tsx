@@ -1,3 +1,4 @@
+import { returnPath } from '@/shared/lib/authReturn'
 import RegisterPage from '@/_pages/RegisterPage/RegisterPage'
 
 import { getTranslations } from 'next-intl/server'
@@ -8,6 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('register') }
 }
 
-export default function page() {
-  return <RegisterPage />
+export default async function page({ searchParams }: { searchParams: Promise<{ callbackUrl?: string | string[] }> }) {
+  return <RegisterPage target={returnPath((await searchParams).callbackUrl)} />
 }

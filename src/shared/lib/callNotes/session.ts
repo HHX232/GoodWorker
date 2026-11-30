@@ -204,7 +204,7 @@ function checkpoint(room: VideoCallRoom, masterId: string): Promise<void> {
   return run
 }
 
-export interface CallNotesView { id: string | null; doc: Doc | null; docVersion: number; sections: number; title: string; status: LectureStatus | null; savedAt: string | null }
+export interface CallNotesView { canOpen: boolean; id: string | null; doc: Doc | null; docVersion: number; sections: number; title: string; status: LectureStatus | null; savedAt: string | null }
 
 /**
  * The live notes for the call panel — the owner and the participants the token route
@@ -223,8 +223,9 @@ export async function readCallNotes(roomName: string, user: LectureUser): Promis
   const select = { id: true, docJson: true, docVersion: true, title: true, status: true, savedAt: true } as const
   const master = await prisma.lectureNote.findUnique({ where: masterKey(room, owner), select })
   const note = master && !isOwner && master.status !== 'RECORDING' ? await prisma.lectureNote.findUnique({ where: masterKey(room, user), select }) : master
-  if (!note) return { id: null, doc: null, docVersion: 0, sections: 0, title: '', status: null, savedAt: null }
+  if (!note) return { canOpen: false, id: null, doc: null, docVersion: 0, sections: 0, title: '', status: null, savedAt: null }
   return {
+    canOpen: isOwner || note.id !== master?.id,
     id: note.id,
     doc: note.docJson ? asDoc(note.docJson) : null,
     docVersion: note.docVersion,

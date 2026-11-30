@@ -2,6 +2,7 @@
 
 import type { Editor, JSONContent } from '@tiptap/core'
 import { AudioLinesIcon, HardDriveIcon, NotebookPenIcon, NotebookTextIcon, XIcon } from 'lucide-react'
+import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { CallNotesStatus } from '../hooks/useCallNotes'
@@ -27,7 +28,7 @@ interface Props {
   docVersion?: number
 }
 
-interface NotesDoc { id: string | null; doc: JSONContent | null; docVersion: number; sections: number; savedAt: string | null }
+interface NotesDoc { canOpen: boolean; id: string | null; doc: JSONContent | null; docVersion: number; sections: number; savedAt: string | null }
 
 const hhmm = (iso?: string | null) => iso ? new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''
 const SECTION_WORD = { one: 'раздел', few: 'раздела', many: 'разделов', other: 'раздела' } as Record<string, string>
@@ -56,7 +57,7 @@ export function CallNotesPanel({ open, onClose, roomName, status, transcriptTab,
   // Nothing is fetched (and the editor chunk not loaded) before the first open.
   // doc — the editor's initial content (later docs go in via setContent); id — the note being shown.
   const [shown, setShown] = useState<{ id: string; doc: JSONContent } | null>(null)
-  const [fetched, setFetched] = useState<Pick<NotesDoc, 'sections' | 'savedAt'> | null>(null)
+  const [fetched, setFetched] = useState<Pick<NotesDoc, 'id' | 'sections' | 'savedAt' | 'canOpen'> | null>(null)
   const [denied, setDenied] = useState(false)
   const shownRef = useRef<{ id: string; version: number } | null>(null)
   const latestDoc = useRef<JSONContent | null>(null)
@@ -82,7 +83,7 @@ export function CallNotesPanel({ open, onClose, roomName, status, transcriptTab,
     if (res?.status === 403) { setDenied(true); return }
     const data = res?.ok ? (await res.json().catch(() => null)) as NotesDoc | null : null
     if (!data) return
-    setFetched({ sections: data.sections, savedAt: data.savedAt })
+    setFetched({ id: data.id, sections: data.sections, savedAt: data.savedAt, canOpen: data.canOpen })
     const { id, doc } = data
     if (!id || !doc || !hasContent(doc)) return
     // Only newer than what's shown: another note (after the finale — my own copy), or a higher version.
@@ -170,6 +171,16 @@ export function CallNotesPanel({ open, onClose, roomName, status, transcriptTab,
             </div>
           )}
         </div>
+        {tab === 'doc' && shown && !denied && (
+          <footer className={styles.noteActions}>
+            {fetched?.id === shown.id && fetched.canOpen && (
+              <Link className={styles.openNote} href={`/lecture/${encodeURIComponent(shown.id)}`} target="_blank" rel="noopener">
+                Просмотреть полностью
+              </Link>
+            )}
+            <Link href="/files" target="_blank" rel="noopener">Перейти в хранилище</Link>
+          </footer>
+        )}
         <div className={styles.body} role="tabpanel" aria-label="Расшифровка" hidden={tab !== 'transcript'}>
           {transcriptTab}
         </div>

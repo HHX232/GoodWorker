@@ -1,9 +1,11 @@
 'use client'
 
+import { authLink } from '@/shared/lib/authReturn'
+
 import { InputOtp, TextInputUI } from '@/shared/ui/inputs'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { signIn } from 'next-auth/react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import styles from './ForgotPasswordPage.module.scss'
@@ -16,9 +18,8 @@ const BackArrowIcon = () => (
 
 type Step = 'request' | 'reset'
 
-export default function ForgotPasswordPage() {
+export default function ForgotPasswordPage({ target }: { target: string }) {
   const t = useTranslations('auth2.forgotPassword')
-  const router = useRouter()
 
   const [step, setStep] = useState<Step>('request')
   const [loading, setLoading] = useState(false)
@@ -77,7 +78,8 @@ export default function ForgotPasswordPage() {
       }
 
       toast.success(t('successReset'))
-      router.push('/login')
+      const login = await signIn('credentials', { email, password: newPassword, redirect: false }).catch(() => null)
+      window.location.replace(login?.ok && !login.error ? target : authLink('/login', target))
     } catch {
       toast.error(t('unexpectedError'))
     } finally {
@@ -115,7 +117,7 @@ export default function ForgotPasswordPage() {
 
             <p className={styles.hint}>
               {t('rememberedPassword')}{' '}
-              <Link href='/login' className={styles.link}>
+              <Link href={authLink('/login', target)} className={styles.link}>
                 {t('backToLogin')}
               </Link>
             </p>

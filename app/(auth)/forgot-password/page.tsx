@@ -1,3 +1,4 @@
+import { returnPath } from '@/shared/lib/authReturn'
 import ForgotPasswordPage from '@/_pages/ForgotPasswordPage/ForgotPasswordPage'
 
 import { getTranslations } from 'next-intl/server'
@@ -8,6 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('forgotPassword') }
 }
 
-export default function page() {
-  return <ForgotPasswordPage />
+export default async function page({ searchParams }: { searchParams: Promise<{ callbackUrl?: string | string[] }> }) {
+  return <ForgotPasswordPage target={returnPath((await searchParams).callbackUrl)} />
 }

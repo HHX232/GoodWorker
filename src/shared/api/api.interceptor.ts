@@ -1,3 +1,4 @@
+import { authLink } from '@/shared/lib/authReturn'
 import axios, {AxiosError} from 'axios'
 import {getContentType} from './api.helper'
 import {getAccessToken} from './auth.helper'
@@ -71,7 +72,7 @@ instance.interceptors.response.use(
       if (consecutiveAuthFailures >= 2) {
         consecutiveAuthFailures = 0
         const {signOut} = await import('next-auth/react')
-        signOut({redirect: true, callbackUrl: '/login'})
+        signOut({redirect: true, callbackUrl: authLink('/login', location.pathname + location.search + location.hash)})
       }
     }
     return Promise.reject(error)

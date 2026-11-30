@@ -1,5 +1,6 @@
 'use client'
 
+import { authLink } from '@/shared/lib/authReturn'
 import {store} from '@/entities/store/store'
 import {useHeartbeat} from '@/features/hooks/User/useHeartbeat'
 import {PomodoroProvider} from '@/widgets/Pomodoro/PomodoroContext'
@@ -46,7 +47,7 @@ function makeQueryClient() {
         const status = (error as AxiosError).response?.status
         if (status === 401 && typeof window !== 'undefined' && !signingOut) {
           signingOut = true
-          signOut({redirect: true, callbackUrl: '/login'})
+          signOut({redirect: true, callbackUrl: authLink('/login', location.pathname + location.search + location.hash)})
         }
       }
     }),

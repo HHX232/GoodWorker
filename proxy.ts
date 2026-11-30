@@ -1,4 +1,5 @@
-import { ONLY_TEACHERS_PAGES } from "@/shared/constants/pages/pages.constants"
+import { authLink, returnPath } from '@/shared/lib/authReturn'
+import { ONLY_TEACHERS_PAGES, PUBLICK_PAGES } from "@/shared/constants/pages/pages.constants"
 import { NextResponse } from "next/server"
 import { auth } from "./auth"
 
@@ -14,13 +15,7 @@ const studentOnlyPaths = [
 ]
 
 const authPaths = [
-  "/profile",
-]
-
-const publicRoutes = [
-  "/login",
-  "/register",
-  "/forgot-password",
+  "/profile", "/call", "/today", "/chats", "/files", "/student-calendar", "/report", "/edit-test", "/homework",
 ]
 
 export default auth((req) => {
@@ -43,18 +38,16 @@ export default auth((req) => {
 
   const isTeacherOnly = teacherOnlyPaths.some((p) => path.startsWith(p))
   const isStudentOnly = studentOnlyPaths.some((p) => path.startsWith(p))
-  const isAuthRequired = authPaths.some((p) => path.startsWith(p))
-  const isPublicRoute = publicRoutes.some((p) => path.startsWith(p))
+  const isAuthRequired = authPaths.some((p) => path === p || path.startsWith(p + "/"))
+  const isPublicRoute = PUBLICK_PAGES.includes(path)
   const isAdminOnly = path.startsWith('/admin')
 
-  if (isAdminOnly) {
-    if (!isLoggedIn || role !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/', req.url))
-    }
+  if (!isLoggedIn && (isAdminOnly || isTeacherOnly || isStudentOnly || isAuthRequired)) {
+    return NextResponse.redirect(new URL(authLink('/login', path + req.nextUrl.search), req.url))
   }
 
-  if ((isTeacherOnly || isStudentOnly || isAuthRequired) && !isLoggedIn) {
-    return NextResponse.redirect(new URL("/login", req.url))
+  if (isAdminOnly && role !== 'ADMIN') {
+    return NextResponse.redirect(new URL('/', req.url))
   }
 
   if (isTeacherOnly && role !== "TEACHER" && role !== "ADMIN") {
@@ -66,7 +59,7 @@ export default auth((req) => {
   }
 
   if (isPublicRoute && isLoggedIn) {
-    return NextResponse.redirect(new URL("/", req.url))
+    return NextResponse.redirect(new URL(returnPath(req.nextUrl.searchParams.get("callbackUrl")), req.url))
   }
 
   return NextResponse.next()

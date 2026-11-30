@@ -1,5 +1,7 @@
 'use client'
 
+import { authLink } from '@/shared/lib/authReturn'
+
 import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -8,7 +10,7 @@ import { toast } from 'sonner'
 import styles from './LoginPage.module.scss'
 import { TextInputUI } from '@/shared/ui/inputs'
 
-export default function LoginPage() {
+export default function LoginPage({ target }: { target: string }) {
   const t = useTranslations('auth2.login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,11 +38,11 @@ export default function LoginPage() {
         redirect: false,
       })
 
-      if (res?.error) {
+      if (!res?.ok || res.error) {
         setPasswordError(t('invalidCredentials'))
       } else {
         toast.success(t('successLogin'))
-        window.location.href = '/'
+        window.location.replace(target)
       }
     } catch {
       toast.error(t('unexpectedError'))
@@ -78,7 +80,7 @@ export default function LoginPage() {
             errorValue={passwordError}
           />
           <div className={styles.forgotRow}>
-            <Link href='/forgot-password' className={styles.forgotLink}>
+            <Link href={authLink('/forgot-password', target)} className={styles.forgotLink}>
               {t('forgotPassword')}
             </Link>
           </div>
@@ -94,7 +96,7 @@ export default function LoginPage() {
 
         <p className={styles.hint}>
           {t('noAccount')}{' '}
-          <Link href='/register' className={styles.link}>
+          <Link href={authLink('/register', target)} className={styles.link}>
             {t('register')}
           </Link>
         </p>

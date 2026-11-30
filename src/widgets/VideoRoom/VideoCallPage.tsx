@@ -22,6 +22,7 @@ import type { BoardMove } from '@/widgets/Chess/Board'
 import { ChessKnight } from 'lucide-react'
 import { QuickTestBuilder } from './QuickTestBuilder/QuickTestBuilder'
 import { CallNotesPanel } from './CallNotesPanel/CallNotesPanel'
+import { LessonRuleChart } from './LessonRuleChart'
 import styles from './VideoCallPage.module.scss'
 import { useCallNotes, type CallNotesStatus } from './hooks/useCallNotes'
 import { useTranscription } from './hooks/useTranscription'
@@ -963,7 +964,7 @@ useEffect(() => {
 
     return (
       <div className={styles.summaryOverlay}>
-        <div className={styles.errorConfirmModal}>
+        <div className={styles.errorConfirmModal} role="dialog" aria-modal="true" aria-label="Итоги занятия">
           <h2 className={styles.summaryTitle}>Итоги занятия</h2>
           <p className={styles.errorConfirmDesc}>Система обнаружила на этом занятии:</p>
 
@@ -977,6 +978,8 @@ useEffect(() => {
               <span className={styles.errorConfirmCountLabel}>исправлений</span>
             </div>
           </div>
+
+          <LessonRuleChart entries={visible} />
 
           {!errorEditMode ? (
             <>

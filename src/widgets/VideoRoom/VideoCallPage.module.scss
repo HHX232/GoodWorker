@@ -2488,3 +2488,40 @@ $border-dark: rgba(255, 255, 255, 0.07);
     }
   }
 }
+
+.errorConfirmModal {
+  max-width: 720px;
+  background: #f5f3fc;
+  color: #201a38;
+  border-radius: 24px;
+
+  .summaryTitle, .errorConfirmDesc, .errorConfirmCountLabel { color: #201a38; }
+}
+
+.ruleChart {
+  padding: 20px;
+  border: 1px solid #e8e3f5;
+  border-radius: 18px;
+  background: #fff;
+  color: #201a38;
+
+  h3 { margin: 0 0 8px; }
+}
+
+.ruleLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12px;
+
+  span:first-child::before { background: #ec6580; }
+  span:last-child::before { background: #e6aa37; }
+  span::before {
+    content: '';
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 2px;
+  }
+}

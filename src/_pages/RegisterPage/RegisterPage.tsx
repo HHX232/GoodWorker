@@ -1,5 +1,7 @@
 'use client'
 
+import { authLink } from '@/shared/lib/authReturn'
+
 import { InputOtp, TextInputUI } from '@/shared/ui/inputs'
 import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import { GradeSelect, type GradeValue } from '@/shared/ui/inputs/GradeSelect/GradeSelect'
@@ -8,7 +10,6 @@ import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
 import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import styles from './RegisterPage.module.scss'
@@ -22,9 +23,8 @@ const BackArrowIcon = () => (
 type Role = 'User' | 'Teacher'
 type Step = 'send' | 'verify'
 
-export default function RegisterPage() {
+export default function RegisterPage({ target }: { target: string }) {
   const t = useTranslations('auth2.register')
-  const router = useRouter()
 
   const [step, setStep] = useState<Step>('send')
   const [role, setRole] = useState<Role>('User')
@@ -163,7 +163,7 @@ export default function RegisterPage() {
       pushDataLayerEvent('registration_complete', {user_type: role === 'Teacher' ? 'teacher' : 'student'})
 
       // sign in right after registration
-      await signIn('credentials', {email, password, redirect: false})
+      const login = await signIn('credentials', {email, password, redirect: false}).catch(() => null)
       toast.success(t('successRegister'))
       if (data.promoResult?.success) {
         const until = new Date(data.promoResult.vipUntil).toLocaleDateString()
@@ -172,7 +172,7 @@ export default function RegisterPage() {
       if (data.referralResult?.success) {
         toast.success(`Вы и пригласивший друг получили по ${data.referralResult.rewardDays} дней VIP бесплатно!`, {duration: 6000})
       }
-      router.push('/')
+      window.location.replace(login?.ok && !login.error ? target : authLink('/login', target))
     } catch {
       toast.error(t('unexpectedError'))
     } finally {
@@ -340,7 +340,7 @@ export default function RegisterPage() {
               {!isTeacherProfileStep && (
                 <p className={styles.hint}>
                   {t('hasAccount')}{' '}
-                  <Link href='/login' className={styles.link}>
+                  <Link href={authLink('/login', target)} className={styles.link}>
                     {t('login')}
                   </Link>
                 </p>

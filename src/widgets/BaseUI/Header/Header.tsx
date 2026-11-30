@@ -1,6 +1,7 @@
 'use client'
 import { LangSwitcher } from '../LangSwitcher/LangSwitcher'
 import { ProfilePreview } from '@/widgets/ProfilePreview/ProfilePreview'
+import { DevLogoPreview } from './DevLogoPreview'
 import { HeaderSearch } from './HeaderSearch'
 import { NotificationBell } from './NotificationBell'
 import { ChatHeaderIcon } from './ChatHeaderIcon'
@@ -14,7 +15,7 @@ import { usePathname } from 'next/navigation'
 import { useThemeCtx } from '@/app/providers/ThemeContext'
 import styles from './Header.module.scss'
 
-const LogoBigUrl = '/logos/BigLogo.svg'
+const LogoBigUrl = '/logos/wordmark-2-light.png'
 const LogoMobileUrl = '/logos/MobileLogo.svg'
 
 const NAV_LINKS = [
@@ -39,9 +40,11 @@ function Header() {
     <header className={styles.wrapper}>
       <NavProgress />
       <div className={`${styles.inner} container`}>
-        <Link href='/'>
-          <Image className={styles.logo_big} width={100} height={100} alt={t('catalog')} src={LogoBigUrl} />
-        </Link>
+        {process.env.NODE_ENV === 'development' ? <DevLogoPreview /> : (
+          <Link href='/'>
+            <Image className={styles.logo_big} width={190} height={50} alt='GoodWorker' src={LogoBigUrl} />
+          </Link>
+        )}
         <Link href='/'>
           <Image className={styles.logo_small} width={100} height={100} alt={t('catalog')} src={LogoMobileUrl} />
         </Link>

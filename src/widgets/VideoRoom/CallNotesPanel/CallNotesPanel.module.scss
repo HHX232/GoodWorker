@@ -297,3 +297,25 @@ $dur: 0.34s;
   .empty p { color: rgba(255, 255, 255, 0.55); }
   .emptyIcon { background: rgba(91, 63, 214, 0.2); color: #b9a6ff; }
 }
+
+.noteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  align-items: center;
+  border-top: 1px solid #e8e3f5;
+
+  a {
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: #5341cd;
+    background: #f3efff;
+  }
+
+  .openNote {
+    color: #fff;
+    background: #5946e8;
+    font-weight: 600;
+  }
+}
