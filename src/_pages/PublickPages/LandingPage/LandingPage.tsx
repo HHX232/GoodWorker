@@ -248,7 +248,6 @@ function HeroSection({ audience }: { audience: Audience | null }) {
   // WebGL scene still mounts and runs its render loop even while hidden by
   // .hero_globe's CSS — skip it outright on mobile instead of just hiding it.
   const isDesktop = useMediaQuery('(min-width: 861px)')
-  const [globeRequested, setGlobeRequested] = useState(false)
 
   const [h1Override, setH1Override] = useState<{ main: string; hl: string } | null>(null)
   // правка заголовка из dev-панели хранится отдельно для каждой аудитории, иначе перебивает заголовок из квери
@@ -374,15 +373,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
       </div>
 
       <div className={s.hero_globe}>
-        <button
-          type="button"
-          className={s.globe_preview}
-          onPointerEnter={() => setGlobeRequested(true)}
-          onClick={() => setGlobeRequested(true)}
-        >
-          <span>{t('globe_open')}</span>
-        </button>
-        {isDesktop && globeRequested && <KnowledgeGlobe />}
+        {isDesktop && <KnowledgeGlobe />}
       </div>
     </div>
   )

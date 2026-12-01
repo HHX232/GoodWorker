@@ -177,12 +177,7 @@ export default function KnowledgeGlobe() {
     const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100)
     camera.position.z = 9.5
 
-    let renderer: THREE.WebGLRenderer
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    } catch {
-      return
-    }
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setSize(w, h)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     container.appendChild(renderer.domElement)

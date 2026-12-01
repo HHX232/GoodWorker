@@ -138,30 +138,7 @@ $border: #ececf2;
   position: relative;
   overflow: visible;
 
-  &:has(canvas) .globe_preview { visibility: hidden; }
-
   @media (max-width: 860px) { display: none; }
-}
-
-.globe_preview {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  border: 0;
-  background:
-    url('/promo/knowledge-globe.webp') center / contain no-repeat,
-    radial-gradient(ellipse at 50% 45%, rgba(168, 85, 247, 0.26), rgba(124, 58, 237, 0.09) 45%, transparent 70%);
-  cursor: grab;
-
-  span {
-    position: absolute;
-    bottom: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #7852ae;
-    white-space: nowrap;
-    font-size: 11px;
-  }
 }
 
 // ─── Buttons ────────────────────────────────────────
