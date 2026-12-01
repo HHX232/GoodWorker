@@ -56,6 +56,17 @@ const sendUserSchema = z
     courseNumber: z.coerce.number().int().min(1).max(6).optional()
   })
 
+function emailAlreadyRegistered(lang: string) {
+  const messages: Record<string, string> = {
+    ru: 'Этот email уже зарегистрирован. Войдите или восстановите пароль.',
+    en: 'This email is already registered. Sign in or reset your password.',
+    zh: '此邮箱已注册。请登录或重置密码。',
+    hi: 'यह ईमेल पहले से पंजीकृत है। साइन इन करें या पासवर्ड रीसेट करें।',
+  }
+
+  return NextResponse.json({ error: messages[lang] ?? messages.en }, { status: 409 })
+}
+
   export async function POST(req: NextRequest) {
      const ip = getIp(req)
      const lang = langFromRequest(req)
@@ -80,7 +91,7 @@ const sendUserSchema = z
     })
 
     if (existing) {
-      return Response.json({ error: 'Server error' }, { status: 500 })
+      return emailAlreadyRegistered(lang)
     }
     const code = generateOtp()
     await saveOtp(email, code)
@@ -109,7 +120,7 @@ const sendUserSchema = z
     })
 
     if (existing) {
-      return Response.json({ error: 'Server error' }, { status: 500 })
+      return emailAlreadyRegistered(lang)
     }
     const code = generateOtp()
     await saveOtp(email, code)

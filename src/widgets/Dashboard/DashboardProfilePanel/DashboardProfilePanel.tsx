@@ -108,7 +108,7 @@ function TelegramSection({ linkTrigger = 0 }: { linkTrigger?: number }) {
   }
 
   return (
-    <div className={styles.section} id="dashboard-telegram">
+    <div className={`${styles.section} ${styles.telegramSection}`} id="dashboard-telegram">
       <div className={styles.sectionLabel}>{t('tgSection')}</div>
       <div className={styles.tgRow}>
         <div className={styles.tgLeft}>
@@ -803,6 +803,7 @@ export function DashboardProfilePanel({
               {t('getVip')}
             </Link>
           )}
+          <TelegramSection linkTrigger={tgLinkTrigger} />
         </div>
 
         <div className={styles.divider} />
@@ -883,7 +884,7 @@ export function DashboardProfilePanel({
 
         <div className={styles.divider} />
 
-        {/* Row 2: Quick links + Telegram + Promo — all collapse on mobile */}
+        {/* Row 2: Quick links + Promo — both collapse on mobile */}
         <div className={!mobileExpanded ? styles.actionsWrapCollapsed : styles.actionsWrap}>
           <div className={styles.contentGrid}>
             <div className={styles.gridCol}>
@@ -951,7 +952,6 @@ export function DashboardProfilePanel({
             </div>
 
             <div className={styles.gridCol}>
-              <TelegramSection linkTrigger={tgLinkTrigger} />
               <PromoCodeSection />
             </div>
           </div>
