@@ -100,7 +100,7 @@ $ease: cubic-bezier(.2, .8, .2, 1);
 
 .title {
   margin-top: 4px;
-  font-family: 'Russo One', system-ui, sans-serif;
+  font-family: var(--font-landing-display), system-ui, sans-serif;
   font-size: 22px;
   line-height: 1.15;
   color: $ink;

@@ -32,7 +32,7 @@ export default function PromoVideo({ defaultRole = 'teachers' }: { defaultRole?:
   const thumbRef = useRef<HTMLSpanElement>(null)
 
   const playPreview = () => {
-    if (visibleRef.current && !reducedMotion()) previewRef.current?.play().catch(() => {})
+    if (visibleRef.current && window.matchMedia('(min-width: 861px)').matches && !reducedMotion()) previewRef.current?.play().catch(() => {})
   }
 
   // Плашка под активной кнопкой роли — пишем стиль напрямую, без лишних рендеров
@@ -96,7 +96,7 @@ export default function PromoVideo({ defaultRole = 'teachers' }: { defaultRole?:
           muted
           loop
           playsInline
-          preload='metadata'
+          preload='none'
           onTimeUpdate={e => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || v.sec))}
         />
         <svg className={st.ring} viewBox='0 0 72 72' aria-hidden='true'>

@@ -60,7 +60,7 @@ export function LecturePromo() {
           ))}
         </div>
         <div className={p.ctaRow}>
-          <Link href={HREF} className={s.btn_red}><MicIcon size={17} />{t('cta_start')}</Link>
+          <Link prefetch={false} href={HREF} className={s.btn_red}><MicIcon size={17} />{t('cta_start')}</Link>
           <span className={p.vipNote}>{t('vip_note')}</span>
         </div>
       </div>

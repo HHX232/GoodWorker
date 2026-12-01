@@ -2,6 +2,14 @@ import LandingPage from '@/_pages/PublickPages/LandingPage/LandingPage'
 import { parseAudience } from '@/_pages/PublickPages/LandingPage/audience'
 import Footer from '@/widgets/Footer/Footer'
 import type { Metadata } from 'next'
+import { Russo_One } from 'next/font/google'
+
+const landingDisplay = Russo_One({
+  weight: '400',
+  subsets: ['latin', 'cyrillic'],
+  display: 'optional',
+  variable: '--font-landing-display',
+})
 
 export const metadata: Metadata = {
   title: 'GoodWorker — платформа для учителей и студентов',
@@ -14,8 +22,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const audience = parseAudience(await searchParams)
   return (
     <>
-      <LandingPage audience={audience} />
-      <Footer />
+      <LandingPage audience={audience} fontClass={landingDisplay.variable} />
+      <Footer prefetch={false} />
     </>
   )
 }

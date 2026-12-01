@@ -1,6 +1,5 @@
 /* eslint-disable react-hooks/refs */
 'use client'
-import '@excalidraw/excalidraw/index.css'
 import { useThemeCtx } from '@/app/providers/ThemeContext'
 import { useSession } from 'next-auth/react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -9,6 +8,7 @@ import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { slugify } from '@/shared/lib/slugify'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useNearViewport } from '@/shared/hooks/useNearViewport'
 import { angleArmsEqual, readThreeDZone, type AngleArm, type SnapRef, type ThreeDZone, type ZoneSelection } from '@/widgets/VideoRoom/CallWhiteboard/shapeGeometry'
 import type { LineBinding } from '@/widgets/VideoRoom/CallWhiteboard/ShapeInteractionLayer'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
@@ -29,7 +29,7 @@ const PdfParticleAnim   = dynamic(() => import('./PdfParticleAnim'),   { ssr: fa
 // src/widgets/VideoRoom/CallWhiteboard/CallWhiteboard.tsx), lazy-loaded the
 // same way — no SSR, no bundle cost until this section scrolls into view.
 const WbExcalidraw = dynamic(
-  () => import('@excalidraw/excalidraw').then(m => ({ default: m.Excalidraw })),
+  () => import('./LandingExcalidraw'),
   { ssr: false },
 )
 const WbThreeDZoneLayer = dynamic(
@@ -96,7 +96,7 @@ function TeacherAppointmentBar() {
       <span>{dateLabel} {t('bar_at')} {nearest.startTime}</span>
       {nearest.studentName && <span style={{ color: '#8c8c98' }}>· {nearest.studentName}</span>}
       <span style={{ color: '#6b6b7a' }}>· {nearest.title}</span>
-      <Link href={`/calendar/${(session!.user as { id: string }).id}`} style={{
+      <Link prefetch={false} href={`/calendar/${(session!.user as { id: string }).id}`} style={{
         marginLeft: 'auto', color: '#7c3aed', fontWeight: 600, fontSize: 12,
         textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
       }}>
@@ -247,7 +247,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
   const stats = usePublicStats()
   // WebGL scene still mounts and runs its render loop even while hidden by
   // .hero_globe's CSS — skip it outright on mobile instead of just hiding it.
-  const isMobile = useMediaQuery('(max-width: 860px)')
+  const isDesktop = useMediaQuery('(min-width: 861px)')
 
   const [h1Override, setH1Override] = useState<{ main: string; hl: string } | null>(null)
   // правка заголовка из dev-панели хранится отдельно для каждой аудитории, иначе перебивает заголовок из квери
@@ -314,11 +314,11 @@ function HeroSection({ audience }: { audience: Audience | null }) {
         <div className={s.hero_cta}>
           {audience === 'teacher' ? (
             <>
-              <Link href="/teacher-profile" className={s.btn_dark}>
+              <Link prefetch={false} href="/teacher-profile" className={s.btn_dark}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                 {t('btn_start_lesson')}
               </Link>
-              <Link href="/calendar" className={s.btn_outline}>
+              <Link prefetch={false} href="/calendar" className={s.btn_outline}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
                 </svg>
@@ -327,10 +327,10 @@ function HeroSection({ audience }: { audience: Audience | null }) {
             </>
           ) : audience === 'student' ? (
             <>
-              <Link href="/teachers" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
+              <Link prefetch={false} href="/teachers" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
                 {t('hero_student_btn_teacher')}
               </Link>
-              <Link href="/workflows-list" className={s.btn_outline}>
+              <Link prefetch={false} href="/workflows-list" className={s.btn_outline}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H12v18H6.5A2.5 2.5 0 0 0 4 22.5z" /><path d="M12 2h5.5A2.5 2.5 0 0 1 20 4.5v16a2.5 2.5 0 0 0-2.5-2.5H12z" />
                 </svg>
@@ -339,29 +339,29 @@ function HeroSection({ audience }: { audience: Audience | null }) {
             </>
           ) : user?.role === 'TEACHER' || user?.role === 'ADMIN' ? (
             <>
-              <Link href="/teacher-profile" className={s.btn_dark}>
+              <Link prefetch={false} href="/teacher-profile" className={s.btn_dark}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                 {t('btn_start_lesson')}
               </Link>
-              <Link href="/create-road-map" className={s.btn_outline}>
+              <Link prefetch={false} href="/create-road-map" className={s.btn_outline}>
                 {t('btn_create_course')} <span>+</span>
               </Link>
             </>
           ) : !user && audience === 'newUser' ? (
             <>
-              <Link href="/register" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
+              <Link prefetch={false} href="/register" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
                 {t('btn_register')}
               </Link>
-              <Link href="/teachers" className={s.btn_outline}>
+              <Link prefetch={false} href="/teachers" className={s.btn_outline}>
                 {t('btn_find_teacher')}
               </Link>
             </>
           ) : (
             <>
-              <Link href="/teachers" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
+              <Link prefetch={false} href="/teachers" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
                 {t('btn_find_teacher')}
               </Link>
-              <Link href="/workflows-list?maxPrice=0" className={s.btn_outline}>
+              <Link prefetch={false} href="/workflows-list?maxPrice=0" className={s.btn_outline}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H12v18H6.5A2.5 2.5 0 0 0 4 22.5z" /><path d="M12 2h5.5A2.5 2.5 0 0 1 20 4.5v16a2.5 2.5 0 0 0-2.5-2.5H12z" />
                 </svg>
@@ -373,7 +373,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
       </div>
 
       <div className={s.hero_globe}>
-        {!isMobile && <KnowledgeGlobe />}
+        {isDesktop && <KnowledgeGlobe />}
       </div>
     </div>
   )
@@ -383,7 +383,7 @@ function StatItem({ n, label, first, href }: { n: string; label: string; first?:
   return (
     <div className={`${s.stat_item} ${first ? '' : s.stat_item_sep}`}>
       {href
-        ? <Link href={href} className={s.stat_n_link}>{n}</Link>
+        ? <Link prefetch={false} href={href} className={s.stat_n_link}>{n}</Link>
         : <div className={s.stat_n}>{n}</div>}
       <div className={s.stat_label}>{label}</div>
     </div>
@@ -999,6 +999,7 @@ function DraggableTile({ name, hue, muted, initRight, initTop, wrapRef }: {
 
 function VideoSection() {
   const t = useTranslations('LandingPage')
+  const [sectionRef, near] = useNearViewport<HTMLDivElement>()
   const wrapRef = useRef<HTMLDivElement>(null)
   const [subIdx, setSubIdx] = useState(0)
   const [subVis, setSubVis] = useState(true)
@@ -1027,20 +1028,23 @@ function VideoSection() {
   , [])
 
   useEffect(() => {
+    if (!near) return
     const id = setInterval(() => {
       setSubVis(false)
       setTimeout(() => { setSubIdx(i => (i + 1) % VIDEO_SUBS.length); setSubVis(true) }, 280)
     }, 3600)
     return () => clearInterval(id)
-  }, [])
+  }, [near])
 
   const cur = VIDEO_SUBS[subIdx]
 
   return (
     <>
-      <div className={s.section_grid}>
+      <div ref={sectionRef} className={s.section_grid}>
         <div ref={wrapRef} className={s.video_wrap}>
-          <WhiteboardTile style={{ aspectRatio: '16/10', width: '100%', borderRadius: 22 }} />
+          {near
+            ? <WhiteboardTile style={{ aspectRatio: '16/10', width: '100%', borderRadius: 22 }} />
+            : <div className={s.whiteboard_placeholder} aria-hidden="true" />}
 
           {/* Top-left: teacher name badge */}
           <div className={s.rec_badge}>
@@ -1167,10 +1171,11 @@ function VideoSection() {
 // ─── Course Section ─────────────────────────────────────────────
 function CourseSection() {
   const t = useTranslations('LandingPage')
+  const [previewRef, near] = useNearViewport<HTMLDivElement>()
   return (
     <div className={s.section_grid} style={{ direction: 'ltr' }}>
-      <div className={s.course_preview}>
-        <CourseFlow />
+      <div ref={previewRef} className={s.course_preview}>
+        {near && <CourseFlow />}
       </div>
       <div>
         <div className={s.eyebrow}>{t('course_eyebrow')}</div>
@@ -1433,11 +1438,13 @@ function weeksAgoLabel(weeksAgo: number) {
 
 function TeachersBlock() {
   const t = useTranslations('LandingPage')
+  const [sectionRef, near] = useNearViewport<HTMLDivElement>()
   const locale = useLocale()
   const [teachers, setTeachers] = useState<ApiTeacher[]>([])
   const [teacherTotal, setTeacherTotal] = useState<number | null>(null)
 
   useEffect(() => {
+    if (!near) return
     fetch('/api/teachers?limit=7&page=1&sort=score')
       .then(r => r.ok ? r.json() : null)
       .then(d => {
@@ -1445,7 +1452,7 @@ function TeachersBlock() {
         if (typeof d?.pagination?.total === 'number') setTeacherTotal(d.pagination.total)
       })
       .catch(() => {})
-  }, [])
+  }, [near])
 
   const displayName = (tc: ApiTeacher) =>
     locale !== 'ru' && tc.nameTransliterated ? tc.nameTransliterated : tc.name
@@ -1464,7 +1471,7 @@ function TeachersBlock() {
   const podiumOrder = [1, 0, 2]
 
   return (
-    <div>
+    <div ref={sectionRef}>
       <div className={s.teachers_head}>
         <div>
           <h2 className={s.section_h2} style={{ marginBottom: 6 }}>
@@ -1477,7 +1484,7 @@ function TeachersBlock() {
             )}
           </div>
         </div>
-        <Link href="/teachers" className={s.link_red}>
+        <Link prefetch={false} href="/teachers" className={s.link_red}>
           {teacherTotal !== null ? t('teachers_all_count', { count: teacherTotal }) : t('teachers_all')}
         </Link>
       </div>
@@ -1501,7 +1508,7 @@ function TeachersBlock() {
                       <path d="M3 7l4 4 5-7 5 7 4-4v11H3z" />
                     </svg>
                   )}
-                  <Link href={`/users/${teacher.id}`} style={{ textDecoration: 'none' }}>
+                  <Link prefetch={false} href={`/users/${teacher.id}`} style={{ textDecoration: 'none' }}>
                     <div className={s.podium_avatar} style={{
                       width: rank === 1 ? 88 : 72, height: rank === 1 ? 88 : 72,
                       background: teacher.avatarUrl
@@ -1540,10 +1547,10 @@ function TeachersBlock() {
                   <span className={s.table_teacher}>
                     <span className={s.table_n}>{i + 4}</span>
                     {row.avatarUrl
-                      ? <img src={row.avatarUrl} alt={displayName(row)} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
+                      ? <img loading="lazy" src={row.avatarUrl} alt={displayName(row)} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
                       : <Avatar name={displayName(row)} size={34} />
                     }
-                    <Link href={`/users/${row.id}`} className={s.table_tname}>{displayName(row)}</Link>
+                    <Link prefetch={false} href={`/users/${row.id}`} className={s.table_tname}>{displayName(row)}</Link>
                   </span>
                   <span className={s.table_spec}>{teacherSpec(row)}</span>
                   <span className={s.table_students}>{row._count.students.toLocaleString()}</span>
@@ -1563,10 +1570,11 @@ function TeachersBlock() {
 // ─── PDF Promo ──────────────────────────────────────────────────
 function PdfTestPromo() {
   const t = useTranslations('LandingPage')
+  const [previewRef, near] = useNearViewport<HTMLDivElement>()
   return (
     <div className={s.section_grid}>
-      <div style={{ minWidth: 0 }}>
-        <PdfParticleAnim />
+      <div ref={previewRef} className={s.pdf_preview}>
+        {near && <PdfParticleAnim />}
       </div>
       <div>
         <div className={s.eyebrow}>{t('pdf_eyebrow')}</div>
@@ -1579,7 +1587,7 @@ function PdfTestPromo() {
             <span key={key} className={s.tag_chip}>{t(key)}</span>
           ))}
         </div>
-        <Link href="/info-pdf-to-test" className={s.btn_red}>
+        <Link prefetch={false} href="/info-pdf-to-test" className={s.btn_red}>
           {t('pdf_btn')}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M13 5l7 7-7 7" /></svg>
         </Link>
@@ -1592,14 +1600,15 @@ function PdfTestPromo() {
 
 function FeaturesBlock() {
   const t = useTranslations('LandingPage')
-  const isMobile = useMediaQuery('(max-width: 860px)')
+  const [sectionRef, near] = useNearViewport<HTMLDivElement>()
+  const isDesktop = useMediaQuery('(min-width: 861px)')
   const features = [
     { badgeKey: 'f1_badge', badgeColor: '#1f8a4c', titleKey: 'f1_title', descKey: 'f1_desc', kind: 'ico' as const, accent: '#ff7a3d' },
     { badgeKey: 'f2_badge', badgeColor: RED, titleKey: 'f2_title', descKey: 'f2_desc', kind: 'cube' as const, accent: RED },
     { badgeKey: 'f3_badge', badgeColor: '#7c3aed', titleKey: 'f3_title', descKey: 'f3_desc', kind: 'torus' as const, accent: '#7c3aed' },
   ]
   return (
-    <div>
+    <div ref={sectionRef}>
       <div style={{ marginBottom: 32 }}>
         <div className={s.eyebrow}>{t('features_eyebrow')}</div>
         <h2 className={s.section_h2}>
@@ -1610,7 +1619,7 @@ function FeaturesBlock() {
         {features.map(f => (
           <div key={f.titleKey} className={s.feature_card}>
             <div className={s.feature_shape}>
-              {!isMobile && <ThreeShape kind={f.kind} accent={f.accent} size={120} />}
+              {isDesktop && near && <ThreeShape kind={f.kind} accent={f.accent} size={120} />}
             </div>
             <span className={s.feature_badge} style={{ color: f.badgeColor, background: `${f.badgeColor}18` }}>{t(f.badgeKey as Parameters<typeof t>[0])}</span>
             <div className={s.feature_title}>{t(f.titleKey as Parameters<typeof t>[0])}</div>
@@ -1707,18 +1716,20 @@ function PostCard({ post }: { post: RealPost }) {
           </span>
         )}
       </div>
-      <Link href={post.slug ? `/post/${post.slug}` : `/post/${slugify(post.title)}/${post.id}`} className={s.post_btn}>{t('posts_read')}</Link>
+      <Link prefetch={false} href={post.slug ? `/post/${post.slug}` : `/post/${slugify(post.title)}/${post.id}`} className={s.post_btn}>{t('posts_read')}</Link>
     </div>
   )
 }
 
 function PostsSlider() {
   const t = useTranslations('LandingPage')
+  const [sectionRef, near] = useNearViewport<HTMLDivElement>()
   const ref = useRef<HTMLDivElement>(null)
   const [posts, setPosts] = useState<RealPost[]>([])
   const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * 380, behavior: 'smooth' })
 
   useEffect(() => {
+    if (!near) return
     fetch('/api/posts?onlyVip=true&limit=6')
       .then(r => r.ok ? r.json() : null)
       .then(async (d) => {
@@ -1730,17 +1741,17 @@ function PostsSlider() {
         }
       })
       .catch(() => {})
-  }, [])
+  }, [near])
 
   return (
-    <div style={{ paddingBottom: 50 }}>
+    <div ref={sectionRef} style={{ paddingBottom: 50 }}>
       <div className={s.posts_head}>
         <div>
           <div className={s.eyebrow}>{t('posts_eyebrow')}</div>
           <h2 className={s.section_h2}>{t('posts_h2')} <span style={{ color: RED }}>{t('posts_h2_hl')}</span></h2>
         </div>
         <div className={s.posts_controls}>
-          <Link href="/posts" className={s.link_red}>{t('posts_all')}</Link>
+          <Link prefetch={false} href="/posts" className={s.link_red}>{t('posts_all')}</Link>
           <div className={s.slider_btns}>
             {([-1, 1] as const).map(d => (
               <button key={d} className={s.slider_btn} onClick={() => scroll(d)}>
@@ -1808,9 +1819,9 @@ function SubNavMore() {
         </svg>
       </summary>
       <div id='subnav-more-list' className={s.subnav_menu} onClick={close}>
-        <Link href='/info-storage' className={s.subnav_menu_link}>{t('sub_more_storage')}</Link>
-        <Link href='/info-lecture' className={s.subnav_menu_link}>{t('sub_more_lecture')}</Link>
-        <Link href='/info-chess' className={s.subnav_menu_link}>{t('sub_more_chess')}</Link>
+        <Link prefetch={false} href='/info-storage' className={s.subnav_menu_link}>{t('sub_more_storage')}</Link>
+        <Link prefetch={false} href='/info-lecture' className={s.subnav_menu_link}>{t('sub_more_lecture')}</Link>
+        <Link prefetch={false} href='/info-chess' className={s.subnav_menu_link}>{t('sub_more_chess')}</Link>
       </div>
     </details>
   )
@@ -1829,12 +1840,12 @@ function SubNav() {
   return (
     <div className={s.subnav}>
       {links.map(l => (
-        <Link key={l.label} href={l.href} className={s.subnav_link}>
+        <Link prefetch={false} key={l.label} href={l.href} className={s.subnav_link}>
           <span className={s.subnav_dot} />
           {l.label}
         </Link>
       ))}
-      <Link href='/info-pdf-to-test' className={s.subnav_link}>
+      <Link prefetch={false} href='/info-pdf-to-test' className={s.subnav_link}>
         <span className={s.subnav_dot} />
         {t('sub_pdf_from')}
         <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
@@ -1849,7 +1860,7 @@ function SubNav() {
 }
 
 // ─── Page ───────────────────────────────────────────────────────
-export default function LandingPage({ audience = null }: { audience?: Audience | null }) {
+export default function LandingPage({ audience = null, fontClass }: { audience?: Audience | null; fontClass: string }) {
   const sections: Record<SectionId, React.ReactNode> = {
     promo: <PromoVideo defaultRole={audience === 'student' ? 'students' : 'teachers'} />,
     video: <VideoSection />,
@@ -1865,7 +1876,7 @@ export default function LandingPage({ audience = null }: { audience?: Audience |
   return (
     <>
     <TeacherAppointmentBar />
-    <div className={s.page}>
+    <div className={`${s.page} ${fontClass}`}>
       <div className={s.container}>
         <SubNav />
         <HeroSection audience={audience} />

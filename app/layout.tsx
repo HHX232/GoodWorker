@@ -21,7 +21,9 @@ const GTM_ID = 'GTM-TRVK6CGM'
 const YANDEX_METRIKA_ID = 112380454
 
 const robotoSans = Roboto({
-  weight: ['300', '400', '500', '600', '700'],
+  weight: 'variable',
+  subsets: ['latin', 'cyrillic'],
+  display: 'optional',
   variable: '--font-main'
 })
 

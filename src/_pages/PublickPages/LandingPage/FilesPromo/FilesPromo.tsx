@@ -119,7 +119,7 @@ export function FilesPromo() {
           {(t.raw('points') as string[]).map(p => <li key={p}><CheckIcon size={15} /> {p}</li>)}
         </ul>
         <div className={f.ctaRow}>
-          <Link href={HREF} className={s.btn_red}><FolderOpenIcon size={17} />{t('cta')}</Link>
+          <Link prefetch={false} href={HREF} className={s.btn_red}><FolderOpenIcon size={17} />{t('cta')}</Link>
           <span className={f.vipNote}>{t('vip')}</span>
         </div>
       </div>
