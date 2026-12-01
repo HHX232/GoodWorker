@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useNearViewport<T extends Element>() {
+export function useNearViewport<T extends Element>(rootMargin = '200px 0px', threshold = 0) {
   const ref = useRef<T>(null)
   const [near, setNear] = useState(false)
   useEffect(() => {
@@ -11,12 +11,12 @@ export function useNearViewport<T extends Element>() {
       return
     }
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
+      if (!entry.isIntersecting || entry.intersectionRatio < threshold) return
       setNear(true)
       observer.disconnect()
-    }, { rootMargin: '200px 0px' })
+    }, { rootMargin, threshold })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [])
+  }, [rootMargin, threshold])
   return [ref, near] as const
 }

@@ -30,13 +30,18 @@ export default function TypingText({ phrases, accent, pauseMs = 1800 }: Props) {
   }, [text, deleting, idx, phrases, pauseMs])
 
   return (
-    <span>
-      {text}
-      <span style={{
-        display: 'inline-block', width: 2, height: '1em', marginLeft: 2,
-        background: accent, verticalAlign: '-2px',
-        animation: 'rd_caret 1s steps(2) infinite',
-      }} />
+    <span style={{ display: 'grid' }}>
+      {phrases.map(phrase => (
+        <span key={phrase} aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{phrase}</span>
+      ))}
+      <span style={{ gridArea: '1 / 1' }}>
+        {text}
+        <span style={{
+          display: 'inline-block', width: 2, height: '1em', marginLeft: 2,
+          background: accent, verticalAlign: '-2px',
+          animation: 'rd_caret 1s steps(2) infinite',
+        }} />
+      </span>
     </span>
   )
 }

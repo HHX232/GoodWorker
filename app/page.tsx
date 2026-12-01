@@ -22,6 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const audience = parseAudience(await searchParams)
   return (
     <>
+      <link rel="preload" as="image" href="/promo/knowledge-globe.webp" media="(min-width: 861px)" />
       <LandingPage audience={audience} fontClass={landingDisplay.variable} />
       <Footer prefetch={false} />
     </>

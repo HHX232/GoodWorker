@@ -23,16 +23,14 @@ export default function PromoVideo({ defaultRole = 'teachers' }: { defaultRole?:
   const [role, setRole] = useState<Role>(defaultRole)
   const [open, setOpen] = useState(false)
   const [progress, setProgress] = useState(0)
-  const rootRef = useRef<HTMLDivElement>(null)
   const circleRef = useRef<HTMLButtonElement>(null)
   const previewRef = useRef<HTMLVideoElement>(null)
-  const visibleRef = useRef(false)
   const btnRefs = useRef<Partial<Record<Role, HTMLButtonElement | null>>>({})
   const rolesRef = useRef<HTMLDivElement>(null)
   const thumbRef = useRef<HTMLSpanElement>(null)
 
   const playPreview = () => {
-    if (visibleRef.current && window.matchMedia('(min-width: 861px)').matches && !reducedMotion()) previewRef.current?.play().catch(() => {})
+    if (window.matchMedia('(min-width: 861px)').matches && !reducedMotion()) previewRef.current?.play().catch(() => {})
   }
 
   // Плашка под активной кнопкой роли — пишем стиль напрямую, без лишних рендеров
@@ -54,19 +52,6 @@ export default function PromoVideo({ defaultRole = 'teachers' }: { defaultRole?:
     return () => cancelAnimationFrame(id)
   }, [])
 
-  // Превью играет только в зоне видимости
-  useEffect(() => {
-    const el = rootRef.current
-    if (!el || !('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver(([e]) => {
-      visibleRef.current = e.isIntersecting
-      if (e.isIntersecting) playPreview()
-      else previewRef.current?.pause()
-    }, { threshold: 0.2 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
   const openPlayer = () => {
     previewRef.current?.pause()
     setOpen(true)
@@ -80,12 +65,14 @@ export default function PromoVideo({ defaultRole = 'teachers' }: { defaultRole?:
   const words = { teachers: t('promo_word_teacher'), students: t('promo_word_student') }
 
   return (
-    <div ref={rootRef} className={st.block} data-role={role}>
+    <div className={st.block} data-role={role}>
       <button
         ref={circleRef}
         type='button'
         className={st.circle}
         onClick={openPlayer}
+        onPointerEnter={playPreview}
+        onPointerLeave={() => previewRef.current?.pause()}
         aria-label={t('promo_watch_aria', { who: words[role], time: fmt(v.sec) })}
       >
         <video
@@ -144,7 +131,7 @@ export default function PromoVideo({ defaultRole = 'teachers' }: { defaultRole?:
           src={v.player}
           poster={v.poster}
           fromRef={circleRef}
-          onClosed={() => { setOpen(false); playPreview() }}
+          onClosed={() => setOpen(false)}
         />,
         document.body,
       )}

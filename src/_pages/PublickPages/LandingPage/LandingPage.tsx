@@ -248,6 +248,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
   // WebGL scene still mounts and runs its render loop even while hidden by
   // .hero_globe's CSS — skip it outright on mobile instead of just hiding it.
   const isDesktop = useMediaQuery('(min-width: 861px)')
+  const [globeRequested, setGlobeRequested] = useState(false)
 
   const [h1Override, setH1Override] = useState<{ main: string; hl: string } | null>(null)
   // правка заголовка из dev-панели хранится отдельно для каждой аудитории, иначе перебивает заголовок из квери
@@ -373,7 +374,15 @@ function HeroSection({ audience }: { audience: Audience | null }) {
       </div>
 
       <div className={s.hero_globe}>
-        {isDesktop && <KnowledgeGlobe />}
+        <button
+          type="button"
+          className={s.globe_preview}
+          onPointerEnter={() => setGlobeRequested(true)}
+          onClick={() => setGlobeRequested(true)}
+        >
+          <span>{t('globe_open')}</span>
+        </button>
+        {isDesktop && globeRequested && <KnowledgeGlobe />}
       </div>
     </div>
   )
@@ -999,7 +1008,7 @@ function DraggableTile({ name, hue, muted, initRight, initTop, wrapRef }: {
 
 function VideoSection() {
   const t = useTranslations('LandingPage')
-  const [sectionRef, near] = useNearViewport<HTMLDivElement>()
+  const [sectionRef, near] = useNearViewport<HTMLDivElement>('0px', 0.25)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [subIdx, setSubIdx] = useState(0)
   const [subVis, setSubVis] = useState(true)
