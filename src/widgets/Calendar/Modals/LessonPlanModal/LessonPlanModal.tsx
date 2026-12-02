@@ -7,6 +7,8 @@ import {useTranslations} from 'next-intl'
 import Link from 'next/link'
 import {useEffect, useState, type ReactNode} from 'react'
 import {toast} from 'sonner'
+import {InsufficientBalanceModal} from '@/widgets/Wallet/InsufficientBalanceModal/InsufficientBalanceModal'
+import {formatCents} from '@/widgets/Wallet/useTopUpForm'
 import styles from './LessonPlanModal.module.scss'
 
 interface LessonPlanModalProps {
@@ -78,6 +80,7 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebro
   const [aiLoading, setAiLoading] = useState(false)
   const [createNotes, setCreateNotes] = useState('')
   const [creating, setCreating] = useState(false)
+  const [insufficientBalance, setInsufficientBalance] = useState<{neededCents: number; availableCents: number} | null>(null)
 
   useEffect(() => {
     if (plan) {
@@ -153,7 +156,16 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebro
         body: JSON.stringify({plan: currentPlan, instructions: aiInstructions.trim()}),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'failed')
+      if (!res.ok) {
+        if (res.status === 402 && data.error === 'INSUFFICIENT_BALANCE') {
+          setInsufficientBalance({neededCents: data.neededCents, availableCents: data.availableCents})
+          return
+        }
+        throw new Error(data.error ?? 'failed')
+      }
+      if (data.chargedCents > 0) {
+        toast.success(t('chargedToast', {amount: formatCents(data.chargedCents)}))
+      }
       setSteps(planToSteps(data as LessonPlan))
       setDirty(true)
       setAiEditOpen(false)
@@ -227,6 +239,13 @@ export function LessonPlanModal({isOpen, onClose, plan, onSave, readOnly, eyebro
           </div>
         )}
       </div>
+      {insufficientBalance && (
+        <InsufficientBalanceModal
+          neededCents={insufficientBalance.neededCents}
+          availableCents={insufficientBalance.availableCents}
+          onClose={() => setInsufficientBalance(null)}
+        />
+      )}
     </ModalWindowDefault>
   )
 }

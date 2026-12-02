@@ -22,7 +22,28 @@ type CallOpts = {
 // has its own, shorter, timeout so all three fit into one request.
 const VISION_TIMEOUT_MS = 50_000
 
-export interface AIUsage { promptTokens: number; completionTokens: number }
+/**
+ * Real per-call token usage from DeepSeek's final SSE chunk
+ * (`stream_options.include_usage`). DeepSeek splits the prompt into cache
+ * hit / miss (priced differently — wallet/pricing.ts computeCostCents); when
+ * it doesn't, the whole prompt counts as a miss (never cheaper than reality).
+ */
+export interface AIUsage {
+  promptTokens: number
+  completionTokens: number
+  promptCacheHitTokens: number
+  promptCacheMissTokens: number
+}
+
+/**
+ * What the wallet prices a call by (wallet/pricing.ts computeCostCents): the
+ * cache split and the output. `null` — the provider returned no usage: the
+ * call costs 0, never a guess.
+ */
+export type BilledUsage = Pick<AIUsage, 'promptCacheHitTokens' | 'promptCacheMissTokens' | 'completionTokens'> | null
+
+/** The wallet's shape: content plus usage (null when the provider returned none — cost 0, never guessed). */
+export type AIResult = { content: string; usage: AIUsage | null }
 
 function deepseekHeaders(): Record<string, string> {
   return {
@@ -122,6 +143,23 @@ export async function callVisionAI(
   throw lastError instanceof Error ? lastError : new Error('deepseek-vision: all tries failed')
 }
 
+/** callAI for the wallet's billed routes: the content and the call's usage together. */
+export async function callAIResult(systemPrompt: string, userPrompt: string, opts: CallOpts = {}): Promise<AIResult> {
+  let usage: AIUsage | null = null
+  const content = await callAI(systemPrompt, userPrompt, { ...opts, onUsage: u => { usage = u; opts.onUsage?.(u) } })
+  return { content, usage }
+}
+
+/**
+ * callVisionAI for the wallet's billed routes. Usage is the successful try's
+ * (a failed try's tokens are not billed to the user).
+ */
+export async function callVisionAIResult(systemPrompt: string, images: VisionImage[], userPrompt: string, opts: CallOpts = {}): Promise<AIResult> {
+  let usage: AIUsage | null = null
+  const content = await callVisionAI(systemPrompt, images, userPrompt, { ...opts, onUsage: u => { usage = u; opts.onUsage?.(u) } })
+  return { content, usage }
+}
+
 /** Non-empty; valid JSON when JSON was asked for; and whatever the caller checks on top. */
 function usableAnswer(content: string, opts: CallOpts): boolean {
   if (!content.trim()) return false
@@ -214,7 +252,13 @@ async function readStream(res: Response, onUsage?: (usage: AIUsage) => void): Pr
         const parsed = JSON.parse(data)
         content += parsed.choices?.[0]?.delta?.content ?? ''
         // With stream_options.include_usage the last chunk carries the totals.
-        if (parsed.usage && onUsage) onUsage({ promptTokens: parsed.usage.prompt_tokens ?? 0, completionTokens: parsed.usage.completion_tokens ?? 0 })
+        if (parsed.usage && onUsage) {
+          const u = parsed.usage
+          const prompt = typeof u.prompt_tokens === 'number' ? u.prompt_tokens : 0
+          const hit = typeof u.prompt_cache_hit_tokens === 'number' ? u.prompt_cache_hit_tokens : 0
+          const miss = typeof u.prompt_cache_miss_tokens === 'number' ? u.prompt_cache_miss_tokens : Math.max(prompt - hit, 0)
+          onUsage({ promptTokens: prompt || hit + miss, completionTokens: typeof u.completion_tokens === 'number' ? u.completion_tokens : 0, promptCacheHitTokens: hit, promptCacheMissTokens: miss })
+        }
       } catch {
         // ignore malformed SSE chunks
       }

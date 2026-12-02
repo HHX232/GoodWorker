@@ -17,105 +17,117 @@ model RateLimit {
 }
 
 model Student {
-  id                     String                   @id @default(uuid())
-  name                   String
-  nameTransliterated     String?
-  email                  String                   @unique
-  phone                  String?
-  langCode               String                   @default("ru")
-  telegramChatId         BigInt?
-  telegramLinkToken      String?                  @unique
-  createdAt              DateTime                 @default(now())
-  updatedAt              DateTime                 @updatedAt
-  avatarUrl              String?
-  password               String?
-  isVip                  Boolean                  @default(false)
-  vipExpiresAt           DateTime?
-  schoolGrade            Int?
-  courseNumber           Int?
-  complaints             Complaint[]
-  errors                 StudentError[]
-  favoritePosts          StudentFavoritePost[]
-  roadmapProgress        StudentRoadmapProgress[]
-  savedTexts             StudentSavedText[]
-  testAttempts           StudentTestAttempt[]
-  teachers               TeacherStudent[]
-  postViews              PostView[]
-  conferenceParticipants ConferenceParticipant[]
-  postAllowedStudents    PostAllowedStudent[]
-  lastSeenAt             DateTime?
-  isBanned               Boolean   @default(false)
-  bannedAt               DateTime?
-  banReason              String?
-  transactions           VipTransaction[]
-  roadmapAccess          RoadmapAccess[]
-  nodeFeedbacks          RoadmapNodeFeedback[]
-  roadmapViews           RoadmapView[]
-  notifications          Notification[]
-  serviceBookings        ServiceBooking[]
-  personalServices       Service[]        @relation("PersonalServices")
-  supportRequests        SupportRequest[]
-  feedbackPromoGiven     Boolean          @default(false)
-  homeworkAssignments    HomeworkAssignment[]
-  referralCode           String?          @unique
+  id                      String                   @id @default(uuid())
+  name                    String
+  nameTransliterated      String?
+  email                   String                   @unique
+  phone                   String?
+  langCode                String                   @default("ru")
+  telegramChatId          BigInt?
+  telegramLinkToken       String?                  @unique
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  avatarUrl               String?
+  password                String?
+  isVip                   Boolean                  @default(false)
+  vipExpiresAt            DateTime?
+  schoolGrade             Int?
+  courseNumber            Int?
+  complaints              Complaint[]
+  errors                  StudentError[]
+  favoritePosts           StudentFavoritePost[]
+  roadmapProgress         StudentRoadmapProgress[]
+  savedTexts              StudentSavedText[]
+  testAttempts            StudentTestAttempt[]
+  teachers                TeacherStudent[]
+  postViews               PostView[]
+  conferenceParticipants  ConferenceParticipant[]
+  postAllowedStudents     PostAllowedStudent[]
+  lastSeenAt              DateTime?
+  isBanned                Boolean                  @default(false)
+  bannedAt                DateTime?
+  banReason               String?
+  transactions            VipTransaction[]
+  roadmapAccess           RoadmapAccess[]
+  nodeFeedbacks           RoadmapNodeFeedback[]
+  roadmapViews            RoadmapView[]
+  notifications           Notification[]
+  serviceBookings         ServiceBooking[]
+  personalServices        Service[]                @relation("PersonalServices")
+  supportRequests         SupportRequest[]
+  feedbackPromoGiven      Boolean                  @default(false)
+  homeworkAssignments     HomeworkAssignment[]
+  referralCode            String?                  @unique
   paymentReminderSettings PaymentReminderSetting[]
-  conversationsAsStudent Conversation[]
-  tutorFolderGrants      TutorFolderGrant[]
-  tutorFileGrants        TutorFileGrant[]
-  tutorFolderOpens       TutorFolderOpen[]
-  tutorFileOpens         TutorFileOpen[]
-  restrictedTutorFolders TutorFolder[]      @relation("TutorFolderRestrictedToStudent")
-  studentFolders         StudentFolder[]
-  studentFiles           StudentFile[]
+  conversationsAsStudent  Conversation[]
+  balanceCents            Int                      @default(0)
+  // See Teacher.vipFeePeriodStart.
+  vipFeePeriodStart       DateTime?
+  walletTransactions      WalletTransaction[]
+  tutorFolderGrants       TutorFolderGrant[]
+  tutorFileGrants         TutorFileGrant[]
+  restrictedTutorFolders  TutorFolder[]            @relation("TutorFolderRestrictedToStudent")
+  tutorFolderOpens        TutorFolderOpen[]
+  tutorFileOpens          TutorFileOpen[]
+  studentFolders          StudentFolder[]
+  studentFiles            StudentFile[]
 }
 
 model Teacher {
-  id                 String            @id @default(uuid())
-  name               String
-  nameTransliterated String?
-  email              String            @unique
-  avatarUrl          String?
-  langCode           String            @default("ru")
-  telegramChatId     BigInt?
-  telegramLinkToken  String?           @unique
-  calendar           Json?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
-  password           String?
-  pasportConfirmed   Boolean?
-  phone              String?
-  isVip              Boolean           @default(false)
-  vipExpiresAt       DateTime?
-  bio                String?
-  coverPhotoUrl      String?
-  socialLinks        Json?
-  languages          String[]          @default(["ru"])
-  transactions       VipTransaction[]
-  complaints         Complaint[]
-  posts              Post[]
-  roadmaps           Roadmap[]
-  categories         TeacherCategory[]
-  students           TeacherStudent[]
-  tests              Test[]
-  conferences        Conference[]
-  lastSeenAt         DateTime?
-  isBanned           Boolean   @default(false)
-  bannedAt           DateTime?
-  banReason          String?
-  roadmapViews       RoadmapView[]
-  notifications      Notification[]
-  reviews            TeacherReview[]
-  services           Service[]
-  passportDocumentUrl String?
-  homeworks          Homework[]
-  experiences         TeacherExperience[]
-  supportRequests     SupportRequest[]
-  serviceLabels       String[]            @default([])
-  feedbackPromoGiven  Boolean             @default(false)
-  referralCode        String?             @unique
+  id                      String                   @id @default(uuid())
+  name                    String
+  nameTransliterated      String?
+  email                   String                   @unique
+  avatarUrl               String?
+  langCode                String                   @default("ru")
+  telegramChatId          BigInt?
+  telegramLinkToken       String?                  @unique
+  calendar                Json?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  password                String?
+  pasportConfirmed        Boolean?
+  phone                   String?
+  isVip                   Boolean                  @default(false)
+  vipExpiresAt            DateTime?
+  bio                     String?
+  coverPhotoUrl           String?
+  socialLinks             Json?
+  languages               String[]                 @default(["ru"])
+  transactions            VipTransaction[]
+  complaints              Complaint[]
+  posts                   Post[]
+  roadmaps                Roadmap[]
+  categories              TeacherCategory[]
+  students                TeacherStudent[]
+  tests                   Test[]
+  conferences             Conference[]
+  lastSeenAt              DateTime?
+  isBanned                Boolean                  @default(false)
+  bannedAt                DateTime?
+  banReason               String?
+  roadmapViews            RoadmapView[]
+  notifications           Notification[]
+  reviews                 TeacherReview[]
+  services                Service[]
+  passportDocumentUrl     String?
+  homeworks               Homework[]
+  experiences             TeacherExperience[]
+  supportRequests         SupportRequest[]
+  serviceLabels           String[]                 @default([])
+  feedbackPromoGiven      Boolean                  @default(false)
+  referralCode            String?                  @unique
   paymentReminderSettings PaymentReminderSetting[]
-  conversationsAsTeacher Conversation[]
+  conversationsAsTeacher  Conversation[]
   whiteboardTemplates     WhiteboardTemplate[]
+  balanceCents            Int                      @default(0)
+  walletTransactions      WalletTransaction[]
+  postsHighlightedUntil   DateTime?
+  pinnedInListUntil       DateTime?
+  // Start of the current monthly-fee period — set when VIP is obtained,
+  // advanced by 30 days each time settleMonthlyFee() closes a period, null
+  // while not VIP. See src/shared/lib/wallet/wallet.ts settleMonthlyFee().
+  vipFeePeriodStart       DateTime?
   tutorFolders            TutorFolder[]
   tutorFiles              TutorFile[]
 
@@ -163,30 +175,30 @@ model TeacherReview {
 }
 
 model Service {
-  id                     String             @id @default(uuid())
-  teacherId              String
-  title                  String
-  description            String?
-  photoUrl               String?
-  categoryId             String?
-  duration               Int
-  timeFrom               String
-  timeTo                 String
-  isGroup                Boolean            @default(false)
-  price                  Float
-  currency               String             @default("BYN")
-  createdAt              DateTime           @default(now())
-  targetStudentId        String?
-  isPersonal             Boolean            @default(false)
+  id                      String             @id @default(uuid())
+  teacherId               String
+  title                   String
+  description             String?
+  photoUrl                String?
+  categoryId              String?
+  duration                Int
+  timeFrom                String
+  timeTo                  String
+  isGroup                 Boolean            @default(false)
+  price                   Float
+  currency                String             @default("BYN")
+  createdAt               DateTime           @default(now())
+  targetStudentId         String?
+  isPersonal              Boolean            @default(false)
   titleTranslations       Json?
   descriptionTranslations Json?
   originalLang            String?
-  teacher         Teacher            @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  category        Category?          @relation(fields: [categoryId], references: [id])
-  promoCodes      ServicePromoCode[]
-  bookings        ServiceBooking[]
-  conferences     Conference[]
-  targetStudent   Student?           @relation("PersonalServices", fields: [targetStudentId], references: [id], onDelete: SetNull)
+  teacher                 Teacher            @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  category                Category?          @relation(fields: [categoryId], references: [id])
+  promoCodes              ServicePromoCode[]
+  bookings                ServiceBooking[]
+  conferences             Conference[]
+  targetStudent           Student?           @relation("PersonalServices", fields: [targetStudentId], references: [id], onDelete: SetNull)
 }
 
 enum BookingStatus {
@@ -218,16 +230,16 @@ model ServiceBooking {
 // Per (teacher, student) cadence for "remind about payment after N lessons"
 // (calendar payment-reminder feature — see PaymentReminder API routes).
 model PaymentReminderSetting {
-  teacherId              String
-  studentId              String
-  everyNLessons          Int
+  teacherId               String
+  studentId               String
+  everyNLessons           Int
   // Unpaid-booking count at the last reminder sent (tg-bot scheduler) — reminders
   // fire again only once the unpaid count grows past this, so it doesn't repeat daily.
   lastRemindedUnpaidCount Int      @default(0)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-  teacher                Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  student                Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  teacher                 Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  student                 Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@id([teacherId, studentId])
 }
@@ -257,11 +269,11 @@ model TeacherStudent {
 }
 
 model Conversation {
-  id            String   @id @default(uuid())
+  id            String        @id @default(uuid())
   teacherId     String
   studentId     String
-  createdAt     DateTime @default(now())
-  lastMessageAt DateTime @default(now())
+  createdAt     DateTime      @default(now())
+  lastMessageAt DateTime      @default(now())
   teacher       Teacher       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   student       Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   messages      ChatMessage[]
@@ -330,7 +342,7 @@ model TutorFolder {
 }
 
 model TutorFile {
-  id             String            @id @default(uuid())
+  id             String           @id @default(uuid())
   teacherId      String
   folderId       String?
   name           String
@@ -340,7 +352,7 @@ model TutorFile {
   mimeType       String
   uploadedByRole Role
   uploadedById   String
-  createdAt      DateTime          @default(now())
+  createdAt      DateTime         @default(now())
   // Plain text pulled out of PDF/DOCX/XLSX/TXT at upload, for search inside files.
   contentText    String?
   // Set only on a file the in-browser docx editor saved "as new" (the first
@@ -351,8 +363,8 @@ model TutorFile {
   // back to the lecture editor instead of the plain docx editor.
   lectureNoteId  String?
   review         TutorFileReview?
-  teacher        Teacher           @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  folder         TutorFolder?      @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  teacher        Teacher          @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  folder         TutorFolder?     @relation(fields: [folderId], references: [id], onDelete: Cascade)
   grants         TutorFileGrant[]
   opens          TutorFileOpen[]
   // Books ("Книги"): a PDF in the library root flagged isBook. Cover is a ready 2:3 image on S3.
@@ -442,14 +454,14 @@ model TutorBookHighlight {
 }
 
 model TutorFolderGrant {
-  folderId  String
-  studentId String
-  grantedAt DateTime    @default(now())
+  folderId       String
+  studentId      String
+  grantedAt      DateTime    @default(now())
   // Scheduled access: hidden before availableFrom, gone after availableUntil (null = no bound).
   availableFrom  DateTime?
   availableUntil DateTime?
-  folder    TutorFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
-  student   Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  folder         TutorFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  student        Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@id([folderId, studentId])
 }
@@ -457,20 +469,20 @@ model TutorFolderGrant {
 // Admin-editable storage settings (single row, id "global"): the VIP quota
 // (a hard cap in this build) and the per-file limit.
 model StorageSettings {
-  id         String   @id @default("global")
-  quotaGb    Int      @default(15)
-  maxFileMb  Int      @default(50)
+  id             String   @id @default("global")
+  quotaGb        Int      @default(15)
+  maxFileMb      Int      @default(50)
   // A VIP student's own drive ("Мои файлы"): lecture notes and their own
   // uploads. Homework handed in to a tutor still counts toward the tutor.
-  studentQuotaGb Int  @default(5)
-  updatedAt  DateTime @updatedAt
+  studentQuotaGb Int      @default(5)
+  updatedAt      DateTime @updatedAt
 }
 
 // The tutor's check of a student submission (a file uploaded into a personal
 // subfolder): verdict, grade, comment, and pen marks drawn over the pages.
 model TutorFileReview {
   fileId      String    @id
-  status      String    // ACCEPTED | REVISION
+  status      String // ACCEPTED | REVISION
   grade       String?
   comment     String?
   // [{ page: number, url: string }] — transparent PNG overlays, one per marked page (images: page 1)
@@ -512,14 +524,14 @@ model TutorFileOpen {
 }
 
 model TutorFileGrant {
-  fileId    String
-  studentId String
-  grantedAt DateTime  @default(now())
+  fileId         String
+  studentId      String
+  grantedAt      DateTime  @default(now())
   // Scheduled access: hidden before availableFrom, gone after availableUntil (null = no bound).
   availableFrom  DateTime?
   availableUntil DateTime?
-  file      TutorFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  file           TutorFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  student        Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@id([fileId, studentId])
 }
@@ -583,18 +595,18 @@ model Post {
   favoritedBy    StudentFavoritePost[]
   views          PostView[]
 
-  additionalTitle String?
-  isVip           Boolean   @default(false)
-  vipExpiresAt    DateTime?
+  additionalTitle  String?
+  isVip            Boolean          @default(false)
+  vipExpiresAt     DateTime?
   moderationStatus ModerationStatus @default(PUBLISHED)
 
   titleTranslations           Json?
   additionalTitleTranslations Json?
   contentTranslations         Json?
 
-  hasMiniTest      Boolean   @default(false)
-  originalLang     String?
-  slug             String?   @unique
+  hasMiniTest  Boolean @default(false)
+  originalLang String?
+  slug         String? @unique
 
   allowedStudents  PostAllowedStudent[]
   miniTestAttempts PostTestAttempt[]
@@ -608,16 +620,16 @@ model Post {
 }
 
 model PostTestAttempt {
-  id         String   @id @default(uuid())
-  postId     String
-  testId     String
-  studentId  String?
-  teacherId  String?
-  score      Float?
-  maxScore   Float?
-  percent    Float?
-  createdAt  DateTime @default(now())
-  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid())
+  postId    String
+  testId    String
+  studentId String?
+  teacherId String?
+  score     Float?
+  maxScore  Float?
+  percent   Float?
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 }
 
 model Bookmark {
@@ -627,7 +639,7 @@ model Bookmark {
   sourceType  String // "post" | "text" | "roadmap"
   sourceId    String
   text        String
-  xpath       String  @default("")
+  xpath       String   @default("")
   contextText String   @default("") // весь параграф
   offset      Int      @default(0)
   length      Int
@@ -700,11 +712,11 @@ model StudentFavoritePost {
 }
 
 model Roadmap {
-  id                  String                    @id @default(uuid())
+  id                  String                   @id @default(uuid())
   teacherId           String
   title               String
-  price               Float                     @default(0)
-  currency            String                    @default("BYN")
+  price               Float                    @default(0)
+  currency            String                   @default("BYN")
   content             Json
   previewImageUrl     String?
   treeSnapshotUrl     String?
@@ -712,19 +724,19 @@ model Roadmap {
   titleTranslations   Json?
   contentTranslations Json?
   originalLang        String?
-  createdAt           DateTime                  @default(now())
-  updatedAt           DateTime                  @updatedAt
-  moderationStatus    ModerationStatus          @default(PUBLISHED)
-  complaints      Complaint[]
-  teacher         Teacher                   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  progress        StudentRoadmapProgress[]
-  comments        RoadmapComment[]
-  ratings         RoadmapRating[]
-  accessList      RoadmapAccess[]
-  nodeFeedbacks   RoadmapNodeFeedback[]
-  views           RoadmapView[]
-  roadmapCategories RoadmapCategory[]
-  outline         RoadmapOutline?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  moderationStatus    ModerationStatus         @default(PUBLISHED)
+  complaints          Complaint[]
+  teacher             Teacher                  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  progress            StudentRoadmapProgress[]
+  comments            RoadmapComment[]
+  ratings             RoadmapRating[]
+  accessList          RoadmapAccess[]
+  nodeFeedbacks       RoadmapNodeFeedback[]
+  views               RoadmapView[]
+  roadmapCategories   RoadmapCategory[]
+  outline             RoadmapOutline?
 }
 
 model RoadmapCategory {
@@ -807,14 +819,14 @@ model RoadmapComment {
 }
 
 model RoadmapRating {
-  id        String   @id @default(uuid())
-  roadmapId String
-  authorId  String
+  id         String   @id @default(uuid())
+  roadmapId  String
+  authorId   String
   authorRole Role
-  stars     Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  roadmap   Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  stars      Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  roadmap    Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
 
   @@unique([roadmapId, authorId])
   @@index([roadmapId])
@@ -907,19 +919,19 @@ model StudentSavedText {
 }
 
 model StudentError {
-  id          String                 @id @default(uuid())
-  studentId   String
-  sourceType  String
-  sourceId    String
-  attemptId   String?
-  description  String?
-  fragment     String?
-  isCorrection Boolean                @default(false)
+  id             String                 @id @default(uuid())
+  studentId      String
+  sourceType     String
+  sourceId       String
+  attemptId      String?
+  description    String?
+  fragment       String?
+  isCorrection   Boolean                @default(false)
   teacherComment String?
-  createdAt    DateTime               @default(now())
-  attempt      StudentTestAttempt?    @relation(fields: [attemptId], references: [id], onDelete: SetNull)
-  student     Student                @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  categories  StudentErrorCategory[]
+  createdAt      DateTime               @default(now())
+  attempt        StudentTestAttempt?    @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  student        Student                @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  categories     StudentErrorCategory[]
 }
 
 model StudentErrorCategory {
@@ -932,25 +944,25 @@ model StudentErrorCategory {
 }
 
 model Complaint {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   reporterId   String
   reporterRole Role
   targetType   String
   targetId     String
   text         String
   photoUrl     String?
-  status       String   @default("pending")
+  status       String    @default("pending")
   reply        String?
   repliedAt    DateTime?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
   teacherId    String?
   studentId    String?
   postId       String?
   roadmapId    String?
-  post         Post?    @relation(fields: [postId], references: [id])
-  roadmap      Roadmap? @relation(fields: [roadmapId], references: [id])
-  student      Student? @relation(fields: [studentId], references: [id])
-  teacher      Teacher? @relation(fields: [teacherId], references: [id])
+  post         Post?     @relation(fields: [postId], references: [id])
+  roadmap      Roadmap?  @relation(fields: [roadmapId], references: [id])
+  student      Student?  @relation(fields: [studentId], references: [id])
+  teacher      Teacher?  @relation(fields: [teacherId], references: [id])
 }
 
 model OtpCode {
@@ -1020,18 +1032,21 @@ model ConferenceParticipant {
 }
 
 model PromoCode {
-  id              String          @id @default(uuid())
-  code            String          @unique
-  rewardType      PromoRewardType
-  discountPercent Int?
-  vipDays         Int             @default(30)
-  description     String
-  maxUses         Int?
-  usedCount       Int             @default(0)
-  expiresAt       DateTime?
-  isActive        Boolean         @default(true)
-  createdAt       DateTime        @default(now())
-  transactions    VipTransaction[]
+  id                String           @id @default(uuid())
+  code              String           @unique
+  rewardType        PromoRewardType
+  discountPercent   Int?
+  vipDays           Int              @default(30)
+  // "Бесплатный доп. баланс": credited to the wallet (PROMO_BONUS ledger row)
+  // on top of the VIP days when the code is activated. 0 = none.
+  bonusBalanceCents Int              @default(0)
+  description       String
+  maxUses           Int?
+  usedCount         Int              @default(0)
+  expiresAt         DateTime?
+  isActive          Boolean          @default(true)
+  createdAt         DateTime         @default(now())
+  transactions      VipTransaction[]
 }
 
 model Referral {
@@ -1054,6 +1069,33 @@ model ReferralSettings {
   rewardDays     Int      @default(14)
   maxFreeInvites Int      @default(0)
   updatedAt      DateTime @updatedAt
+}
+
+model WalletSettings {
+  id                                 String   @id @default("global")
+  markupPercent                      Int      @default(0)
+  // BYN per 1 USD, for display/input only on the ru locale — the ledger
+  // itself always stays in USD cents (AI cost table is USD-denominated).
+  usdToBynRate                       Float    @default(3.2)
+  // Admin-editable volume bonus: [{minAmountCents, monthsPer500Cents}],
+  // ascending by minAmountCents. See computeVipMonthsGranted() in pricing.ts.
+  vipBonusTiers                      Json     @default("[{\"minAmountCents\":500,\"monthsPer500Cents\":1},{\"minAmountCents\":2500,\"monthsPer500Cents\":1.1},{\"minAmountCents\":5000,\"monthsPer500Cents\":1.25},{\"minAmountCents\":10000,\"monthsPer500Cents\":1.5}]")
+  // Flat rate, admin-editable — "Сделать мои посты выделенными" (slider by
+  // month count, price = months * this).
+  featuredPostsPriceCentsPerMonth    Int      @default(300)
+  // Admin-editable duration presets for "Закрепить меня в списке
+  // репетиторов": [{months, priceCents, oldPriceCents?}], ascending by
+  // months — oldPriceCents (optional) renders as a strikethrough price.
+  pinnedListingTiers                 Json     @default("[{\"months\":1,\"priceCents\":500},{\"months\":3,\"priceCents\":1200,\"oldPriceCents\":1500},{\"months\":6,\"priceCents\":2100,\"oldPriceCents\":3000},{\"months\":12,\"priceCents\":3600,\"oldPriceCents\":6000}]")
+  // Per-GB/month price for VIP tutor-file storage beyond QUOTA_BYTES
+  // (src/shared/lib/tutorFiles/storage.ts) — 0 until an admin sets it, in
+  // which case no overage billing happens (chargeStorageOverage no-ops).
+  storageOveragePriceCentsPerGbMonth Int      @default(0)
+  // Monthly VIP fee: at the end of each 30-day period (anchored to when VIP
+  // was obtained, see vipFeePeriodStart) the wallet is debited
+  // max(0, monthlyFeeCents - spent on features in that period).
+  monthlyFeeCents                    Int      @default(500)
+  updatedAt                          DateTime @updatedAt
 }
 
 model VipTransaction {
@@ -1079,6 +1121,43 @@ enum Role {
   STUDENT
   TEACHER
   ADMIN
+}
+
+enum WalletTransactionType {
+  DEPOSIT
+  AI_DEBIT
+  FEATURED_POSTS_PURCHASE
+  PINNED_LISTING_PURCHASE
+  STORAGE_OVERAGE_DEBIT
+  MONTHLY_FEE
+  PROMO_BONUS
+}
+
+/// Money ledger for the AI-usage wallet — separate from VipTransaction, which
+/// records VIP-days grants (promo/referral/deposit-bonus), not money.
+model WalletTransaction {
+  id                String                @id @default(uuid())
+  teacherId         String?
+  studentId         String?
+  userRole          Role
+  type              WalletTransactionType
+  amountCents       Int
+  balanceAfterCents Int
+  endpoint          String?
+  shortfallCents    Int?
+  description       String
+  createdAt         DateTime              @default(now())
+  // AI_DEBIT only — real DeepSeek cost (no markup) and token count at charge
+  // time, for the admin token-spend chart. Null on every other transaction
+  // type and on AI_DEBIT rows written before this field existed (no way to
+  // recover the raw cost retroactively — markup may have changed since).
+  rawCostCents      Int?
+  totalTokens       Int?
+  teacher           Teacher?              @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  student           Student?              @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([teacherId, createdAt])
+  @@index([studentId, createdAt])
 }
 
 enum PromoRewardType {
@@ -1194,19 +1273,19 @@ model HomeworkBlockProgress {
 // ─── Notifications ────────────────────────────────────────
 
 model Notification {
-  id                 String   @id @default(uuid())
-  type               String
-  title              String
-  body               String
-  titleTranslations  Json?
-  bodyTranslations   Json?
-  payload            Json?
-  isRead             Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  teacherId          String?
-  studentId          String?
-  teacher            Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  student            Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  id                String   @id @default(uuid())
+  type              String
+  title             String
+  body              String
+  titleTranslations Json?
+  bodyTranslations  Json?
+  payload           Json?
+  isRead            Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  teacherId         String?
+  studentId         String?
+  teacher           Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  student           Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([teacherId, isRead])
   @@index([studentId, isRead])
@@ -1214,12 +1293,12 @@ model Notification {
 }
 
 model VideoCallRoom {
-  id            String         @id @default(cuid())
-  name          String         @unique
+  id            String    @id @default(cuid())
+  name          String    @unique
   ownerIdentity String
   ownerId       String
   ownerRole     Role
-  createdAt     DateTime       @default(now())
+  createdAt     DateTime  @default(now())
   endedAt       DateTime?
 
   topic         String?
@@ -1230,7 +1309,7 @@ model VideoCallRoom {
   transcriptRaw  String?
   transcriptJson Json?
 
-  participants   VideoCallParticipant[]
+  participants VideoCallParticipant[]
 
   @@index([ownerId])
   @@index([endedAt])

@@ -1354,7 +1354,8 @@
     "errMaxPhotos": "एक बार में अधिकतम {n} फ़ोटो अपलोड की जा सकती हैं",
     "errOneDocAtATime": "नि:शुल्क योजना में DOCX/TXT/RTF/ODT — एक बार में केवल एक फ़ाइल",
     "dropSubVip": "PDF, DOCX, TXT, RTF, ODT — कितनी भी · फ़ोटो (JPG/PNG/WEBP/GIF/HEIC) — {n} तक",
-    "errImagesVipOnly": "फ़ोटो अपलोड केवल VIP के लिए उपलब्ध है"
+    "errImagesVipOnly": "फ़ोटो अपलोड केवल VIP के लिए उपलब्ध है",
+    "chargedToast": "{amount} काट लिए गए"
   },
   "notifications": {
     "title": "सूचनाएं",
@@ -1497,7 +1498,8 @@
     "calendar": "कैलेंडर",
     "editTest": "परीक्षण संपादित करें",
     "forgotPassword": "पासवर्ड रीसेट करें",
-    "chats": "चैट"
+    "chats": "चैट",
+    "wallet": "वॉलेट"
   },
   "feedback": {
     "pageTitle": "प्रतिक्रिया",
@@ -1618,7 +1620,7 @@
     "tabUsers": "उपयोगकर्ता",
     "tabContent": "सामग्री",
     "tabComplaints": "शिकायतें और प्रतिक्रिया",
-    "tabPromo": "प्रोमो कोड",
+    "tabPromo": "मुद्रीकरण",
     "tabNotifications": "सूचनाएँ",
     "tabVerifications": "सत्यापन",
     "tabAdminEmails": "व्यवस्थापक",
@@ -1906,7 +1908,10 @@
     "storageAdminBadge": "एडमिन",
     "storageAdminQuotaHint": "एडमिन को VIP के बिना {gb} GB मिलते हैं।",
     "storageStudentQuota": "छात्र कोटा (मेरी फ़ाइलें)",
-    "storageStudentQuotaHint": "VIP छात्र की अपनी ड्राइव: लेक्चर नोट्स और उनके अपलोड। ट्यूटर के फ़ोल्डर में होमवर्क ट्यूटर के कोटा में गिना जाता है।"
+    "storageStudentQuotaHint": "VIP छात्र की अपनी ड्राइव: लेक्चर नोट्स और उनके अपलोड। ट्यूटर के फ़ोल्डर में होमवर्क ट्यूटर के कोटा में गिना जाता है।",
+    "promoBonusBalanceLabel": "मुफ़्त अतिरिक्त बैलेंस, $",
+    "promoBonusBalanceOptional": "(वैकल्पिक — VIP के साथ वॉलेट में जमा होगा)",
+    "promoBonusBalanceBadge": "+{amount} बैलेंस"
   },
   "tutorial": {
     "prev": "पीछे",
@@ -2607,7 +2612,51 @@
     "vid_tr5": "क्या संख्याओं के साथ उदाहरण मिल सकता है? मैंने यह ज्यामिति के सवालों में देखा है।",
     "vid_tr6": "a = 3, b = 4, तो c = √(a² + b²) = √25 = 5।",
     "vid_tr7": "तो यह सूत्र किसी भी समकोण त्रिभुज के लिए काम करता है!",
-    "vid_tr8": "बिल्कुल सही। कार्य: भुजा 6 और 8 के लिए कर्ण निकालें। समय सीमा — अगली कक्षा।"
+    "vid_tr8": "बिल्कुल सही। कार्य: भुजा 6 और 8 के लिए कर्ण निकालें। समय सीमा — अगली कक्षा।",
+    "globe_l1": "कोर्स·React Hooks",
+    "globe_l2": "टेस्ट·त्रिकोणमिति",
+    "globe_l3": "पोस्ट·TypeScript 5",
+    "globe_l4": "पाठ·CSS एनिमेशन",
+    "globe_l5": "कोर्स·Python मूल",
+    "globe_l6": "टेस्ट·हिंदी व्याकरण",
+    "globe_l7": "पोस्ट·Git & GitHub",
+    "globe_l8": "पाठ·SQL क्वेरी",
+    "globe_l9": "कोर्स·Next.js 15",
+    "globe_l10": "टेस्ट·एल्गोरिदम",
+    "globe_l11": "पोस्ट·Node.js 22",
+    "globe_l12": "पाठ·समाकल",
+    "globe_m1": "async/await",
+    "globe_m2": "त्रिकोणमिति",
+    "globe_m3": "useEffect",
+    "globe_m4": "flexbox",
+    "globe_m5": "विशेषण उपवाक्य",
+    "globe_m6": "git rebase",
+    "globe_m7": "SQL JOIN",
+    "globe_m8": "क्लोज़र",
+    "globe_m9": "डेस्ट्रक्चरिंग",
+    "globe_m10": "Promise",
+    "globe_m11": "रिकर्सन",
+    "globe_m12": "मैट्रिक्स",
+    "globe_m13": "समाकल",
+    "globe_m14": "वर्तनी नियम",
+    "globe_m15": "REST API",
+    "globe_m16": "useState",
+    "globe_m17": "डाइक्स्ट्रा एल्गोरिदम",
+    "globe_m18": "npm पैकेज",
+    "globe_m19": "लॉगरिदम",
+    "globe_m20": "यांत्रिकी",
+    "globe_m21": "विराम चिह्न",
+    "globe_m22": "Docker",
+    "globe_m23": "संयोजनशास्त्र",
+    "globe_m24": "प्रकाश संश्लेषण",
+    "globe_m25": "अवकलज",
+    "globe_m26": "regex",
+    "globe_m27": "बाइनरी ट्री",
+    "globe_m28": "विद्युत गतिकी",
+    "globe_m29": "मोलर द्रव्यमान",
+    "globe_m30": "webpack",
+    "globe_m31": "SOLID सिद्धांत",
+    "globe_m32": "वाक्य विश्लेषण"
   },
   "CourseFlow": {
     "header": "कोर्स बिल्डर",
@@ -2788,7 +2837,7 @@
     "limits_auth_v": "20 प्रश्न तक · PDF + DOCX, TXT, RTF, ODT",
     "limits_vip_label": "VIP",
     "limits_vip_v": "प्रश्नों की कोई सीमा नहीं · सभी प्रारूप",
-    "limits_vip_price": "कीमत जल्द आ रही है",
+    "limits_vip_price": "VIP को हर महीने $5 मिलता है।",
     "limits_vip_buy": "VIP खरीदें",
     "faq_title": "मुख्य बातें संक्षेप में",
     "faq1_q": "और चित्र और सूत्र?",
@@ -2866,7 +2915,8 @@
     "modal_result_save_error": "टेस्ट सहेजने में विफल — फिर से प्रयास करें",
     "modal_result_save_success": "टेस्ट आपकी प्रोफ़ाइल में सहेजा गया",
     "modal_result_save_teachers_only": "केवल शिक्षक खाते ही प्रोफ़ाइल में टेस्ट सहेज सकते हैं",
-    "modal_result_saving": "सहेजा जा रहा है…"
+    "modal_result_saving": "सहेजा जा रहा है…",
+    "modal_charged_toast": "{amount} काट लिए गए"
   },
   "Pomodoro": {
     "title": "पोमोडोरो",
@@ -3204,7 +3254,8 @@
       "aiEditPlaceholder": "अपने बदलाव लिखें...",
       "aiEditSubmit": "भेजें",
       "aiEditLoading": "लागू किया जा रहा है...",
-      "aiEditError": "बदलाव लागू नहीं हो सके"
+      "aiEditError": "बदलाव लागू नहीं हो सके",
+      "chargedToast": "{amount} काट लिए गए"
     },
     "paymentReminder": {
       "eyebrow": "भुगतान",
@@ -3511,7 +3562,8 @@
       "loadingKeyboard": "सूत्र कीबोर्ड लोड हो रहा है…",
       "cancel": "रद्द करें",
       "inserting": "जोड़ा जा रहा है…",
-      "insert": "बोर्ड पर जोड़ें"
+      "insert": "बोर्ड पर जोड़ें",
+      "chargedToast": "{amount} काट लिए गए"
     },
     "formulaPhoto": {
       "needImage": "एक छवि फ़ाइल चाहिए (सूत्र की फोटो)",
@@ -3525,7 +3577,8 @@
       "compressing": "संपीड़ित हो रहा है…",
       "recognizing": "पहचाना जा रहा है…",
       "recognize": "पहचानें",
-      "cancel": "रद्द करें"
+      "cancel": "रद्द करें",
+      "chargedToast": "{amount} काट लिए गए"
     },
     "grid": {
       "off": "बंद",
@@ -3663,6 +3716,28 @@
       "tag": "केवल VIP",
       "quota": "VIP में {gb} GB शामिल",
       "open": "लाइब्रेरी खोलें"
+    },
+    "addons": {
+      "sectionLabel": "ऐड-ऑन",
+      "featuredPosts": {
+        "checkboxLabel": "मेरी पोस्ट को हाइलाइट करें",
+        "desc": "आपकी पोस्ट कम्युनिटी फ़ीड में साफ़ तौर पर हाइलाइट होंगी — बाकी में आसानी से नज़र आएंगी।",
+        "monthsLabel": "महीने",
+        "buyBtn": "खरीदें",
+        "buying": "खरीदा जा रहा है…",
+        "activeUntil": "{date} तक सक्रिय"
+      },
+      "pinnedListing": {
+        "eyebrow": "लोकप्रिय सेवा",
+        "title": "मुझे रेपेटिटर लिस्ट में पिन करें",
+        "desc": "पूरी अवधि के दौरान आपकी प्रोफ़ाइल रेपेटिटर कैटलॉग और रैंकिंग के सबसे ऊपर पिन रहती है।",
+        "activeUntil": "{date} तक पिन",
+        "buyBtn": "पिन करें"
+      },
+      "insufficientBalance": "वॉलेट बैलेंस कम है",
+      "purchaseSuccess": "हो गया!",
+      "purchaseFailed": "खरीद पूरी नहीं हो सकी, कृपया बाद में फिर कोशिश करें।",
+      "monthsCount": "{count, plural, one {# महीना} other {# महीने}}"
     }
   },
   "files": {
@@ -4394,7 +4469,21 @@
     "language_auto": "मिश्रित",
     "languageHint_ru": "लेक्चर रूसी में है",
     "languageHint_en": "लेक्चर अंग्रेज़ी में है — नोट्स भी अंग्रेज़ी में",
-    "languageHint_auto": "दो भाषाएँ, जैसे अंग्रेज़ी की क्लास: रिकॉर्डिंग के हर हिस्से की भाषा अपने-आप पहचानी जाती है, उदाहरण और शब्दावली अंग्रेज़ी में रहते हैं"
+    "languageHint_auto": "दो भाषाएँ, जैसे अंग्रेज़ी की क्लास: रिकॉर्डिंग के हर हिस्से की भाषा अपने-आप पहचानी जाती है, उदाहरण और शब्दावली अंग्रेज़ी में रहते हैं",
+    "stateNoBalance": "बैलेंस खत्म हो गया — रिकॉर्डिंग जारी रखने के लिए वॉलेट टॉप-अप करें",
+    "photoErr_INSUFFICIENT_BALANCE": "बैलेंस में पर्याप्त राशि नहीं — वॉलेट टॉप-अप करें",
+    "balance": {
+      "title": "बैलेंस खत्म हो गया",
+      "stopped": "रिकॉर्डिंग रुक गई है। रिकॉर्ड किए गए अंश सुरक्षित हैं। पैसे जोड़ने के लिए व्यवस्थापक से संपर्क करें।",
+      "text": "पैसे जोड़ने के लिए व्यवस्थापक से संपर्क करें।",
+      "giftTitle": "बैलेंस खत्म — आपके लिए एक तोहफ़ा",
+      "giftText": "हम आपको थोड़ा बैलेंस तोहफ़े में दे रहे हैं, ताकि आप अपना काम पूरा कर सकें।",
+      "giftNote": "पैसे जोड़ने के लिए व्यवस्थापक से संपर्क करें।",
+      "continue": "रिकॉर्डिंग जारी रखें",
+      "ok": "धन्यवाद",
+      "topUp": "वॉलेट खोलें",
+      "close": "बंद करें"
+    }
   },
   "lecturePromo": {
     "eyebrow": "नया टूल · VIP",
@@ -5128,5 +5217,185 @@
     "faq6_a": "भरी हुई और उपलब्ध जगह स्टोरेज के ऊपरी पैनल में दिखाई जाती है — आप हमेशा देखते हैं कि कितनी बची है।",
     "cta_title": "अध्ययन सामग्री को एक जगह इकट्ठा करें",
     "cta_text": "छात्रों के अनुसार फ़ोल्डर, समय-सीमित एक्सेस और काम जमा करना — एक ही GoodWorker स्टोरेज में।"
+  },
+  "wallet": {
+    "title": "वॉलेट",
+    "currentBalance": "मौजूदा बैलेंस",
+    "zeroBalanceHint": "बैलेंस टॉप अप करें",
+    "viewAllOffers": "सभी ऑफ़र देखें",
+    "form": {
+      "title": "बैलेंस टॉप अप करें",
+      "amountLabel": "राशि (डॉलर में)",
+      "vipHint": "${threshold} या उससे अधिक पर एक महीने का VIP मिलेगा",
+      "invalidAmount": "${min} से ${max} के बीच पूर्णांक दर्ज करें",
+      "genericError": "टॉप अप पूरा नहीं हो सका, कृपया फिर से कोशिश करें",
+      "success": "बैलेंस में ${amount} जोड़े गए",
+      "successWithVip": "बैलेंस में ${amount} जोड़े गए · VIP महीने मिले: {months}",
+      "submit": "टॉप अप करें",
+      "submitting": "टॉप अप हो रहा है…"
+    },
+    "history": {
+      "title": "लेन-देन का इतिहास",
+      "loading": "लोड हो रहा है…",
+      "empty": "अभी तक कुछ नहीं है",
+      "viewAll": "सभी देखें",
+      "prevPage": "पिछला",
+      "nextPage": "अगला",
+      "pageOf": "पेज {page} / {total}",
+      "colDate": "तारीख",
+      "colDescription": "विवरण",
+      "colType": "प्रकार",
+      "colAmount": "राशि",
+      "colBalance": "बाद का बैलेंस",
+      "types": {
+        "DEPOSIT": "टॉप अप",
+        "AI_DEBIT": "AI उपयोग",
+        "FEATURED_POSTS_PURCHASE": "पोस्ट प्रमोशन",
+        "PINNED_LISTING_PURCHASE": "प्रोफ़ाइल पिन",
+        "STORAGE_OVERAGE_DEBIT": "स्टोरेज",
+        "MONTHLY_FEE": "VIP शुल्क",
+        "PROMO_BONUS": "प्रोमो बोनस",
+        "LECTURE_DEBIT": "लेक्चर नोट्स"
+      },
+      "desc": {
+        "DEPOSIT": "बैलेंस टॉप-अप",
+        "AI_DEBIT": "AI उपयोग",
+        "FEATURED_POSTS_PURCHASE": "पोस्ट हाइलाइट",
+        "PINNED_LISTING_PURCHASE": "ट्यूटर सूची में पिन",
+        "STORAGE_OVERAGE_DEBIT": "स्टोरेज सीमा से अधिक",
+        "MONTHLY_FEE": "मासिक VIP शुल्क",
+        "PROMO_BONUS": "प्रोमो कोड बोनस",
+        "endpoints": {
+          "whiteboard_formula-ai": "विवरण से फ़ॉर्मूला",
+          "whiteboard_formula-photo": "फ़ोटो से फ़ॉर्मूला",
+          "pdf-to-test_photos": "फ़ोटो से टेस्ट",
+          "pdf-to-test": "दस्तावेज़ से टेस्ट",
+          "tests_import-pdf": "PDF से टेस्ट आयात",
+          "teacher_lesson-plan": "पाठ योजना",
+          "teacher_lesson-plan_revise": "पाठ योजना संशोधन"
+        },
+        "LECTURE_DEBIT": "लेक्चर नोट्स"
+      }
+    },
+    "insufficientModal": {
+      "title": "वॉलेट बैलेंस कम है",
+      "message": "इस कार्रवाई को पूरा करने के लिए {amount} कम है",
+      "topUp": "वॉलेट खोलें",
+      "cancel": "रद्द करें"
+    },
+    "topup": {
+      "chooseAmount": "राशि चुनें",
+      "custom": "कस्टम राशि",
+      "customPlaceholder": "राशि दर्ज करें",
+      "bestValue": "सबसे बेहतर",
+      "continue": "जारी रखें",
+      "modalTitle": "भुगतान",
+      "toPayLabel": "कुल राशि",
+      "vipBonusLabel": "VIP मिलेगा",
+      "methodLabel": "भुगतान का तरीका",
+      "methodCard": "बैंक कार्ड",
+      "methodErip": "ERIP",
+      "methodQr": "QR / SBP",
+      "methodPaypal": "PayPal",
+      "methodWallet": "ई-वॉलेट",
+      "payBtn": "{amount} भुगतान करें",
+      "paying": "भुगतान हो रहा है…",
+      "vipMonths": "{count, plural, one {# VIP महीना} other {# VIP महीने}}",
+      "invalidAmount": "{min} से {max} के बीच राशि दर्ज करें"
+    },
+    "chart": {
+      "title": "प्रतिदिन AI खर्च",
+      "totalLabel": "इस अवधि में",
+      "empty": "इन दिनों कोई खर्च नहीं",
+      "prev": "पहले",
+      "next": "बाद में"
+    },
+    "monthlyFee": {
+      "label": "मासिक VIP शुल्क",
+      "title": "{fee} प्रति माह — लेकिन सुविधाओं पर आपका हर खर्च इसमें गिना जाता है",
+      "sub": "जब तक आपका VIP सक्रिय है, महीने में एक बार बैलेंस से {fee} में से उस महीने सुविधाओं पर किया गया खर्च घटाकर काटा जाता है: AI, पिन की गई प्रोफ़ाइल, स्टोरेज। {fee} या अधिक खर्च किया — कुछ नहीं काटा जाता। महीना VIP मिलने के क्षण से गिना जाता है, कैलेंडर से नहीं।",
+      "examplesTitle": "एक महीने के उदाहरण",
+      "exampleSpent": "{amount} खर्च किए",
+      "exampleCharge": "{amount} काटेंगे",
+      "exampleFree": "कुछ नहीं काटेंगे",
+      "progressLabel": "इस महीने सुविधाओं पर खर्च",
+      "progressValue": "{fee} में से {spent}",
+      "period": "वर्तमान महीना: {start} — {end}",
+      "projected": "{date} को काटा जाएगा",
+      "projectedZero": "इस महीने कोई शुल्क नहीं — आप सुविधाओं पर पहले ही {fee} या अधिक खर्च कर चुके हैं",
+      "remainingHint": "सुविधाओं पर {amount} और खर्च करें — शुल्क $0.00 हो जाएगा",
+      "inactive": "अभी VIP सक्रिय नहीं है — कोई शुल्क नहीं। महीना VIP मिलने के क्षण से गिना जाएगा।",
+      "noDebt": "यदि बैलेंस शुल्क से कम है, तो केवल उपलब्ध राशि काटी जाएगी — बैलेंस कभी ऋणात्मक नहीं होता।",
+      "loading": "लोड हो रहा है…",
+      "short": "जब तक VIP सक्रिय है, महीने में एक बार {fee} में से सुविधाओं पर आपका खर्च घटाकर काटा जाता है।",
+      "more": "कटौती के बारे में अधिक",
+      "notCounted": "पोस्ट प्रमोशन का भुगतान अलग से होता है और यह सुविधाओं के खर्च में नहीं गिना जाता।"
+    },
+    "offersLabel": "टॉप-अप और VIP",
+    "receipts": {
+      "title": "नियमित भुगतान",
+      "names": {
+        "VIP_FEE": "VIP",
+        "PINNED_LISTING": "सूची में पिन",
+        "FEATURED_POSTS": "पोस्ट हाइलाइट",
+        "STORAGE": "स्टोरेज"
+      },
+      "subtitles": {
+        "VIP_FEE": "मासिक शुल्क",
+        "PINNED_LISTING": "अवधि के लिए भुगतान",
+        "FEATURED_POSTS": "अवधि के लिए भुगतान",
+        "STORAGE": "7 GB से अधिक — मासिक"
+      },
+      "status": {
+        "ACTIVE": "सक्रिय",
+        "ENDING_SOON": "जल्द समाप्त",
+        "INACTIVE": "निष्क्रिय",
+        "FREE": "निःशुल्क"
+      },
+      "notes": {
+        "chargeOn": "{date} को कटौती",
+        "until": "{date} तक",
+        "inactive": "सक्रिय नहीं",
+        "free": "सीमा के भीतर"
+      },
+      "activeUntil": "{date} तक सक्रिय",
+      "cols": {
+        "item": "मद",
+        "qty": "संख्या",
+        "sum": "राशि"
+      },
+      "lines": {
+        "feeBase": "मासिक VIP शुल्क",
+        "spentAi": "AI सुविधाएँ",
+        "spentPinned": "पिन की गई प्रोफ़ाइल",
+        "spentStorage": "स्टोरेज",
+        "feeCredit": "खर्च से समायोजित",
+        "purchase": "भुगतान",
+        "purchaseMonths": "{months} महीने",
+        "storageUsed": "7 में से {gb} GB उपयोग",
+        "storageOverage": "सीमा से अधिक"
+      },
+      "gb": "{count} GB",
+      "more": "+{count} और",
+      "empty": "अभी कोई भुगतान नहीं",
+      "totalDue": "देय",
+      "totalPaid": "भुगतान किया",
+      "actions": {
+        "details": "विवरण",
+        "topUp": "टॉप अप",
+        "getVip": "VIP लें",
+        "extend": "बढ़ाएँ",
+        "connect": "सक्रिय करें"
+      },
+      "historyTitle": "पिछली कटौतियाँ",
+      "hints": {
+        "VIP_FEE": "मासिक शुल्क में से सुविधाओं (AI, पिन प्रोफ़ाइल, स्टोरेज) पर आपका खर्च घटाया जाता है। धूसर पंक्तियाँ इस महीने का खर्च हैं।",
+        "PINNED_LISTING": "ट्यूटर सूची में पिन के हाल के भुगतान। नया भुगतान वर्तमान अवधि बढ़ाता है।",
+        "FEATURED_POSTS": "पोस्ट हाइलाइट के हाल के भुगतान। नया भुगतान वर्तमान अवधि बढ़ाता है। VIP शुल्क में नहीं गिना जाता।",
+        "STORAGE": "7 GB तक निःशुल्क। सीमा से अधिक होने पर हर शुरू हुए GB का मासिक शुल्क।"
+      }
+    },
+    "balanceLabel": "शेष राशि",
+    "creditRules": "VIP को हर महीने $5 और शेष राशि समाप्त होने पर एक बार $1 मिलता है। खाते में पैसे जोड़ने के लिए व्यवस्थापक से संपर्क करें।"
   }
 }

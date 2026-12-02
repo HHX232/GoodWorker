@@ -5,6 +5,7 @@ import { DevLogoPreview } from './DevLogoPreview'
 import { HeaderSearch } from './HeaderSearch'
 import { NotificationBell } from './NotificationBell'
 import { ChatHeaderIcon } from './ChatHeaderIcon'
+import { WalletBadge } from '@/widgets/Wallet/WalletBadge/WalletBadge'
 import { FilesHeaderIcon } from './FilesHeaderIcon'
 import { PomodoroButton } from '@/widgets/Pomodoro/PomodoroButton'
 import { NavProgress } from '@/shared/ui/NavProgress/NavProgress'
@@ -87,6 +88,7 @@ function Header() {
           <NotificationBell />
           <ChatHeaderIcon />
           <FilesHeaderIcon />
+          <WalletBadge />
         </div>
         <div className={styles.profile_slot}>
           <ProfilePreview />

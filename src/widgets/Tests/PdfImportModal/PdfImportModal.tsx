@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useSession } from 'next-auth/react'
+import { toast } from 'sonner'
 import { DOC_EXTENSIONS, IMAGE_EXTENSIONS, MAX_PHOTOS, isHeic, kindOf } from '@/shared/constants/pdfImport'
 import { convertHeicFiles } from '@/shared/lib/heicConvert'
+import { InsufficientBalanceModal } from '@/widgets/Wallet/InsufficientBalanceModal/InsufficientBalanceModal'
+import { formatCents } from '@/widgets/Wallet/useTopUpForm'
 import styles from './PdfImportModal.module.scss'
 
 // ─── Types ────────────────────────────────────────────────
@@ -170,6 +173,7 @@ export function PdfImportModal({ onClose, onImport, initialFiles }: PdfImportMod
   const [totalPages, setTotalPages] = useState<number | null>(null)
   const [error, setError] = useState<ErrorState | null>(null)
   const [uploadWarning, setUploadWarning] = useState<string | null>(null)
+  const [insufficientBalance, setInsufficientBalance] = useState<{ neededCents: number; availableCents: number } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Free tier: unlimited PDFs, but only ONE doc-format (docx/txt/rtf/odt) file
@@ -239,6 +243,11 @@ export function PdfImportModal({ onClose, onImport, initialFiles }: PdfImportMod
       const data = await res.json()
 
       if (!res.ok) {
+        if (res.status === 402 && data.error === 'INSUFFICIENT_BALANCE') {
+          setInsufficientBalance({ neededCents: data.neededCents, availableCents: data.availableCents })
+          setStep('upload')
+          return
+        }
         if (data.error === 'PAGE_LIMIT_EXCEEDED') {
           setError({
             message: `PDF содержит ${data.pageCount} стр. Лимит для ${data.isVip ? 'VIP' : 'бесплатного'} аккаунта — ${data.limit} стр.`,
@@ -252,6 +261,10 @@ export function PdfImportModal({ onClose, onImport, initialFiles }: PdfImportMod
         }
         setStep('error')
         return
+      }
+
+      if (data.chargedCents > 0) {
+        toast.success(t('chargedToast', { amount: formatCents(data.chargedCents) }))
       }
 
       setProcessingStep(t('step3'))
@@ -513,6 +526,13 @@ export function PdfImportModal({ onClose, onImport, initialFiles }: PdfImportMod
           )}
         </div>
       </div>
+      {insufficientBalance && (
+        <InsufficientBalanceModal
+          neededCents={insufficientBalance.neededCents}
+          availableCents={insufficientBalance.availableCents}
+          onClose={() => setInsufficientBalance(null)}
+        />
+      )}
     </div>
   )
 }

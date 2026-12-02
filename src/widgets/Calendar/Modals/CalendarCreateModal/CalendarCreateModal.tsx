@@ -15,6 +15,8 @@ import {CategorySelect, getCategoryPath, useCategories} from '@/shared/ui/inputs
 import {DateTimePickerField} from '@/shared/ui/Calendar/DateTimePickerField'
 import selectStyles from '@/shared/ui/inputs/SelectUI/SelectUI.module.scss'
 import {SelectUI} from '@/shared/ui/inputs/SelectUI/SelectUI'
+import {InsufficientBalanceModal} from '@/widgets/Wallet/InsufficientBalanceModal/InsufficientBalanceModal'
+import {formatCents} from '@/widgets/Wallet/useTopUpForm'
 
 type Tab = 'event' | 'note' | 'homework'
 
@@ -95,7 +97,6 @@ export function CalendarCreateModal({
   teacherServices,
   teacherStudents = NO_STUDENTS,
   teacherCategoryIds,
-  isVip = false,
   initialStudentId,
 }: CalendarCreateModalProps) {
   const t = useTranslations('calendar.createModal')
@@ -129,6 +130,7 @@ export function CalendarCreateModal({
   const [repeatCount, setRepeatCount] = useState(8)
   const [repeatUntil, setRepeatUntil] = useState('')
   const [additionalNotes, setAdditionalNotes] = useState('')
+  const [insufficientBalance, setInsufficientBalance] = useState<{neededCents: number; availableCents: number} | null>(null)
 
   useEffect(() => {
     if (!studentPickerOpen) return
@@ -249,10 +251,6 @@ export function CalendarCreateModal({
   )
 
   const handleGeneratePlan = async () => {
-    if (!isVip) {
-      toast.error(tPlan('vipToast'))
-      return
-    }
     if (form.studentIds.length !== 1) {
       setStudentFieldError(true)
       toast.error(tPlan(form.studentIds.length ? 'singleStudentRequired' : 'studentRequired'))
@@ -275,8 +273,17 @@ export function CalendarCreateModal({
         body: JSON.stringify({studentId: form.studentIds[0], categoryId: form.categoryId, additionalNotes: additionalNotes.trim() || undefined}),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Failed to generate plan')
       if (request.signal.aborted) return
+      if (!res.ok) {
+        if (res.status === 402 && data.error === 'INSUFFICIENT_BALANCE') {
+          setInsufficientBalance({neededCents: data.neededCents, availableCents: data.availableCents})
+          return
+        }
+        throw new Error(data.error ?? 'Failed to generate plan')
+      }
+      if (data.chargedCents > 0) {
+        toast.success(tPlan('chargedToast', {amount: formatCents(data.chargedCents)}))
+      }
       const plan: LessonPlan = data
       setLessonPlan(plan)
       setForm((prev) => ({
@@ -720,20 +727,11 @@ export function CalendarCreateModal({
         <div className={styles.field}>
           <button
             type='button'
-            className={`${styles.planBtn} ${!isVip ? styles.planBtnLocked : ''}`}
+            className={styles.planBtn}
             onClick={handleGeneratePlan}
             disabled={generatingPlan}
           >
-            {generatingPlan ? (
-              tPlan('generating')
-            ) : (
-              <>
-                {lessonPlan ? tPlan('regenerateButton') : tPlan('button')}
-                {!isVip && (
-                  <span className={styles.vipBadge}>{tPlan('vipBadge')}</span>
-                )}
-              </>
-            )}
+            {generatingPlan ? tPlan('generating') : lessonPlan ? tPlan('regenerateButton') : tPlan('button')}
           </button>
           {lessonPlan && (
             <button
@@ -790,6 +788,13 @@ export function CalendarCreateModal({
         onClose={() => setPlanModalOpen(false)}
         plan={lessonPlan}
         onSave={setLessonPlan}
+      />
+    )}
+    {insufficientBalance && (
+      <InsufficientBalanceModal
+        neededCents={insufficientBalance.neededCents}
+        availableCents={insufficientBalance.availableCents}
+        onClose={() => setInsufficientBalance(null)}
       />
     )}
     </>

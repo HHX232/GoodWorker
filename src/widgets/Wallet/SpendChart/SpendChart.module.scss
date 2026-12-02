@@ -1,0 +1,136 @@
+.card {
+  // Dark 3D world (ForNewDesign/prototypes/wallet-a-3d.html): --card + --line.
+  background: var(--w-card, #1a1c26);
+  border: 1px solid rgba(var(--w-fg-rgb, 255, 255, 255), 0.08);
+  border-radius: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--w-shadow, 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 22px -10px rgba(0, 0, 0, 0.6));
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--w-ink, #f2f3f7);
+}
+
+.total {
+  font-size: 13px;
+  color: var(--w-muted, #9a9aab);
+
+  strong {
+    color: var(--w-ink, #f2f3f7);
+  }
+}
+
+.empty {
+  margin: -4px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--w-muted, #9a9aab);
+}
+
+.chartWrap {
+  width: 100%;
+  height: 220px;
+
+  // Axis/grid colors live here, not in the recharts props, so the chart
+  // follows the wallet's light/dark tokens (see WalletPage.module.scss).
+  :global(.recharts-cartesian-axis-tick-value) {
+    fill: var(--w-muted, #9a9aab);
+  }
+
+  :global(.recharts-cartesian-grid line) {
+    stroke: rgba(var(--w-fg-rgb, 255, 255, 255), 0.08);
+  }
+
+  :global(.recharts-tooltip-cursor) {
+    fill: rgba(var(--w-fg-rgb, 255, 255, 255), 0.04);
+  }
+}
+
+.bar {
+  fill: var(--w-bar, #2e3040);
+}
+
+.barPeak {
+  fill: #ed0606;
+}
+
+// Stub bar for a day with $0 spent (minPointSize) — present but quiet.
+.barZero {
+  fill: rgba(var(--w-fg-rgb, 255, 255, 255), 0.18);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pagerLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--w-muted, #9a9aab);
+}
+
+.pagerBtn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(var(--w-fg-rgb, 255, 255, 255), 0.14);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--w-ink, #f2f3f7);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(var(--w-fg-rgb, 255, 255, 255), 0.06);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--w-surface, #1f2230);
+  border: 1px solid rgba(var(--w-fg-rgb, 255, 255, 255), 0.1);
+  color: var(--w-ink, #f2f3f7);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.tooltipDate {
+  color: var(--w-muted, #9a9aab);
+  font-size: 11px;
+}
+
+.tooltipValue {
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .chartWrap {
+    height: 180px;
+  }
+}

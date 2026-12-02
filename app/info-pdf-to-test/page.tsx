@@ -10,6 +10,8 @@ import { useMe } from '@/features/hooks/User/useMe'
 import { pushDataLayerEvent } from '@/shared/lib/analytics'
 import { convertHeicFiles } from '@/shared/lib/heicConvert'
 import { isHeic } from '@/shared/constants/pdfImport'
+import { InsufficientBalanceModal } from '@/widgets/Wallet/InsufficientBalanceModal/InsufficientBalanceModal'
+import { formatCents } from '@/widgets/Wallet/useTopUpForm'
 
 // ── CSS (ported from ForNewDesign/prototypes/v3-lab.html — hero H4 · steps S3 · errs E1 — with
 //    the lab panel, unused hero/steps/errs variants and blueprint hero stripped out) ──────────
@@ -1504,6 +1506,7 @@ function UploadModal({ modalOpen, onClose, pendingFiles, isLoggedIn }: {
   const [shake, setShake] = useState(false)
   const [isVip, setIsVip] = useState(false)
   const [removeLimit, setRemoveLimit] = useState(false)
+  const [insufficientBalance, setInsufficientBalance] = useState<{ neededCents: number; availableCents: number } | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
@@ -1570,12 +1573,20 @@ function UploadModal({ modalOpen, onClose, pendingFiles, isLoggedIn }: {
 
       if (!res.ok) {
         if (data.vipRequired) { setStep('vip'); return }
+        if (res.status === 402 && data.error === 'INSUFFICIENT_BALANCE') {
+          setInsufficientBalance({ neededCents: data.neededCents, availableCents: data.availableCents })
+          setStep('pick')
+          return
+        }
         fail(t('modal_error_title_default'), data.error ?? `${res.status}`)
         return
       }
 
       setProgress(100)
       setResult(data as TestResult)
+      if (data.chargedCents > 0) {
+        toast.success(t('modal_charged_toast', { amount: formatCents(data.chargedCents) }))
+      }
       pushDataLayerEvent('pdf_to_test_created', {
         is_guest: (data as TestResult).isGuest,
         question_count: (data as TestResult).questions?.length ?? 0,
@@ -1641,12 +1652,20 @@ function UploadModal({ modalOpen, onClose, pendingFiles, isLoggedIn }: {
 
       if (!res.ok) {
         if (data.vipRequired) { setStep('vip'); return }
+        if (res.status === 402 && data.error === 'INSUFFICIENT_BALANCE') {
+          setInsufficientBalance({ neededCents: data.neededCents, availableCents: data.availableCents })
+          setStep('pick')
+          return
+        }
         fail(t('modal_error_title_default'), data.error ?? `${res.status}`)
         return
       }
 
       setProgress(100)
       setResult(data as TestResult)
+      if (data.chargedCents > 0) {
+        toast.success(t('modal_charged_toast', { amount: formatCents(data.chargedCents) }))
+      }
       pushDataLayerEvent('pdf_to_test_created', {
         is_guest: (data as TestResult).isGuest,
         question_count: (data as TestResult).questions?.length ?? 0,
@@ -1923,6 +1942,13 @@ function UploadModal({ modalOpen, onClose, pendingFiles, isLoggedIn }: {
           onChange={e => { onFiles(e.target.files); e.target.value = '' }}
         />
       </div>
+      {insufficientBalance && (
+        <InsufficientBalanceModal
+          neededCents={insufficientBalance.neededCents}
+          availableCents={insufficientBalance.availableCents}
+          onClose={() => setInsufficientBalance(null)}
+        />
+      )}
     </div>
   )
 }

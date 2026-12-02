@@ -8,6 +8,7 @@ import { deleteChunk, pendingChunks } from '../recorder/chunkQueue'
 import { lectureRecorder } from '../recorder/lectureRecorder'
 import { useRecorderState } from '../recorder/useRecorderState'
 import type { ChunkDto, LectureDto, LectureResponse, TariffDto, UploadIssue } from './types'
+import { isBalanceError } from '../billing'
 
 export type Compression = 'none' | 'medium' | 'strong'
 
@@ -257,8 +258,9 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
         else emptyTail.current = { from: range.from, ms: range.ms }
       }
       if (force && !added && empty) toast.info(t('structureEmpty'))
-    } catch {
-      toast.error(t('structureFailed'))
+    } catch (e) {
+      // No money on the balance: the page's InsufficientBalanceModal says so — nothing more here.
+      if (!isBalanceError(e)) toast.error(t('structureFailed'))
     } finally {
       structureBusy.current = false
       setStructuring(false)
@@ -303,6 +305,13 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
           if (autoStructureRef.current) structure()
           continue
         }
+        if (res.status === 402 && data.error === 'INSUFFICIENT_BALANCE') {
+          // Out of money: stop recording; the chunk stays queued and goes up after a top-up
+          // (the page shows InsufficientBalanceModal — see billing.ts).
+          setIssue('balance')
+          await lectureRecorder.stop()
+          break
+        }
         if (res.status === 429 && data.error === 'DAILY_LIMIT') {
           setIssue('limit')
           toast.error(t('dailyLimit', { min: data.maxMinutesPerDay ?? 0 }))
@@ -340,6 +349,11 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
 
   const startRecording = useCallback(async () => {
     if (!lecture) return
+    const access = await fetch(`/api/lecture/${lectureId}?record=1`).catch(() => null)
+    if (!access?.ok) {
+      if (access?.status !== 402) toast.error(t('micFailed'))
+      return
+    }
     const nextSeq = Math.max(-1, ...chunks.map(c => c.seq), ...(await pendingChunks(lectureId)).map(c => c.seq)) + 1
     const ok = await lectureRecorder.start(lectureId, nextSeq, lecture.recordedMs)
     if (!ok) {

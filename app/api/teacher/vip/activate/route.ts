@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}))
     const promoCodeRaw: string | undefined = body.promoCode?.trim().toUpperCase()
 
+    if (!promoCodeRaw) return NextResponse.json({ error: 'INVALID_PROMO' }, { status: 400 })
+
     let vipDays = 30
     let amount = 0
     let promoCodeId: string | undefined

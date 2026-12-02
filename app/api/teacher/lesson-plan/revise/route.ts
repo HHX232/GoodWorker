@@ -1,7 +1,9 @@
-import { prisma } from '@/shared/prisma/prisma'
-import { callAI, parseJSON } from '@/lib/openrouter'
+import { callAIResult, parseJSON } from '@/lib/openrouter'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../../auth'
+import { chargeForAICall, getWalletSessionUser, InsufficientBalanceError, insufficientBalanceResponse, preflightCheck } from '@/shared/lib/wallet/wallet'
+
+const ENDPOINT = 'teacher/lesson-plan/revise'
 
 const SYSTEM_PROMPT = `Ты помогаешь репетитору доработать уже готовый план урока по его пожеланию.
 Тебе дают текущий план (JSON) и текст пожелания учителя.
@@ -41,15 +43,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({error: 'Unauthorized'}, {status: 401})
     }
 
-    const teacher = await prisma.teacher.findUnique({
-      where: {id: session.user.id},
-      select: {isVip: true, vipExpiresAt: true}
-    })
-    const isVip = teacher?.isVip === true && (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
-    if (role !== 'ADMIN' && !isVip) {
-      return NextResponse.json({error: 'VIP only'}, {status: 403})
-    }
-
     const {plan, instructions} = await req.json() as ReviseRequestBody
     if (!plan) {
       return NextResponse.json({error: 'plan required'}, {status: 400})
@@ -64,12 +57,25 @@ ${JSON.stringify({reviewSteps: plan.reviewSteps, activeSteps: plan.activeSteps, 
 Пожелание учителя:
 ${instructions.trim()}`
 
-    const raw = await callAI(SYSTEM_PROMPT, userPrompt, {temperature: 0.3})
+    const payer = await getWalletSessionUser()
+    const at = new Date()
+    if (payer) {
+      try {
+        await preflightCheck(payer, ENDPOINT, SYSTEM_PROMPT.length + userPrompt.length, at)
+      } catch (e) {
+        if (e instanceof InsufficientBalanceError) return insufficientBalanceResponse(e)
+        throw e
+      }
+    }
+
+    const {content: raw, usage} = await callAIResult(SYSTEM_PROMPT, userPrompt, {temperature: 0.3})
     const revised = parseJSON<{
       reviewSteps: {title: string; description: string; status?: string; recommendation?: string}[]
       activeSteps: {title: string; description: string}[]
       upcomingSteps: {title: string; description: string}[]
     }>(raw)
+
+    const chargedCents = payer ? (await chargeForAICall(payer, ENDPOINT, usage, at)).costCents : 0
 
     return NextResponse.json({
       subject: plan.subject,
@@ -78,6 +84,7 @@ ${instructions.trim()}`
       activeSteps: revised.activeSteps ?? plan.activeSteps,
       upcomingSteps: revised.upcomingSteps ?? plan.upcomingSteps,
       generatedAt: plan.generatedAt,
+      chargedCents,
     })
   } catch (error) {
     console.error('[POST /api/teacher/lesson-plan/revise]', error)

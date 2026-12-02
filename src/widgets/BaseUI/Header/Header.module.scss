@@ -294,3 +294,8 @@
 
   button[aria-pressed='true'] { border-color: currentColor; font-weight: 700; }
 }
+
+// ─── Wallet page (full-bleed background right under the header) ──────────────
+:global(html.wallet-page) .wrapper {
+  margin-bottom: 0;
+}

@@ -1355,7 +1355,8 @@
     "errMaxPhotos": "一次最多上传{n}张照片",
     "errOneDocAtATime": "免费版 DOCX/TXT/RTF/ODT 一次只能上传一个文件",
     "dropSubVip": "PDF、DOCX、TXT、RTF、ODT — 数量不限 · 照片（JPG/PNG/WEBP/GIF/HEIC）— 最多{n}张",
-    "errImagesVipOnly": "仅VIP可上传照片"
+    "errImagesVipOnly": "仅VIP可上传照片",
+    "chargedToast": "已扣费 {amount}"
   },
   "notifications": {
     "title": "通知",
@@ -1498,7 +1499,8 @@
     "calendar": "日历",
     "editTest": "编辑测试",
     "forgotPassword": "重置密码",
-    "chats": "聊天"
+    "chats": "聊天",
+    "wallet": "钱包"
   },
   "feedback": {
     "pageTitle": "反馈",
@@ -1619,7 +1621,7 @@
     "tabUsers": "用户",
     "tabContent": "内容",
     "tabComplaints": "投诉与反馈",
-    "tabPromo": "优惠码",
+    "tabPromo": "变现",
     "tabNotifications": "通知",
     "tabVerifications": "验证",
     "tabAdminEmails": "管理员",
@@ -1907,7 +1909,10 @@
     "storageAdminBadge": "管理员",
     "storageAdminQuotaHint": "管理员无需 VIP，配额 {gb} GB。",
     "storageStudentQuota": "学生配额（我的文件）",
-    "storageStudentQuotaHint": "VIP 学生的个人存储：课堂笔记和自己上传的文件。提交到导师文件夹的作业计入导师配额。"
+    "storageStudentQuotaHint": "VIP 学生的个人存储：课堂笔记和自己上传的文件。提交到导师文件夹的作业计入导师配额。",
+    "promoBonusBalanceLabel": "免费附加余额，$",
+    "promoBonusBalanceOptional": "（可选 —— 与 VIP 一同存入钱包）",
+    "promoBonusBalanceBadge": "余额 +{amount}"
   },
   "tutorial": {
     "prev": "上一步",
@@ -2608,7 +2613,51 @@
     "vid_tr5": "能用数字举个例子吗？几何题里见过这种。",
     "vid_tr6": "a = 3, b = 4, 所以 c = √(a² + b²) = √25 = 5。",
     "vid_tr7": "所以这个公式对任何直角三角形都适用！",
-    "vid_tr8": "没错。作业：求直角边为 6 和 8 时的斜边。截止时间——下节课。"
+    "vid_tr8": "没错。作业：求直角边为 6 和 8 时的斜边。截止时间——下节课。",
+    "globe_l1": "课程·React Hooks",
+    "globe_l2": "测验·三角函数",
+    "globe_l3": "帖子·TypeScript 5",
+    "globe_l4": "课程·CSS动画",
+    "globe_l5": "课程·Python基础",
+    "globe_l6": "测验·汉语语法",
+    "globe_l7": "帖子·Git & GitHub",
+    "globe_l8": "课程·SQL查询",
+    "globe_l9": "课程·Next.js 15",
+    "globe_l10": "测验·算法",
+    "globe_l11": "帖子·Node.js 22",
+    "globe_l12": "课程·积分学",
+    "globe_m1": "async/await",
+    "globe_m2": "三角函数",
+    "globe_m3": "useEffect",
+    "globe_m4": "弹性布局",
+    "globe_m5": "定语从句",
+    "globe_m6": "git rebase",
+    "globe_m7": "SQL JOIN",
+    "globe_m8": "闭包",
+    "globe_m9": "解构赋值",
+    "globe_m10": "Promise",
+    "globe_m11": "递归",
+    "globe_m12": "矩阵",
+    "globe_m13": "积分",
+    "globe_m14": "拼写规则",
+    "globe_m15": "REST API",
+    "globe_m16": "useState",
+    "globe_m17": "迪杰斯特拉算法",
+    "globe_m18": "npm包管理",
+    "globe_m19": "对数",
+    "globe_m20": "力学",
+    "globe_m21": "标点符号",
+    "globe_m22": "Docker",
+    "globe_m23": "组合数学",
+    "globe_m24": "光合作用",
+    "globe_m25": "导数",
+    "globe_m26": "正则表达式",
+    "globe_m27": "二叉树",
+    "globe_m28": "电动力学",
+    "globe_m29": "摩尔质量",
+    "globe_m30": "webpack",
+    "globe_m31": "SOLID原则",
+    "globe_m32": "语法分析"
   },
   "CourseFlow": {
     "header": "课程构建器",
@@ -2789,7 +2838,7 @@
     "limits_auth_v": "最多 20 道题 · 支持 PDF + DOCX、TXT、RTF、ODT",
     "limits_vip_label": "VIP",
     "limits_vip_v": "题目数量不限 · 支持所有格式",
-    "limits_vip_price": "价格即将公布",
+    "limits_vip_price": "VIP 每月获赠 5 美元。",
     "limits_vip_buy": "购买 VIP",
     "faq_title": "常见问题速览",
     "faq1_q": "图片和公式怎么处理?",
@@ -2867,7 +2916,8 @@
     "modal_result_save_error": "保存测试失败，请重试",
     "modal_result_save_success": "测试已保存到您的个人资料",
     "modal_result_save_teachers_only": "只有教师账号才能将测试保存到个人资料",
-    "modal_result_saving": "保存中…"
+    "modal_result_saving": "保存中…",
+    "modal_charged_toast": "已扣费 {amount}"
   },
   "Pomodoro": {
     "title": "番茄钟",
@@ -3205,7 +3255,8 @@
       "aiEditPlaceholder": "输入您想要的修改...",
       "aiEditSubmit": "发送",
       "aiEditLoading": "正在应用...",
-      "aiEditError": "应用修改失败"
+      "aiEditError": "应用修改失败",
+      "chargedToast": "已扣费 {amount}"
     },
     "paymentReminder": {
       "eyebrow": "付款",
@@ -3512,7 +3563,8 @@
       "loadingKeyboard": "公式键盘加载中…",
       "cancel": "取消",
       "inserting": "插入中…",
-      "insert": "插入到白板"
+      "insert": "插入到白板",
+      "chargedToast": "已扣费 {amount}"
     },
     "formulaPhoto": {
       "needImage": "需要图片文件（公式照片）",
@@ -3526,7 +3578,8 @@
       "compressing": "压缩中…",
       "recognizing": "识别中…",
       "recognize": "识别",
-      "cancel": "取消"
+      "cancel": "取消",
+      "chargedToast": "已扣费 {amount}"
     },
     "grid": {
       "off": "关闭",
@@ -3664,6 +3717,28 @@
       "tag": "仅限 VIP",
       "quota": "VIP 包含 {gb} GB",
       "open": "打开文件库"
+    },
+    "addons": {
+      "sectionLabel": "增值服务",
+      "featuredPosts": {
+        "checkboxLabel": "让我的帖子获得高亮展示",
+        "desc": "您的帖子会在社区动态中获得醒目样式，更容易被发现。",
+        "monthsLabel": "月数",
+        "buyBtn": "购买",
+        "buying": "购买中…",
+        "activeUntil": "有效期至 {date}"
+      },
+      "pinnedListing": {
+        "eyebrow": "热门服务",
+        "title": "将我置顶在导师列表中",
+        "desc": "在整个有效期内，您的主页会一直置顶在导师目录和排行榜顶部。",
+        "activeUntil": "置顶至 {date}",
+        "buyBtn": "置顶"
+      },
+      "insufficientBalance": "钱包余额不足",
+      "purchaseSuccess": "完成！",
+      "purchaseFailed": "购买失败，请稍后重试。",
+      "monthsCount": "{count, plural, other {# 个月}}"
     }
   },
   "files": {
@@ -4395,7 +4470,21 @@
     "language_auto": "混合",
     "languageHint_ru": "讲座使用俄语",
     "languageHint_en": "讲座使用英语——笔记也用英语",
-    "languageHint_auto": "两种语言，例如英语课：每段录音的语言自动识别，例句和词汇保留英语"
+    "languageHint_auto": "两种语言，例如英语课：每段录音的语言自动识别，例句和词汇保留英语",
+    "stateNoBalance": "余额已用完——充值钱包后可继续录音",
+    "photoErr_INSUFFICIENT_BALANCE": "余额不足——请为钱包充值",
+    "balance": {
+      "title": "余额已用完",
+      "stopped": "录制已停止，已录制内容已保存。请联系管理员充值。",
+      "text": "请联系管理员充值。",
+      "giftTitle": "余额用完了——送您一份小礼物",
+      "giftText": "我们赠送您一点余额，让您能完成手头的事情。",
+      "giftNote": "请联系管理员充值。",
+      "continue": "继续录音",
+      "ok": "谢谢",
+      "topUp": "打开钱包",
+      "close": "关闭"
+    }
   },
   "lecturePromo": {
     "eyebrow": "新工具 · VIP",
@@ -5129,5 +5218,185 @@
     "faq6_a": "已用和可用空间显示在存储的顶部栏中 — 你随时能看到还剩多少。",
     "cta_title": "把学习资料集中到一处",
     "cta_text": "按学生建文件夹、限时访问、提交作业 — 都在同一个 GoodWorker 存储里。"
+  },
+  "wallet": {
+    "title": "钱包",
+    "currentBalance": "当前余额",
+    "zeroBalanceHint": "充值余额",
+    "viewAllOffers": "查看全部优惠",
+    "form": {
+      "title": "充值余额",
+      "amountLabel": "金额（美元）",
+      "vipHint": "充值满 ${threshold} 美元即可获得一个月 VIP",
+      "invalidAmount": "请输入 ${min} 到 ${max} 之间的整数",
+      "genericError": "充值失败，请重试",
+      "success": "已充值 ${amount}",
+      "successWithVip": "已充值 ${amount} · 获得 VIP 月数：{months}",
+      "submit": "充值",
+      "submitting": "充值中…"
+    },
+    "history": {
+      "title": "交易记录",
+      "loading": "加载中…",
+      "empty": "暂无记录",
+      "viewAll": "查看全部",
+      "prevPage": "上一页",
+      "nextPage": "下一页",
+      "pageOf": "第 {page} / {total} 页",
+      "colDate": "日期",
+      "colDescription": "描述",
+      "colType": "类型",
+      "colAmount": "金额",
+      "colBalance": "之后余额",
+      "types": {
+        "DEPOSIT": "充值",
+        "AI_DEBIT": "AI 使用",
+        "FEATURED_POSTS_PURCHASE": "帖子推广",
+        "PINNED_LISTING_PURCHASE": "置顶资料",
+        "STORAGE_OVERAGE_DEBIT": "存储空间",
+        "MONTHLY_FEE": "VIP 月费",
+        "PROMO_BONUS": "促销码奖励",
+        "LECTURE_DEBIT": "讲座笔记"
+      },
+      "desc": {
+        "DEPOSIT": "余额充值",
+        "AI_DEBIT": "AI 使用",
+        "FEATURED_POSTS_PURCHASE": "帖子高亮",
+        "PINNED_LISTING_PURCHASE": "导师列表置顶",
+        "STORAGE_OVERAGE_DEBIT": "存储超额",
+        "MONTHLY_FEE": "VIP 月费",
+        "PROMO_BONUS": "促销码奖励",
+        "endpoints": {
+          "whiteboard_formula-ai": "按描述生成公式",
+          "whiteboard_formula-photo": "按照片识别公式",
+          "pdf-to-test_photos": "照片生成测试",
+          "pdf-to-test": "文档生成测试",
+          "tests_import-pdf": "从 PDF 导入测试",
+          "teacher_lesson-plan": "课程计划",
+          "teacher_lesson-plan_revise": "修改课程计划"
+        },
+        "LECTURE_DEBIT": "讲座笔记"
+      }
+    },
+    "insufficientModal": {
+      "title": "钱包余额不足",
+      "message": "完成此操作还差 {amount}",
+      "topUp": "打开钱包",
+      "cancel": "取消"
+    },
+    "topup": {
+      "chooseAmount": "选择金额",
+      "custom": "自定义金额",
+      "customPlaceholder": "输入金额",
+      "bestValue": "最划算",
+      "continue": "继续",
+      "modalTitle": "支付",
+      "toPayLabel": "应付金额",
+      "vipBonusLabel": "将获得 VIP",
+      "methodLabel": "支付方式",
+      "methodCard": "银行卡",
+      "methodErip": "ERIP",
+      "methodQr": "二维码支付",
+      "methodPaypal": "PayPal",
+      "methodWallet": "电子钱包",
+      "payBtn": "支付 {amount}",
+      "paying": "支付中…",
+      "vipMonths": "{count, plural, other {# 个 VIP 月}}",
+      "invalidAmount": "请输入 {min} 到 {max} 之间的金额"
+    },
+    "chart": {
+      "title": "每日 AI 花费",
+      "totalLabel": "本期合计",
+      "empty": "这些天没有花费",
+      "prev": "更早",
+      "next": "更晚"
+    },
+    "monthlyFee": {
+      "label": "VIP 月费",
+      "title": "每月 {fee} —— 您在功能上的花费全部抵扣",
+      "sub": "VIP 有效期间，每月从余额中扣除 {fee} 减去您当月已在功能上花费的金额：AI、置顶展示、存储空间。当月花费达到 {fee} 或更多 —— 不扣任何费用。月份从您获得 VIP 的那一刻起计算，而不是按日历月。",
+      "examplesTitle": "单月示例",
+      "exampleSpent": "花费 {amount}",
+      "exampleCharge": "扣除 {amount}",
+      "exampleFree": "不扣费",
+      "progressLabel": "本月功能花费",
+      "progressValue": "{spent} / {fee}",
+      "period": "当前月份：{start} — {end}",
+      "projected": "{date} 将扣除",
+      "projectedZero": "本月不收取月费 —— 您在功能上的花费已达到 {fee} 或更多",
+      "remainingHint": "再在功能上花费 {amount}，月费即降为 $0.00",
+      "inactive": "当前 VIP 未激活 —— 不收取月费。月份将从您获得 VIP 时开始计算。",
+      "noDebt": "如果余额不足，只扣除现有金额 —— 余额不会变为负数。",
+      "loading": "加载中…",
+      "short": "VIP 有效期间，每月扣除 {fee} 减去您在功能上的花费。",
+      "more": "了解扣费详情",
+      "notCounted": "帖子推广单独付费，不计入功能花费。"
+    },
+    "offersLabel": "充值与 VIP",
+    "receipts": {
+      "title": "定期付款",
+      "names": {
+        "VIP_FEE": "VIP",
+        "PINNED_LISTING": "列表置顶",
+        "FEATURED_POSTS": "帖子高亮",
+        "STORAGE": "存储空间"
+      },
+      "subtitles": {
+        "VIP_FEE": "月费",
+        "PINNED_LISTING": "按期付费",
+        "FEATURED_POSTS": "按期付费",
+        "STORAGE": "超过 7 GB — 按月"
+      },
+      "status": {
+        "ACTIVE": "生效中",
+        "ENDING_SOON": "即将到期",
+        "INACTIVE": "未启用",
+        "FREE": "免费"
+      },
+      "notes": {
+        "chargeOn": "{date} 扣费",
+        "until": "至 {date}",
+        "inactive": "未开通",
+        "free": "额度以内"
+      },
+      "activeUntil": "有效期至 {date}",
+      "cols": {
+        "item": "项目",
+        "qty": "数量",
+        "sum": "金额"
+      },
+      "lines": {
+        "feeBase": "VIP 月费",
+        "spentAi": "AI 功能",
+        "spentPinned": "列表置顶",
+        "spentStorage": "存储空间",
+        "feeCredit": "花费抵扣",
+        "purchase": "付款",
+        "purchaseMonths": "{months} 个月",
+        "storageUsed": "已用 {gb} GB / 7",
+        "storageOverage": "超出额度"
+      },
+      "gb": "{count} GB",
+      "more": "还有 {count} 项",
+      "empty": "尚无付款",
+      "totalDue": "待扣",
+      "totalPaid": "已付",
+      "actions": {
+        "details": "详情",
+        "topUp": "充值",
+        "getVip": "开通 VIP",
+        "extend": "续期",
+        "connect": "开通"
+      },
+      "historyTitle": "以往扣费",
+      "hints": {
+        "VIP_FEE": "月费减去您已在功能上的花费（AI、列表置顶、存储）。灰色行为本月花费。",
+        "PINNED_LISTING": "导师列表置顶的最近付款。新付款会延长当前期限。",
+        "FEATURED_POSTS": "帖子高亮的最近付款。新付款会延长当前期限。不计入 VIP 月费抵扣。",
+        "STORAGE": "7 GB 以内免费。超出后每个起算的 GB 按月计费。"
+      }
+    },
+    "balanceLabel": "余额",
+    "creditRules": "VIP 每月获赠 5 美元，余额用完时可获得一次性 1 美元。请联系管理员充值。"
   }
 }

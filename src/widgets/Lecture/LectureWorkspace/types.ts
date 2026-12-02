@@ -47,4 +47,5 @@ export interface LectureResponse {
   sttConfigured: boolean
 }
 
-export type UploadIssue = 'offline' | 'busy' | 'stt' | 'limit' | null
+/** `balance` — the wallet ran out: recording stopped, chunks wait in the phone's queue. */
+export type UploadIssue = 'offline' | 'busy' | 'stt' | 'limit' | 'balance' | null

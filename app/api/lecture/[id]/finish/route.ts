@@ -47,7 +47,7 @@ async function finalPass(lectureId: string, hint: string, language: LectureLangu
 export async function POST(_req: NextRequest, { params }: Params) {
   try {
     const { id } = await params
-    const guard = await requireOwnLecture(id, { write: true })
+    const guard = await requireOwnLecture(id, { write: true, ai: true })
     if (guard.response) return guard.response
     const { lecture } = guard
 

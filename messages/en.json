@@ -1647,7 +1647,8 @@
       "aiEditPlaceholder": "Describe the changes you want...",
       "aiEditSubmit": "Send",
       "aiEditLoading": "Applying...",
-      "aiEditError": "Failed to apply changes"
+      "aiEditError": "Failed to apply changes",
+      "chargedToast": "Charged {amount}"
     },
     "paymentReminder": {
       "eyebrow": "Payment",
@@ -1747,7 +1748,8 @@
     "errMaxPhotos": "You can upload up to {n} photos at a time",
     "errOneDocAtATime": "On the free plan, DOCX/TXT/RTF/ODT — only one file at a time",
     "dropSubVip": "PDF, DOCX, TXT, RTF, ODT — any number · Photos (JPG/PNG/WEBP/GIF/HEIC) — up to {n}",
-    "errImagesVipOnly": "Photo upload is available for VIP only"
+    "errImagesVipOnly": "Photo upload is available for VIP only",
+    "chargedToast": "Charged {amount}"
   },
   "card": {
     "readFullPost": "Read full post",
@@ -1786,7 +1788,8 @@
     "calendar": "Calendar",
     "editTest": "Edit Test",
     "forgotPassword": "Reset Password",
-    "chats": "Chats"
+    "chats": "Chats",
+    "wallet": "Wallet"
   },
   "feedback": {
     "pageTitle": "Feedback",
@@ -1907,7 +1910,7 @@
     "tabUsers": "Users",
     "tabContent": "Content",
     "tabComplaints": "Complaints & Feedback",
-    "tabPromo": "Promo codes",
+    "tabPromo": "Monetization",
     "tabNotifications": "Notifications",
     "tabVerifications": "Verifications",
     "tabAdminEmails": "Administrators",
@@ -2195,7 +2198,10 @@
     "storageAdminBadge": "Admin",
     "storageAdminQuotaHint": "Admins get {gb} GB without VIP.",
     "storageStudentQuota": "Student quota (My files)",
-    "storageStudentQuotaHint": "A VIP student's own drive: lecture notes and their own uploads. Homework in a tutor's folders counts toward the tutor's quota."
+    "storageStudentQuotaHint": "A VIP student's own drive: lecture notes and their own uploads. Homework in a tutor's folders counts toward the tutor's quota.",
+    "promoBonusBalanceLabel": "Free extra balance, $",
+    "promoBonusBalanceOptional": "(optional — credited to the wallet together with VIP)",
+    "promoBonusBalanceBadge": "+{amount} balance"
   },
   "tutorial": {
     "prev": "Back",
@@ -2896,7 +2902,51 @@
     "vid_tr5": "Can we do an example with numbers? I've seen this in geometry problems.",
     "vid_tr6": "a = 3, b = 4, so c = √(a² + b²) = √25 = 5.",
     "vid_tr7": "So the formula works for any right triangle!",
-    "vid_tr8": "Exactly. Homework: find the hypotenuse for legs 6 and 8. Deadline — next lesson."
+    "vid_tr8": "Exactly. Homework: find the hypotenuse for legs 6 and 8. Deadline — next lesson.",
+    "globe_l1": "Course · React Hooks",
+    "globe_l2": "Test · Trigonometry",
+    "globe_l3": "Post · TypeScript 5",
+    "globe_l4": "Lesson · CSS Animations",
+    "globe_l5": "Course · Python Basics",
+    "globe_l6": "Test · English Grammar",
+    "globe_l7": "Post · Git & GitHub",
+    "globe_l8": "Lesson · SQL Queries",
+    "globe_l9": "Course · Next.js 15",
+    "globe_l10": "Test · Algorithms",
+    "globe_l11": "Post · Node.js 22",
+    "globe_l12": "Lesson · Integrals",
+    "globe_m1": "async/await",
+    "globe_m2": "trigonometry",
+    "globe_m3": "useEffect",
+    "globe_m4": "flexbox",
+    "globe_m5": "participial clause",
+    "globe_m6": "git rebase",
+    "globe_m7": "SQL JOIN",
+    "globe_m8": "closures",
+    "globe_m9": "destructuring",
+    "globe_m10": "promises",
+    "globe_m11": "recursion",
+    "globe_m12": "matrices",
+    "globe_m13": "integrals",
+    "globe_m14": "spelling rules",
+    "globe_m15": "REST API",
+    "globe_m16": "useState",
+    "globe_m17": "Dijkstra's algorithm",
+    "globe_m18": "npm packages",
+    "globe_m19": "logarithms",
+    "globe_m20": "mechanics",
+    "globe_m21": "punctuation",
+    "globe_m22": "Docker",
+    "globe_m23": "combinatorics",
+    "globe_m24": "photosynthesis",
+    "globe_m25": "derivative",
+    "globe_m26": "regex",
+    "globe_m27": "binary tree",
+    "globe_m28": "electrodynamics",
+    "globe_m29": "molar mass",
+    "globe_m30": "webpack",
+    "globe_m31": "SOLID principles",
+    "globe_m32": "syntax analysis"
   },
   "CourseFlow": {
     "header": "Course builder",
@@ -3077,7 +3127,7 @@
     "limits_auth_v": "up to 20 questions · PDF + DOCX, TXT, RTF, ODT",
     "limits_vip_label": "VIP",
     "limits_vip_v": "No question limit · all formats",
-    "limits_vip_price": "Price coming soon",
+    "limits_vip_price": "VIP receives $5 each month.",
     "limits_vip_buy": "Get VIP",
     "faq_title": "Quick answers",
     "faq1_q": "What about images and formulas?",
@@ -3155,7 +3205,8 @@
     "modal_result_save_error": "Failed to save the test — try again",
     "modal_result_save_success": "Test saved to your profile",
     "modal_result_save_teachers_only": "Only tutor accounts can save tests to a profile",
-    "modal_result_saving": "Saving…"
+    "modal_result_saving": "Saving…",
+    "modal_charged_toast": "Charged {amount}"
   },
   "Pomodoro": {
     "title": "Pomodoro",
@@ -3539,7 +3590,8 @@
       "loadingKeyboard": "Loading formula keyboard…",
       "cancel": "Cancel",
       "inserting": "Inserting…",
-      "insert": "Insert onto board"
+      "insert": "Insert onto board",
+      "chargedToast": "Charged {amount}"
     },
     "formulaPhoto": {
       "needImage": "An image file is needed (a photo of the formula)",
@@ -3553,7 +3605,8 @@
       "compressing": "Compressing…",
       "recognizing": "Recognizing…",
       "recognize": "Recognize",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "chargedToast": "Charged {amount}"
     },
     "grid": {
       "off": "Off",
@@ -3691,6 +3744,28 @@
       "tag": "VIP only",
       "quota": "{gb} GB included with VIP",
       "open": "Open the library"
+    },
+    "addons": {
+      "sectionLabel": "Add-ons",
+      "featuredPosts": {
+        "checkboxLabel": "Highlight my posts",
+        "desc": "Your posts get a visible highlight in the community feed — easier to spot among the rest.",
+        "monthsLabel": "Months",
+        "buyBtn": "Buy",
+        "buying": "Buying…",
+        "activeUntil": "Active until {date}"
+      },
+      "pinnedListing": {
+        "eyebrow": "Popular",
+        "title": "Pin me in the tutors list",
+        "desc": "Your profile stays pinned at the top of the tutors catalog and rankings for the whole duration.",
+        "activeUntil": "Pinned until {date}",
+        "buyBtn": "Pin me"
+      },
+      "insufficientBalance": "Wallet balance is too low",
+      "purchaseSuccess": "Done!",
+      "purchaseFailed": "Couldn't complete the purchase, please try again later.",
+      "monthsCount": "{count, plural, one {# month} other {# months}}"
     }
   },
   "files": {
@@ -4422,7 +4497,21 @@
     "language_auto": "Mixed",
     "languageHint_ru": "The lecture is in Russian",
     "languageHint_en": "The lecture is in English — so are the notes",
-    "languageHint_auto": "Two languages, e.g. an English class: each piece of the recording is detected on its own, examples and vocabulary stay in English"
+    "languageHint_auto": "Two languages, e.g. an English class: each piece of the recording is detected on its own, examples and vocabulary stay in English",
+    "stateNoBalance": "Balance is empty — top up your wallet to keep recording",
+    "photoErr_INSUFFICIENT_BALANCE": "Not enough money on the balance — top up your wallet",
+    "balance": {
+      "title": "Your balance has run out",
+      "stopped": "Recording stopped. Your recorded chunks are saved. Contact an administrator for a top-up.",
+      "text": "Contact an administrator for a top-up.",
+      "giftTitle": "Out of balance — here’s a gift",
+      "giftText": "We’re giving you a small balance so you can finish what you’re doing.",
+      "giftNote": "Contact an administrator for a top-up.",
+      "continue": "Continue recording",
+      "ok": "Thanks",
+      "topUp": "Open wallet",
+      "close": "Close"
+    }
   },
   "lecturePromo": {
     "eyebrow": "New tool · VIP",
@@ -5156,5 +5245,185 @@
     "faq6_a": "Used and available space is shown in the storage’s top bar — you always see how much is left.",
     "cta_title": "Bring your study materials together in one place",
     "cta_text": "Folders per student, time-limited access and submitting work — in a single GoodWorker storage."
+  },
+  "wallet": {
+    "title": "Wallet",
+    "currentBalance": "Current balance",
+    "zeroBalanceHint": "Top up your balance",
+    "viewAllOffers": "View all offers",
+    "form": {
+      "title": "Top up balance",
+      "amountLabel": "Amount in dollars",
+      "vipHint": "${threshold}+ grants a month of VIP",
+      "invalidAmount": "Enter a whole number between ${min} and ${max}",
+      "genericError": "Couldn't complete the top-up, please try again",
+      "success": "Balance topped up by ${amount}",
+      "successWithVip": "Balance topped up by ${amount} · VIP months granted: {months}",
+      "submit": "Top up",
+      "submitting": "Topping up…"
+    },
+    "history": {
+      "title": "Transaction history",
+      "loading": "Loading…",
+      "empty": "Nothing here yet",
+      "viewAll": "View all",
+      "prevPage": "Previous",
+      "nextPage": "Next",
+      "pageOf": "Page {page} of {total}",
+      "colDate": "Date",
+      "colDescription": "Description",
+      "colType": "Type",
+      "colAmount": "Amount",
+      "colBalance": "Balance after",
+      "types": {
+        "DEPOSIT": "Top-up",
+        "AI_DEBIT": "AI usage",
+        "FEATURED_POSTS_PURCHASE": "Featured posts",
+        "PINNED_LISTING_PURCHASE": "Pinned listing",
+        "STORAGE_OVERAGE_DEBIT": "Storage",
+        "MONTHLY_FEE": "VIP fee",
+        "PROMO_BONUS": "Promo bonus",
+        "LECTURE_DEBIT": "Lecture notes"
+      },
+      "desc": {
+        "DEPOSIT": "Balance top-up",
+        "AI_DEBIT": "AI usage",
+        "FEATURED_POSTS_PURCHASE": "Post highlighting",
+        "PINNED_LISTING_PURCHASE": "Pinned in the tutors list",
+        "STORAGE_OVERAGE_DEBIT": "Storage over quota",
+        "MONTHLY_FEE": "Monthly VIP fee",
+        "PROMO_BONUS": "Promo code bonus",
+        "endpoints": {
+          "whiteboard_formula-ai": "Formula from description",
+          "whiteboard_formula-photo": "Formula from photo",
+          "pdf-to-test_photos": "Test from photos",
+          "pdf-to-test": "Test from document",
+          "tests_import-pdf": "Test import from PDF",
+          "teacher_lesson-plan": "Lesson plan",
+          "teacher_lesson-plan_revise": "Lesson plan revision"
+        },
+        "LECTURE_DEBIT": "Lecture notes"
+      }
+    },
+    "insufficientModal": {
+      "title": "Wallet balance is too low",
+      "message": "You're short {amount} to complete this action",
+      "topUp": "Open wallet",
+      "cancel": "Cancel"
+    },
+    "topup": {
+      "chooseAmount": "Choose an amount",
+      "custom": "Custom amount",
+      "customPlaceholder": "Enter amount",
+      "bestValue": "Best value",
+      "continue": "Continue",
+      "modalTitle": "Payment",
+      "toPayLabel": "Total",
+      "vipBonusLabel": "VIP granted",
+      "methodLabel": "Payment method",
+      "methodCard": "Bank card",
+      "methodErip": "ERIP",
+      "methodQr": "SBP / QR",
+      "methodPaypal": "PayPal",
+      "methodWallet": "E-wallet",
+      "payBtn": "Pay {amount}",
+      "paying": "Paying…",
+      "vipMonths": "{count, plural, one {# VIP month} other {# VIP months}}",
+      "invalidAmount": "Enter an amount between {min} and {max}"
+    },
+    "chart": {
+      "title": "AI spend by day",
+      "totalLabel": "This period",
+      "empty": "No spend on these days",
+      "prev": "Earlier",
+      "next": "Later"
+    },
+    "monthlyFee": {
+      "label": "Monthly VIP fee",
+      "title": "{fee} a month — but everything you spend on features counts toward it",
+      "sub": "While your VIP is active, once a month we debit {fee} minus what you already spent on features that month: AI, pinned listing, storage. Spent {fee} or more — nothing is debited. The month is counted from the moment you got VIP, not by the calendar.",
+      "examplesTitle": "Examples for one month",
+      "exampleSpent": "Spent {amount}",
+      "exampleCharge": "We debit {amount}",
+      "exampleFree": "Nothing debited",
+      "progressLabel": "Spent on features this month",
+      "progressValue": "{spent} of {fee}",
+      "period": "Current month: {start} — {end}",
+      "projected": "To be debited on {date}",
+      "projectedZero": "No fee this month — you have already spent {fee} or more on features",
+      "remainingHint": "Spend {amount} more on features and the fee drops to $0.00",
+      "inactive": "VIP is not active right now — no fee applies. The month starts counting from the moment you get VIP.",
+      "noDebt": "If your balance is lower than the fee, we only take what is there — the balance never goes negative.",
+      "loading": "Loading…",
+      "short": "While VIP is active, once a month we debit {fee} minus what you spent on features.",
+      "more": "More about debits",
+      "notCounted": "Post promotion is paid separately and does not count toward feature spending."
+    },
+    "offersLabel": "Top-up and VIP",
+    "receipts": {
+      "title": "Recurring payments",
+      "names": {
+        "VIP_FEE": "VIP",
+        "PINNED_LISTING": "Pinned listing",
+        "FEATURED_POSTS": "Post highlighting",
+        "STORAGE": "Storage"
+      },
+      "subtitles": {
+        "VIP_FEE": "Monthly fee",
+        "PINNED_LISTING": "Paid per period",
+        "FEATURED_POSTS": "Paid per period",
+        "STORAGE": "Over 7 GB — monthly"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "ENDING_SOON": "Ending soon",
+        "INACTIVE": "Inactive",
+        "FREE": "Free"
+      },
+      "notes": {
+        "chargeOn": "Debit on {date}",
+        "until": "Until {date}",
+        "inactive": "Not active",
+        "free": "Within quota"
+      },
+      "activeUntil": "Active until {date}",
+      "cols": {
+        "item": "Item",
+        "qty": "Qty",
+        "sum": "Amount"
+      },
+      "lines": {
+        "feeBase": "VIP monthly fee",
+        "spentAi": "AI features",
+        "spentPinned": "Pinned listing",
+        "spentStorage": "Storage",
+        "feeCredit": "Credited from spend",
+        "purchase": "Payment",
+        "purchaseMonths": "{months} mo.",
+        "storageUsed": "{gb} GB of 7 used",
+        "storageOverage": "Over quota"
+      },
+      "gb": "{count} GB",
+      "more": "+{count} more",
+      "empty": "Nothing paid yet",
+      "totalDue": "Due",
+      "totalPaid": "Paid",
+      "actions": {
+        "details": "Details",
+        "topUp": "Top up",
+        "getVip": "Get VIP",
+        "extend": "Extend",
+        "connect": "Activate"
+      },
+      "historyTitle": "Previous debits",
+      "hints": {
+        "VIP_FEE": "The monthly fee minus what you already spent on features (AI, pinned listing, storage). Grey lines are your spend this month.",
+        "PINNED_LISTING": "Latest payments for pinning in the tutors list. A new payment extends the current period.",
+        "FEATURED_POSTS": "Latest payments for post highlighting. A new payment extends the current period. Does not count toward the VIP fee.",
+        "STORAGE": "Free up to 7 GB. Above the quota, each started gigabyte is billed once a month."
+      }
+    },
+    "balanceLabel": "Balance",
+    "creditRules": "VIP receives $5 each month and a one-time $1 gift when the balance runs out. Contact an administrator for top-ups."
   }
 }

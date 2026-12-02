@@ -1,9 +1,12 @@
 import { prisma } from '@/shared/prisma/prisma'
-import { callAI, parseJSON } from '@/lib/openrouter'
+import { callAIResult, parseJSON } from '@/lib/openrouter'
 import { CATEGORY_ROOT_SLUG_TO_SUBJECT } from '@/lib/curriculumSubjects'
 import { getCurriculumContextForPrompt } from '@/lib/curriculumContext'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
+import { chargeForAICall, getWalletSessionUser, InsufficientBalanceError, insufficientBalanceResponse, preflightCheck } from '@/shared/lib/wallet/wallet'
+
+const ENDPOINT = 'teacher/lesson-plan'
 
 const SYSTEM_PROMPT = `Ты — опытный ассистент репетитора. Тебе дают историю ученика (ошибки, результаты тестов, пройденные шаги курса) и предмет урока.
 Твоя задача — составить черновой план следующего занятия.
@@ -78,15 +81,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({error: 'Unauthorized'}, {status: 401})
     }
     const teacherId = session.user.id
-
-    const teacher = await prisma.teacher.findUnique({
-      where: {id: teacherId},
-      select: {isVip: true, vipExpiresAt: true}
-    })
-    const isVip = teacher?.isVip === true && (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
-    if (role !== 'ADMIN' && !isVip) {
-      return NextResponse.json({error: 'VIP only'}, {status: 403})
-    }
 
     const {studentId, categoryId, additionalNotes} = await req.json() as LessonPlanRequestBody
     if (!studentId) {
@@ -197,7 +191,19 @@ ${roadmapBlock}${additionalNotes?.trim() ? `
 ${additionalNotes.trim()}` : ''}`
 
     const systemPrompt = curriculumBlock ? `${SYSTEM_PROMPT}\n\n${curriculumBlock}` : SYSTEM_PROMPT
-    const raw = await callAI(systemPrompt, userPrompt, {temperature: 0.3})
+
+    const payer = await getWalletSessionUser()
+    const at = new Date()
+    if (payer) {
+      try {
+        await preflightCheck(payer, ENDPOINT, systemPrompt.length + userPrompt.length, at)
+      } catch (e) {
+        if (e instanceof InsufficientBalanceError) return insufficientBalanceResponse(e)
+        throw e
+      }
+    }
+
+    const {content: raw, usage} = await callAIResult(systemPrompt, userPrompt, {temperature: 0.3})
     const plan = parseJSON<{
       subject: string
       summary: string
@@ -206,13 +212,16 @@ ${additionalNotes.trim()}` : ''}`
       upcomingSteps: {title: string; description: string}[]
     }>(raw)
 
+    const chargedCents = payer ? (await chargeForAICall(payer, ENDPOINT, usage, at)).costCents : 0
+
     return NextResponse.json({
       subject: subject || plan.subject || 'Общий урок',
       summary: plan.summary ?? '',
       reviewSteps: plan.reviewSteps ?? [],
       activeSteps: plan.activeSteps ?? [],
       upcomingSteps: plan.upcomingSteps ?? [],
-      generatedAt: new Date().toISOString()
+      generatedAt: new Date().toISOString(),
+      chargedCents,
     })
   } catch (error) {
     console.error('[POST /api/teacher/lesson-plan]', error)

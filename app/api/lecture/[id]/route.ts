@@ -17,8 +17,10 @@ const MAX_DOC_BYTES = 4 * 1024 * 1024
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
     const { id } = await params
-    const guard = await requireOwnLecture(id)
+    const record = _req.nextUrl.searchParams.get("record") === "1"
+    const guard = await requireOwnLecture(id, record ? { write: true, ai: true } : {})
     if (guard.response) return guard.response
+    if (record) return NextResponse.json({ ok: true })
     const { lecture, user } = guard
     const [chunks, tariff, access] = await Promise.all([
       prisma.lectureChunk.findMany({
