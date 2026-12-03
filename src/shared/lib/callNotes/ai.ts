@@ -34,7 +34,7 @@ export async function readBoard(opts: { lectureId: string; lecture: string; outl
   const outline = opts.outline.slice(-80).map((t, i, arr) => `[${opts.outline.length - arr.length + i}] ${t.slice(0, 220)}`).join('\n')
   const prompt = `${opts.lecture}\n\nКонспект (блоки):\n${outline || '(конспект пока пуст)'}\n\n${opts.photos.length > 1 ? `Доска в ${opts.photos.length} кусках.` : 'Доска одним снимком.'}`
   const raw = await callVisionAI(BOARD_SYSTEM, opts.photos, prompt, { temperature: 0.1, maxTokens: 5000, onUsage: u => { usage = u } })
-  await addUsage(opts.lectureId, usage)
+  await addUsage(opts.lectureId, usage, 'callAuto')
   let items: unknown
   try { items = parseJSON<{ items?: unknown }>(raw).items } catch { return [] }
   if (!Array.isArray(items)) return []
@@ -64,7 +64,7 @@ export async function tidySections(opts: { lectureId: string; context: string; b
   let usage: AIUsage | null = null
   const list = opts.blocks.map(b => `[${b.n}] ${b.text.slice(0, 1500)}`).join('\n')
   const raw = await callAI(TIDY_SYSTEM, `${opts.context}\n\nНовые блоки конспекта:\n${list}`, { temperature: 0.1, maxTokens: 4000, onUsage: u => { usage = u } })
-  await addUsage(opts.lectureId, usage)
+  await addUsage(opts.lectureId, usage, 'callAuto')
   const known = new Set(opts.blocks.map(b => b.n))
   try {
     const parsed = parseJSON<{ remove?: unknown; replace?: unknown }>(raw)

@@ -1,6 +1,6 @@
 import { callAI, callVisionAI, type AIUsage } from '@/lib/openrouter'
 import { prisma } from '@/shared/prisma/prisma'
-import { getLectureSettings, lectureCostKopecks } from './pricing'
+import { chargeLectureAI, getLectureSettings, lectureCostKopecks } from './pricing'
 
 // Every /lecture AI call goes to DeepSeek (text: deepseek-chat, photos: the
 // vision model). The house markdown dialect is parsed by markdownToDoc.ts.
@@ -77,7 +77,7 @@ ${CONTEXT_RULE}
 
 ${DIALECT}`
 
-export async function addUsage(lectureId: string, usage: AIUsage | null): Promise<void> {
+export async function addUsage(lectureId: string, usage: AIUsage | null, source: 'lecture' | 'callAuto' = 'lecture'): Promise<void> {
   if (!usage) return
   const lecture = await prisma.lectureNote.update({
     where: { id: lectureId },
@@ -88,6 +88,7 @@ export async function addUsage(lectureId: string, usage: AIUsage | null): Promis
     where: { id: lectureId },
     data: { costKopecks: lectureCostKopecks(tariff, lecture.recordedMs, lecture.aiPromptTokens, lecture.aiCompletionTokens) },
   })
+  if (source === 'lecture') await chargeLectureAI(lectureId, usage)
 }
 
 export function stripFence(s: string): string {
@@ -130,7 +131,7 @@ ${CONTEXT_RULE}
 Верни ТОЛЬКО очищенный текст, без пояснений и кавычек. Если во фрагменте нет ни одной осмысленной фразы преподавателя — верни пустую строку.`
 
 /** Pass 1: dirty STT text → what the teacher actually said (fixed words, no junk). */
-export async function cleanTranscript(opts: { lectureId: string; context: string; transcript: string }): Promise<string> {
+export async function cleanTranscript(opts: { source?: 'lecture' | 'callAuto'; lectureId: string; context: string; transcript: string }): Promise<string> {
   let usage: AIUsage | null = null
   const prompt = `${opts.context || 'КОНТЕКСТ ЛЕКЦИИ: пока неизвестен — определи по расшифровке.'}
 
@@ -139,7 +140,7 @@ export async function cleanTranscript(opts: { lectureId: string; context: string
 ${opts.transcript}
 """`
   const raw = await callAI(CLEAN_SYSTEM, prompt, { json: false, temperature: 0.1, maxTokens: 4000, onUsage: u => { usage = u } })
-  await addUsage(opts.lectureId, usage)
+  await addUsage(opts.lectureId, usage, opts.source)
   return stripFence(raw).replace(/^"""|"""$/g, '').trim()
 }
 
@@ -159,7 +160,7 @@ const COMPRESSION_RULE: Record<Compression, string> = {
  * `continues` when the fragment only adds to that earlier topic (strict, see STRUCTURE_SYSTEM);
  * null — the usual case — means "after everything".
  */
-export async function structureTranscript(opts: { lectureId: string; context: string; previousNotes: string; transcript: string; compression?: Compression; sections?: string[] }): Promise<{ markdown: string; context: unknown; continues: number | null }> {
+export async function structureTranscript(opts: { source?: 'lecture' | 'callAuto'; lectureId: string; context: string; previousNotes: string; transcript: string; compression?: Compression; sections?: string[] }): Promise<{ markdown: string; context: unknown; continues: number | null }> {
   let usage: AIUsage | null = null
   const sections = (opts.sections ?? []).slice(0, 60)
   const prompt = `${opts.context || 'КОНТЕКСТ ЛЕКЦИИ: пока неизвестен — определи по расшифровке.'}
@@ -179,7 +180,7 @@ ${COMPRESSION_RULE[opts.compression ?? 'none']}
 ${opts.transcript}
 """`
   const raw = await callAI(STRUCTURE_SYSTEM, prompt, { temperature: 0.2, maxTokens: 3000, onUsage: u => { usage = u } })
-  await addUsage(opts.lectureId, usage)
+  await addUsage(opts.lectureId, usage, opts.source)
   try {
     const parsed = JSON.parse(raw.trim().replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim()) as { markdown?: unknown; context?: unknown; continues?: unknown }
     const c = parsed.continues

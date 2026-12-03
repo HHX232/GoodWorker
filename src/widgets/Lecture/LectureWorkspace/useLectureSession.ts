@@ -300,7 +300,7 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
           const dto: ChunkDto = { seq: c.seq, startMs: c.startMs, durationMs: c.durationMs, text: data.text ?? '', isFinal: false, hasAudio: true }
           received.current.set(c.seq, dto)
           setChunks(prev => [...prev.filter(p => p.seq !== c.seq), dto].sort((a, b) => a.seq - b.seq))
-          setLecture(l => l && { ...l, recordedMs: data.recordedMs ?? l.recordedMs, costKopecks: data.costKopecks ?? l.costKopecks })
+          setLecture(l => l && { ...l, recordedMs: data.recordedMs ?? l.recordedMs, chargedCents: data.chargedCents ?? l.chargedCents, costKopecks: data.costKopecks ?? l.costKopecks })
           if (data.audioQuotaHit) toast.warning(t('audioQuotaHit'))
           if (autoStructureRef.current) structure()
           continue

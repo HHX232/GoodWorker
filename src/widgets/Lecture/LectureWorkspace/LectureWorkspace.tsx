@@ -169,7 +169,7 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
 
   const lecture = s.lecture
   // Wallet build: what was actually charged (wallet dollars); otherwise the metered estimate in ₽.
-  const cost = `${(lecture.costKopecks / 100).toFixed(2)} ₽`
+  const cost = '$' + ((lecture.chargedCents ?? 0) / 100).toFixed(2)
   const liveChunks = s.chunks.slice(-5)
 
   const recordButton = recording

@@ -2201,7 +2201,9 @@
     "storageStudentQuotaHint": "A VIP student's own drive: lecture notes and their own uploads. Homework in a tutor's folders counts toward the tutor's quota.",
     "promoBonusBalanceLabel": "Free extra balance, $",
     "promoBonusBalanceOptional": "(optional — credited to the wallet together with VIP)",
-    "promoBonusBalanceBadge": "+{amount} balance"
+    "promoBonusBalanceBadge": "+{amount} balance",
+    "telegramLinked": "Telegram connected",
+    "telegramUnlinked": "Telegram not connected"
   },
   "tutorial": {
     "prev": "Back",
@@ -4502,11 +4504,11 @@
     "photoErr_INSUFFICIENT_BALANCE": "Not enough money on the balance — top up your wallet",
     "balance": {
       "title": "Your balance has run out",
-      "stopped": "Recording stopped. Your recorded chunks are saved. Contact an administrator for a top-up.",
-      "text": "Contact an administrator for a top-up.",
+      "stopped": "Recording stopped. Your recorded fragments have been saved.",
+      "text": "Insufficient balance.",
       "giftTitle": "Out of balance — here’s a gift",
       "giftText": "We’re giving you a small balance so you can finish what you’re doing.",
-      "giftNote": "Contact an administrator for a top-up.",
+      "giftNote": "Your one-time gift has been credited.",
       "continue": "Continue recording",
       "ok": "Thanks",
       "topUp": "Open wallet",
@@ -5424,6 +5426,6 @@
       }
     },
     "balanceLabel": "Balance",
-    "creditRules": "VIP receives $5 each month and a one-time $1 gift when the balance runs out. Contact an administrator for top-ups."
+    "creditRules": "VIP gets $5 monthly and a one-time $1 gift when the balance runs out."
   }
 }

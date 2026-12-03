@@ -33,6 +33,7 @@ interface UserItem {
   email: string
   role: 'TEACHER' | 'STUDENT'
   avatarUrl: string | null
+  telegramConnected: boolean
   isVip: boolean
   vipExpiresAt: string | null
   isBanned: boolean
@@ -2150,6 +2151,7 @@ function UserCard({
       <div className={styles.user_info}>
         <div className={styles.user_name}>{item.name}</div>
         <div className={styles.user_email}>{item.email}</div>
+        <div className={styles.user_email}>{t(item.telegramConnected ? 'telegramLinked' : 'telegramUnlinked')}</div>
 
         <div className={styles.user_badges}>
           <span

@@ -129,9 +129,9 @@ async function tick(opts: { user: LectureUser; roomName: string; transcript: str
   let doc: Doc = asDoc(master.docJson)
 
   if (transcript) {
-    const cleaned = await cleanTranscript({ lectureId, context: promptOf(context, master), transcript })
+    const cleaned = await cleanTranscript({ source: 'callAuto', lectureId, context: promptOf(context, master), transcript })
     if (cleaned) {
-      const res = await structureTranscript({ lectureId, context: promptOf(context, master), previousNotes: docTail(doc, 1500), transcript: cleaned, sections: sectionTitles(doc) })
+      const res = await structureTranscript({ source: 'callAuto', lectureId, context: promptOf(context, master), previousNotes: docTail(doc, 1500), transcript: cleaned, sections: sectionTitles(doc) })
       doc = appendSection(doc, markdownToBlocks(res.markdown), seq, res.continues)
       if (res.context) context = mergeContext(context, res.context)
     }
@@ -422,7 +422,7 @@ async function pickFolder(person: Person, lesson: Lesson): Promise<string> {
       const id = pick.folderId ?? (await ensurePath(person, null, [], pick.newPath))
       if (id) return id
     }
-    return studentSubjectFolder(person.id, await ensureLecturesFolder(person.id, CALL_NOTES_FOLDER), lesson.subject)
+    return studentSubjectFolder(person.id, await ensureLecturesFolder(person.id, CALL_NOTES_FOLDER), lesson.subject, true)
   }
   const root = await ensureTutorRootFolder(person.id, CALL_NOTES_FOLDER)
   // Never a folder shared with / pinned to a student who wasn't on this lesson.
@@ -440,7 +440,7 @@ async function pickFolder(person: Person, lesson: Lesson): Promise<string> {
     const inside = pick.newPath[0]?.trim().toLocaleLowerCase('ru') === CALL_NOTES_FOLDER.toLocaleLowerCase('ru') ? pick.newPath.slice(1) : pick.newPath
     id = pick.folderId ?? (await ensurePath(person, root, [root], inside, blocked))
   }
-  id ??= await tutorSubjectFolder(person.id, root, lesson.subject)
+  id ??= await tutorSubjectFolder(person.id, root, lesson.subject, true)
   if (!(await blocked(id))) return id
   return root
 }

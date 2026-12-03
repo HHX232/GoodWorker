@@ -11,6 +11,7 @@ export interface LectureDto {
   language: 'ru' | 'en' | 'auto'
   context: unknown
   recordedMs: number
+  chargedCents: number
   costKopecks: number
   fileId: string | null
   /** Public links (owner only sees these): /lecture/shared/<token>. */

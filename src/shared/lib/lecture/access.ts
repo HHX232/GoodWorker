@@ -43,7 +43,7 @@ export async function requireOwnLecture(id: string, opts: { write?: boolean; ai?
     return { response: NextResponse.json({ error: 'Not found' }, { status: 404 }) }
   }
   if (opts.write && !(await hasLectureAccess(user))) return { response: vipRequired() }
-  if (opts.ai) {
+  if (opts.ai && !user.isAdmin) {
     try { await requireWalletBalance(user) } catch (e) {
       if (e instanceof InsufficientBalanceError) return { response: insufficientBalanceResponse(e) }
       throw e

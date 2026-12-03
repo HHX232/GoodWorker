@@ -10,6 +10,7 @@ interface UserItem {
   email: string
   role: 'STUDENT' | 'TEACHER'
   avatarUrl: string | null
+  telegramConnected: boolean
   isVip: boolean
   vipExpiresAt: string | null
   isBanned: boolean
@@ -60,6 +61,7 @@ export async function GET(req: NextRequest) {
         name: true,
         email: true,
         avatarUrl: true,
+        telegramChatId: true,
         isVip: true,
         vipExpiresAt: true,
         isBanned: true,
@@ -77,6 +79,7 @@ export async function GET(req: NextRequest) {
         name: r.name,
         email: r.email,
         role: 'STUDENT',
+        telegramConnected: r.telegramChatId != null,
         avatarUrl: r.avatarUrl ?? null,
         isVip: r.isVip,
         vipExpiresAt: r.vipExpiresAt ? new Date(r.vipExpiresAt).toISOString() : null,
@@ -98,6 +101,7 @@ export async function GET(req: NextRequest) {
         name: true,
         email: true,
         avatarUrl: true,
+        telegramChatId: true,
         isVip: true,
         vipExpiresAt: true,
         isBanned: true,
@@ -115,6 +119,7 @@ export async function GET(req: NextRequest) {
         name: r.name,
         email: r.email,
         role: 'TEACHER',
+        telegramConnected: r.telegramChatId != null,
         avatarUrl: r.avatarUrl ?? null,
         isVip: r.isVip,
         vipExpiresAt: r.vipExpiresAt ? new Date(r.vipExpiresAt).toISOString() : null,

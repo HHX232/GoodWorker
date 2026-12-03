@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/shared/prisma/prisma'
 import { requireOwnLecture } from '@/shared/lib/lecture/access'
 import { putLectureAudio } from '@/shared/lib/lecture/audio'
-import { getLectureSettings, lectureCostKopecks, minutesRecordedToday } from '@/shared/lib/lecture/pricing'
+import { assertLectureBalance, chargeLectureMinutes, getLectureSettings, lectureCostKopecks, minuteNeedCents, minutesRecordedToday } from '@/shared/lib/lecture/pricing'
+import { InsufficientBalanceError, insufficientBalanceResponse } from '@/shared/lib/wallet/wallet'
 import { ownerFreeBytes } from '@/shared/lib/lecture/quota'
 import { asLectureLanguage, markDoubtful, SttBusyError, transcribe } from '@/shared/lib/lecture/stt'
 import { parseContext, sttHint } from '@/shared/lib/lecture/context'
@@ -30,7 +31,7 @@ function intField(form: FormData, name: string): number | null {
 export async function POST(req: NextRequest, { params }: Params) {
   try {
     const { id } = await params
-    const guard = await requireOwnLecture(id, { write: true, ai: true })
+    const guard = await requireOwnLecture(id, { write: true })
     if (guard.response) return guard.response
     const { lecture, user } = guard
 
@@ -44,12 +45,25 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (seq === null || startMs === null || durationMs === null || durationMs > MAX_CHUNK_MS) return NextResponse.json({ error: 'seq/startMs/durationMs invalid' }, { status: 400 })
 
     const existing = await prisma.lectureChunk.findUnique({ where: { lectureId_seq: { lectureId: id, seq } } })
-    if (existing) return NextResponse.json({ seq, text: existing.finalText ?? existing.draftText, recordedMs: lecture.recordedMs, costKopecks: lecture.costKopecks, duplicate: true })
+    if (existing) {
+      await chargeLectureMinutes(id)
+      return NextResponse.json({ seq, text: existing.finalText ?? existing.draftText, recordedMs: lecture.recordedMs, costKopecks: lecture.costKopecks, duplicate: true })
+    }
     if (lecture.status !== 'RECORDING') return NextResponse.json({ error: 'NOT_RECORDING' }, { status: 409 })
 
     const tariff = await getLectureSettings()
     if (!user.isAdmin && tariff.maxMinutesPerDay > 0 && (await minutesRecordedToday(user.id, user.role)) + durationMs / 60_000 > tariff.maxMinutesPerDay) {
       return NextResponse.json({ error: 'DAILY_LIMIT', maxMinutesPerDay: tariff.maxMinutesPerDay }, { status: 429 })
+    }
+    // Wallet: a chunk that starts a not-yet-paid minute needs that minute on the balance (402 otherwise —
+    // the page stops recording and offers a top-up; the chunk stays in the phone's queue).
+    {
+      try {
+        await assertLectureBalance(lecture, Math.max(1, Math.ceil((lecture.recordedMs + durationMs) / 60_000) > lecture.chargedMinutes ? await minuteNeedCents() : 1))
+      } catch (e) {
+        if (e instanceof InsufficientBalanceError) return insufficientBalanceResponse(e)
+        throw e
+      }
     }
 
     const bytes = Buffer.from(await audio.arrayBuffer())
@@ -93,7 +107,10 @@ export async function POST(req: NextRequest, { params }: Params) {
       data: { recordedMs, costKopecks: lectureCostKopecks(tariff, recordedMs, lecture.aiPromptTokens, lecture.aiCompletionTokens) },
       select: { recordedMs: true, costKopecks: true },
     })
-    return NextResponse.json({ seq, text, ...updated, audioQuotaHit })
+    // The chunk is stored either way — a failed charge is logged, not turned into a lost chunk.
+    await chargeLectureMinutes(id)
+    const charged = await prisma.lectureNote.findUnique({ where: { id }, select: { chargedCents: true } })
+    return NextResponse.json({ seq, text, ...updated, chargedCents: charged?.chargedCents ?? 0, audioQuotaHit })
   } catch (e) {
     console.error('[POST /api/lecture/[id]/chunks]', e)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
