@@ -2202,6 +2202,7 @@
     "promoBonusBalanceLabel": "Free extra balance, $",
     "promoBonusBalanceOptional": "(optional — credited to the wallet together with VIP)",
     "promoBonusBalanceBadge": "+{amount} balance",
+    "telegramAll": "Telegram — all",
     "telegramLinked": "Telegram connected",
     "telegramUnlinked": "Telegram not connected"
   },

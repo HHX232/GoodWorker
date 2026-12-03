@@ -48,7 +48,10 @@ export async function GET(req: NextRequest) {
 
   const vipWhere = status === 'vip' ? { isVip: true } : {}
 
-  const commonWhere = { ...searchWhere, ...bannedWhere, ...vipWhere }
+  const telegram = searchParams.get('telegram')
+  const telegramWhere = telegram === 'linked' ? { telegramChatId: { not: null } }
+    : telegram === 'unlinked' ? { telegramChatId: null } : {}
+  const commonWhere = { ...searchWhere, ...bannedWhere, ...vipWhere, ...telegramWhere }
 
   const students: UserItem[] = []
   const teachers: UserItem[] = []

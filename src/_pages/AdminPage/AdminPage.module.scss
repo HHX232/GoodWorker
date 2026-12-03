@@ -1004,6 +1004,30 @@
   letter-spacing: 0.02em;
 }
 
+.telegram_linked, .telegram_unlinked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.telegram_linked { color: #126139; background: #dff5e8; }
+.telegram_unlinked { color: #923422; background: #ffebe5; }
+
+.telegram_filter {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+  color: #27272a;
+  font: inherit;
+  font-size: 13px;
+}
+
 .user_stats {
   font-size: 11px;
   color: #9CA3AF;

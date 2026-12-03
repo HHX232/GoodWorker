@@ -1,5 +1,6 @@
 'use client'
 
+import { Check, Minus } from 'lucide-react'
 import { NavBar } from '@/widgets/BaseUI'
 import { AdminSidebar, type AdminTab } from './AdminSidebar/AdminSidebar'
 import { StorageAdminTab } from './StorageAdminTab/StorageAdminTab'
@@ -2151,9 +2152,12 @@ function UserCard({
       <div className={styles.user_info}>
         <div className={styles.user_name}>{item.name}</div>
         <div className={styles.user_email}>{item.email}</div>
-        <div className={styles.user_email}>{t(item.telegramConnected ? 'telegramLinked' : 'telegramUnlinked')}</div>
 
         <div className={styles.user_badges}>
+          <span className={item.telegramConnected ? styles.telegram_linked : styles.telegram_unlinked}>
+            {item.telegramConnected ? <Check size={14} aria-hidden /> : <Minus size={14} aria-hidden />}
+            {t(item.telegramConnected ? 'telegramLinked' : 'telegramUnlinked')}
+          </span>
           <span
             className={styles.user_badge}
             style={isTeacher
@@ -2274,6 +2278,8 @@ function UserCard({
 function UsersTab() {
   const t = useTranslations('admin')
   const [search, setSearch] = useState('')
+  const [telegram, setTelegram] = useState('all')
+  const generation = useRef(0)
   const [roleFilter, setRoleFilter] = useState<'all' | 'TEACHER' | 'STUDENT'>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'banned' | 'vip'>('all')
   const [items, setItems] = useState<UserItem[]>([])
@@ -2293,22 +2299,26 @@ function UsersTab() {
     const params = new URLSearchParams({ page: String(p), limit: '20' })
     if (role !== 'all') params.set('role', role)
     if (status !== 'all') params.set('status', status)
+    const current = generation.current
+    if (telegram !== 'all') params.set('telegram', telegram)
     if (q) params.set('q', q)
     const res = await fetch(`/api/admin/users?${params}`)
     if (!res.ok) return
     const data = await res.json()
+    if (current !== generation.current) return
     setItems(prev => replace ? data.items : [...prev, ...data.items])
     setTotal(data.total ?? 0)
     setHasMore(p < data.totalPages)
     setPage(p)
-  }, [])
+  }, [telegram])
 
   // debounced search + filter reload
   useEffect(() => {
+    const current = ++generation.current
+    setLoading(true)
     const t = setTimeout(() => {
-      setLoading(true)
       setItems([])
-      fetchPage(1, search, roleFilter, statusFilter, true).finally(() => setLoading(false))
+      fetchPage(1, search, roleFilter, statusFilter, true).finally(() => { if (current === generation.current) setLoading(false) })
     }, 400)
     return () => clearTimeout(t)
   }, [search, roleFilter, statusFilter, fetchPage])
@@ -2354,6 +2364,11 @@ function UsersTab() {
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
+        <select className={styles.telegram_filter} aria-label="Telegram" value={telegram} onChange={e => setTelegram(e.target.value)}>
+          <option value="all">{t('telegramAll')}</option>
+          <option value="linked">{t('telegramLinked')}</option>
+          <option value="unlinked">{t('telegramUnlinked')}</option>
+        </select>
         <div className={styles.filter_tabs}>
           {ROLE_OPTS.map(o => (
             <button

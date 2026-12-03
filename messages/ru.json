@@ -2202,6 +2202,7 @@
     "promoBonusBalanceLabel": "Бесплатный доп. баланс, $",
     "promoBonusBalanceOptional": "(необязательно — зачислится на кошелёк вместе с VIP)",
     "promoBonusBalanceBadge": "+{amount} на баланс",
+    "telegramAll": "Telegram — все",
     "telegramLinked": "Telegram подключён",
     "telegramUnlinked": "Telegram не подключён"
   },

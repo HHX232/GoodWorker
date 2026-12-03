@@ -1913,6 +1913,7 @@
     "promoBonusBalanceLabel": "免费附加余额，$",
     "promoBonusBalanceOptional": "（可选 —— 与 VIP 一同存入钱包）",
     "promoBonusBalanceBadge": "余额 +{amount}",
+    "telegramAll": "Telegram — 全部",
     "telegramLinked": "已连接 Telegram",
     "telegramUnlinked": "未连接 Telegram"
   },

@@ -1912,6 +1912,7 @@
     "promoBonusBalanceLabel": "मुफ़्त अतिरिक्त बैलेंस, $",
     "promoBonusBalanceOptional": "(वैकल्पिक — VIP के साथ वॉलेट में जमा होगा)",
     "promoBonusBalanceBadge": "+{amount} बैलेंस",
+    "telegramAll": "Telegram — सभी",
     "telegramLinked": "Telegram जुड़ा है",
     "telegramUnlinked": "Telegram नहीं जुड़ा है"
   },
