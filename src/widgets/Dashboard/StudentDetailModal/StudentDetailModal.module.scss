@@ -314,65 +314,49 @@
 
 // ── Errors ──────────────────────────────────────────────────
 
+.errorsModal { max-width: 800px; }
+
+.errorFilters {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  button {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 30px; padding: 3px 9px;
+    border: 0; border-radius: 6px; background: transparent;
+    font: inherit; font-size: 12px; color: #58565f; cursor: pointer;
+    span { font-variant-numeric: tabular-nums; opacity: .8; }
+    &:hover { background: #f5f4f8; }
+    &[aria-pressed='true'] { background: #eeeafa; color: #463987; font-weight: 650; }
+  }
+}
+
 .errorList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  align-items: start;
+  gap: 10px;
 }
-
 .errorCard {
-  position: relative;
-  background: #fff5f5;
-  border: 1px solid #fed7d7;
-  border-radius: 10px;
-  padding: 10px 36px 10px 12px;
+  position: relative; min-width: 0; padding: 12px 14px;
+  border: 1px solid #dedde3; border-radius: 10px;
+  background: white; overflow-wrap: anywhere;
 }
-
-.errorCardFixed {
-  background: #f0fff4;
-  border-color: #c6f6d5;
+.errorMeta { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 6px; margin: 0 20px 8px 0; }
+.errorDate { font-size: 11px; color: #65636d; font-variant-numeric: tabular-nums; }
+.fixedBadge, .markFixedBtn {
+  order: -1; display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 7px; border: 0; border-radius: 5px;
+  font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  &:hover { text-decoration: underline; }
 }
-
-.errorMeta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+.fixedBadge { color: #176345; background: #e8f5ed; }
+.markFixedBtn { color: #944226; background: #fff0e7; }
+.errorCardFixed { border-color: #e0e6e2; }
+.errorComment {
+  margin-top: 9px;
+  summary { cursor: pointer; color: #57516d; font-size: 12px; padding: 3px 0; }
 }
-
-.errorDate {
-  font-size: 10.5px;
-  color: #aaa;
-}
-
-.fixedBadge {
-  font-size: 10px;
-  color: #38a169;
-  background: #c6f6d5;
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  transition: opacity 0.15s;
-
-  &:hover { opacity: 0.75; }
-}
-
-.markFixedBtn {
-  font-size: 10px;
-  color: #999;
-  background: transparent;
-  border: 1px dashed #ccc;
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-
-  &:hover { color: #38a169; border-color: #38a169; }
-}
-
 .commentField {
   width: 100%;
   resize: vertical;
@@ -396,18 +380,10 @@
 }
 
 .errorFragment {
-  font-size: 12.5px;
-  color: #333;
-  font-style: italic;
-  margin-bottom: 4px;
+  margin: 6px 0 8px; padding-left: 9px; border-left: 2px solid #dedbe7;
+  font-size: 12px; line-height: 1.45; color: #5b5763;
 }
-
-.errorDesc {
-  font-size: 12px;
-  color: #666;
-  margin-bottom: 4px;
-}
-
+.errorDesc { font-size: 14px; font-weight: 600; line-height: 1.4; color: #25232a; margin-bottom: 6px; }
 .catRow {
   display: flex;
   flex-wrap: wrap;
@@ -428,9 +404,9 @@
   right: 8px;
   background: none;
   border: none;
-  color: #ccc;
+  color: #77727d;
   cursor: pointer;
-  padding: 4px;
+  padding: 6px;
   border-radius: 5px;
   display: flex;
   align-items: center;
@@ -578,15 +554,16 @@
   .cancelBtn { color: rgba(255,255,255,0.15); &:hover { color: #f87171; } }
   .scheduleLink { border-color: rgba(255,255,255,0.1); color: rgba(255,255,255,0.3); &:hover { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.6); } }
 
-  .errorCard { background: rgba(220,38,38,0.08); border-color: rgba(239,68,68,0.2); }
-  .errorCardFixed { background: rgba(22,163,74,0.08); border-color: rgba(34,197,94,0.2); }
-  .errorDate { color: rgba(255,255,255,0.2); }
-  .errorFragment { color: rgba(255,255,255,0.7); }
-  .errorDesc { color: rgba(255,255,255,0.4); }
-  .catTag { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.35); }
-  .markFixedBtn { color: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.15); &:hover { color: #4ade80; border-color: #4ade80; } }
-  .commentField { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.7); &::placeholder { color: rgba(255,255,255,0.15); } &:focus { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); } }
-  .deleteErrBtn { color: rgba(255,255,255,0.15); &:hover { color: #f87171; } }
+  .errorCard { background: #23242b; border-color: #3e404a; }
+  .errorDate, .deleteErrBtn { color: #b7b6c0; }
+  .errorFragment { color: #c9c8d1; border-color: #51505e; }
+  .errorDesc { color: #eeedf3; }
+  .catTag { background: #34343e; color: #cccbd5; }
+  .markFixedBtn { background: #493126; color: #ffd1b6; }
+  .fixedBadge { background: #203d32; color: #b1e6c6; }
+  .errorComment summary { color: #cbc1ee; }
+  .errorFilters button { color: #cccbd5; &:hover { background: #32313a; } &[aria-pressed='true'] { background: #41395b; color: #e6deff; } }
+  .commentField { background: #303038; color: #eee; &::placeholder { color: #aaa; } &:focus { border-color: #9f92c4; } }
 
   .formLabel { color: rgba(255,255,255,0.3); }
   .formInput { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #e8eaf0; color-scheme: dark; &::placeholder { color: rgba(255,255,255,0.2); } &:focus { border-color: rgba(255,255,255,0.3); } }

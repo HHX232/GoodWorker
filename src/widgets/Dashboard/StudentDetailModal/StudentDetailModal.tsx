@@ -92,6 +92,7 @@ export function StudentDetailModal({
   const [offerOpen, setOfferOpen] = useState(false)
   const [chatLoading, setChatLoading] = useState(false)
   const [student, setStudent] = useState<StudentData | null>(null)
+  const [errorFilter, setErrorFilter] = useState<'all' | 'open' | 'fixed'>('all')
   const [errors, setErrors] = useState<ErrorItem[]>([])
   const [meetings, setMeetings] = useState<Meeting[]>([])
   const [loading, setLoading] = useState(true)
@@ -107,6 +108,14 @@ export function StudentDetailModal({
   const [schedError, setSchedError] = useState<string | null>(null)
   const [schedConflict, setSchedConflict] = useState<{ title: string; scheduledAt: string } | null>(null)
   const [schedSuccess, setSchedSuccess] = useState(false)
+
+  const fixedCount = errors.filter(error => error.isCorrection).length
+  const errorFilters = [
+    { id: 'all', label: t('sdmFilterAll'), count: errors.length },
+    { id: 'open', label: t('sdmFilterOpen'), count: errors.length - fixedCount },
+    { id: 'fixed', label: t('sdmFilterFixed'), count: fixedCount },
+  ] as const
+  const visibleErrors = errors.filter(error => errorFilter === 'all' || error.isCorrection === (errorFilter === 'fixed'))
 
   const modalRef = useRef<HTMLDivElement>(null)
 
@@ -248,7 +257,7 @@ export function StudentDetailModal({
       />
     )}
     <div className={styles.overlay} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className={styles.modal} ref={modalRef}>
+      <div className={`${styles.modal} ${tab === 'errors' ? styles.errorsModal : ''}`} ref={modalRef}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.studentInfo}>
@@ -375,8 +384,18 @@ export function StudentDetailModal({
                   <span>{t('sdmNoErrors')}</span>
                 </div>
               ) : (
+                <>
+                <div className={styles.errorFilters} role="group" aria-label={t('sdmTabErrors')}>
+                  {errorFilters.map(filter => (
+                    <button key={filter.id} type="button" aria-pressed={errorFilter === filter.id}
+                      onClick={() => setErrorFilter(filter.id)}>
+                      {filter.label} <span>{filter.count}</span>
+                    </button>
+                  ))}
+                </div>
+                {!visibleErrors.length && <p className={styles.empty}>{t('sdmFilterEmpty')}</p>}
                 <div className={styles.errorList}>
-                  {errors.map(err => (
+                  {visibleErrors.map(err => (
                     <div key={err.id} className={`${styles.errorCard} ${err.isCorrection ? styles.errorCardFixed : ''}`}>
                       <div className={styles.errorMeta}>
                         <span className={styles.errorDate}>{formatDate(err.createdAt)}</span>
@@ -394,12 +413,12 @@ export function StudentDetailModal({
                             onClick={() => toggleErrorStatus(err.id, true)}
                             title={t('sdmMarkFixedTitle')}
                           >
-                            {t('sdmMarkFixedBadge')}
+                            {t('sdmFilterOpen')}
                           </button>
                         )}
                       </div>
-                      {err.fragment && <div className={styles.errorFragment}>{err.fragment}</div>}
                       {err.description && <div className={styles.errorDesc}>{err.description}</div>}
+                      {err.fragment && <blockquote className={styles.errorFragment}>{err.fragment}</blockquote>}
                       {err.categories.length > 0 && (
                         <div className={styles.catRow}>
                           {err.categories.map(c => (
@@ -407,7 +426,9 @@ export function StudentDetailModal({
                           ))}
                         </div>
                       )}
-                      <textarea
+                      <details className={styles.errorComment}>
+                        <summary>{err.teacherComment || t('sdmAddComment')}</summary>
+                        <textarea aria-label={t('sdmCommentPlaceholder')}
                         className={styles.commentField}
                         defaultValue={err.teacherComment ?? ''}
                         placeholder={t('sdmCommentPlaceholder')}
@@ -418,6 +439,7 @@ export function StudentDetailModal({
                           }
                         }}
                       />
+                      </details>
                       <button className={styles.deleteErrBtn} onClick={() => deleteError(err.id)} title={t('sdmDeleteTitle')}>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                           <polyline points="3 6 5 6 21 6" />
@@ -429,6 +451,7 @@ export function StudentDetailModal({
                     </div>
                   ))}
                 </div>
+                </>
               )}
             </div>
           )}
