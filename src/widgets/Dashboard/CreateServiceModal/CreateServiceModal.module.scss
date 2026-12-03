@@ -247,54 +247,6 @@
   font-weight: 600;
 }
 
-// ── Photo upload ─────────────────────────────────────────────
-
-.photoArea {
-  border: 2px dashed #DADCEB;
-  border-radius: 10px;
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  background-size: cover;
-  background-position: center;
-  position: relative;
-  transition: border-color 0.15s, background-color 0.15s;
-
-  &:hover { border-color: #534AB7; background-color: rgba(83, 74, 183, 0.03); }
-}
-
-.photoPlaceholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: #ABABAB;
-  font-size: 12px;
-  font-weight: 500;
-  pointer-events: none;
-}
-
-.photoRemove {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  width: 24px;
-  height: 24px;
-  font-size: 11px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:hover { background: rgba(0, 0, 0, 0.75); }
-}
-
 // ── Toggle ───────────────────────────────────────────────────
 
 .toggle {
@@ -550,8 +502,6 @@
   .timeOptionActive { background: rgba(83,74,183,0.2); color: #a5b4fc; }
   .timeRowLabel { color: rgba(255,255,255,0.3); }
 
-  .photoArea { border-color: rgba(255,255,255,0.1); &:hover { border-color: #818cf8; background-color: rgba(83,74,183,0.05); } }
-  .photoPlaceholder { color: rgba(255,255,255,0.2); }
 
   .toggle { border-color: rgba(255,255,255,0.1); }
   .toggleBtn { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.4); &:not(:last-child) { border-color: rgba(255,255,255,0.1); } }
@@ -573,4 +523,152 @@
   .cancelBtn { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); &:hover { background: rgba(255,255,255,0.08); } }
 
   .personalToggle { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); color: #e8eaf0; &:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); } input[type='checkbox'] { accent-color: #818cf8; } }
+}
+
+.kufarHours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+
+  label { display: flex; align-items: center; gap: 8px; }
+}
+
+.kufarOffer {
+  padding: 14px;
+  border: 1px solid #eaeaf0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+
+  h3 { margin: 0; font-size: 15px; }
+  p { margin: 8px 0; white-space: pre-line; }
+}
+
+.kufarOfferHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.kufarError {
+  margin: 0;
+  padding: 8px 24px;
+  color: #b91c1c;
+}
+
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+  .kufarOffer { border-color: rgba(255,255,255,0.12); }
+  .kufarError { color: #fca5a5; }
+}
+
+.kufarButton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+}
+
+.kufarDialog {
+  width: min(540px, calc(100% - 32px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: inherit;
+
+  &:not([open]) { display: none; }
+  &::backdrop { background: rgba(0, 0, 0, 0.4); }
+}
+
+.kufarButton,
+:global(html.theme-dark) .kufarButton,
+:global(html.pomodoro-dark) .kufarButton {
+  background: #087c3d;
+  border-color: #087c3d;
+  color: #fff;
+
+  &:hover { background: #066a34; border-color: #066a34; }
+  img { filter: brightness(0) invert(1); }
+}
+
+.kufarDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+
+.kufarEdit {
+  display: grid;
+
+  &[hidden] { display: none; }
+  gap: 12px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.servicePhotoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button { display: inline-flex; align-items: center; gap: 6px; }
+}
+
+.servicePhotoPreview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #17191f;
+  object-fit: cover;
+}
+
+.serviceCropViewport {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 8px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+}
+
+.serviceCropFrame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.72);
+  cursor: move;
+  touch-action: none;
+}
+
+.serviceCropHandle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 8px;
+    height: 8px;
+    border-right: 3px solid #fff;
+    border-bottom: 3px solid #fff;
+  }
 }

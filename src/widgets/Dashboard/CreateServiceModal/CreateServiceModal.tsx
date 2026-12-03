@@ -6,7 +6,8 @@ import { CURRENCIES, LOCALE_DEFAULT_CURRENCY } from '@/shared/utils/currencyConv
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { uploadFile } from '@/shared/lib/uploadFile'
+import { ServicePhotoPicker } from './ServicePhotoPicker'
+import { KufarImport } from './KufarImport'
 import styles from './CreateServiceModal.module.scss'
 
 interface CategoryOption {
@@ -110,6 +111,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const defaultCurrency = LOCALE_DEFAULT_CURRENCY[locale] ?? 'BYN'
   const isEditing = !!editService
 
+  const [importOpen, setImportOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
@@ -133,7 +135,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const [studentsLoading, setStudentsLoading] = useState(false)
   const [currency, setCurrency] = useState(defaultCurrency)
 
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
 
   // Body scroll lock
   useEffect(() => {
@@ -165,6 +167,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   // Reset on close; pre-fill when editing or when initialIsPersonal is set
   useEffect(() => {
     if (!open) {
+      setImportOpen(false)
       setTitle(''); setDescription(''); setPhotoUrl(null)
       setCategoryIds([]); setDuration(60)
       setTimeFrom('09:00'); setTimeTo('21:00')
@@ -199,20 +202,9 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
 
   if (!open) return null
 
-  async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    try {
-      const url = await uploadFile(file, 'service-photos')
-      setPhotoUrl(url)
-    } catch {
-      toast.error(t('photoUploadError'))
-    }
-    e.target.value = ''
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (photoBusy) return
     if (!title.trim()) { setError(t('errorTitle')); return }
     if (!price || Number(price) <= 0) { setError(t('errorPrice')); return }
 
@@ -223,7 +215,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
       const body: Record<string, unknown> = {
         title: title.trim(),
         description: description.trim() || undefined,
-        photoUrl: photoUrl ?? undefined,
+        photoUrl,
         categoryId: categoryIds[0] || undefined,
         duration,
         timeFrom,
@@ -276,7 +268,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const selectedCategory = categories.find(c => c.id === categoryIds[0]) ?? null
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
+    <div className={styles.overlay} onClick={importOpen ? undefined : onClose}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
 
         {/* Header */}
@@ -292,32 +284,17 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
         <div className={styles.body}>
           {/* ── LEFT: Form ── */}
           <form className={styles.form} onSubmit={handleSubmit} id="service-form">
+            {!isEditing && !initialIsPersonal && !initialStudentId && !isPersonal && (
+              <button type="button" className={`${styles.cancelBtn} ${styles.kufarButton}`}
+                onClick={() => setImportOpen(true)}>
+                <img src="/kufar.svg" width={20} height={20} alt="" />
+                Kufar
+              </button>
+            )}
 
-            {/* Photo */}
             <div className={styles.field}>
-              <label className={styles.label}>{t('photoLabel')}</label>
-              <div
-                className={styles.photoArea}
-                style={photoUrl ? { backgroundImage: `url(${photoUrl})` } : {}}
-                onClick={() => fileRef.current?.click()}
-              >
-                {!photoUrl && (
-                  <span className={styles.photoPlaceholder}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ABABAB" strokeWidth="1.8" strokeLinecap="round">
-                      <rect x="3" y="3" width="18" height="18" rx="2" />
-                      <circle cx="8.5" cy="8.5" r="1.5" />
-                      <polyline points="21 15 16 10 5 21" />
-                    </svg>
-                    <span>{t('photoAdd')}</span>
-                  </span>
-                )}
-                {photoUrl && (
-                  <button type="button" className={styles.photoRemove} onClick={e => { e.stopPropagation(); setPhotoUrl(null) }}>
-                    ✕
-                  </button>
-                )}
-              </div>
-              <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePhoto} />
+              <span className={styles.label}>{t('photoLabel')}</span>
+              <ServicePhotoPicker value={photoUrl} onChange={setPhotoUrl} disabled={submitting} onBusy={setPhotoBusy} />
             </div>
 
             {/* Title */}
@@ -546,11 +523,15 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
         {/* Footer */}
         <div className={styles.footer}>
           <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={submitting}>{t('cancel')}</button>
-          <button type="submit" form="service-form" className={styles.submitBtn} disabled={submitting}>
+          <button type="submit" form="service-form" className={styles.submitBtn} disabled={submitting || photoBusy}>
             {submitting ? t('saving') : isEditing ? t('save') : t('create')}
           </button>
         </div>
       </div>
+      {importOpen && (
+        <KufarImport categories={categories} onBack={() => setImportOpen(false)}
+          onCreated={onCreated} onClose={onClose} />
+      )}
     </div>
   )
 }
