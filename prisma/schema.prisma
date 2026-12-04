@@ -17,6 +17,7 @@ model RateLimit {
 }
 
 model Student {
+  socialIdentities SocialIdentity[]
   id                      String                   @id @default(uuid())
   name                    String
   nameTransliterated      String?
@@ -74,6 +75,7 @@ model Student {
 }
 
 model Teacher {
+  socialIdentities SocialIdentity[]
   id                      String                   @id @default(uuid())
   name                    String
   nameTransliterated      String?
@@ -1658,4 +1660,17 @@ model TodayReadingGoal {
   updatedAt   DateTime @updatedAt
 
   @@id([fileId, studentId])
+}
+
+model SocialIdentity {
+  provider  String
+  subject   String
+  studentId String?
+  teacherId String?
+  student   Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher   Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@id([provider, subject])
+  @@index([studentId])
+  @@index([teacherId])
 }

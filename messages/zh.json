@@ -541,6 +541,20 @@
     "maxFilesLimit": "最多 {maxFiles} 个文件"
   },
   "auth2": {
+    "social": {
+      "emailConflict": "此邮箱已关联 GoodWorker 账号。请使用原来的方式登录。",
+      "roleExpired": "角色选择已过期。请选择 Yandex ID 或 Telegram，然后重新选择角色。",
+      "yandex": "Yandex ID",
+      "telegram": "Telegram",
+      "email": "或使用电子邮箱",
+      "title": "您将如何使用 GoodWorker？",
+      "student": "我是学生",
+      "teacher": "我是辅导老师",
+      "close": "关闭",
+      "opening": "正在打开登录页面…",
+      "error": "无法打开登录页面，请重试。",
+      "terms": "继续即表示您接受<terms>使用条款</terms>和<privacy>隐私政策</privacy>。"
+    },
     "login": {
       "title": "欢迎",
       "subtitle": "登录您的账户",

@@ -1,5 +1,6 @@
 'use client'
 
+import SocialAuth from '@/widgets/SocialAuth/SocialAuth'
 import { authLink } from '@/shared/lib/authReturn'
 
 import { InputOtp, TextInputUI } from '@/shared/ui/inputs'
@@ -213,6 +214,7 @@ export default function RegisterPage({ target }: { target: string }) {
 
               {!isTeacherProfileStep && (
                 <>
+                  <SocialAuth target={target} referralCode={referralCode} />
                   {/* Role switcher */}
                   <div className={styles.roleTabs}>
                     <button

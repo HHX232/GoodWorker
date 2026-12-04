@@ -1,5 +1,6 @@
 'use client'
 
+import SocialAuth from '@/widgets/SocialAuth/SocialAuth'
 import { authLink } from '@/shared/lib/authReturn'
 
 import { signIn } from 'next-auth/react'
@@ -59,6 +60,7 @@ export default function LoginPage({ target }: { target: string }) {
           <p className={styles.subtitle}>{t('subtitle')}</p>
         </div>
 
+        <SocialAuth target={target} />
         <div className={styles.fields}>
           <TextInputUI
             helpTitle={t('fieldEmail')}

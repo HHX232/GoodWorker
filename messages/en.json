@@ -562,6 +562,20 @@
     "maxFilesLimit": "Maximum {maxFiles} files"
   },
   "auth2": {
+    "social": {
+      "emailConflict": "This email already belongs to a GoodWorker account. Use your usual sign-in method.",
+      "roleExpired": "Your role selection expired. Select Yandex ID or Telegram and choose your role again.",
+      "yandex": "Yandex ID",
+      "telegram": "Telegram",
+      "email": "or use email",
+      "title": "How will you use GoodWorker?",
+      "student": "I’m a student",
+      "teacher": "I’m a tutor",
+      "close": "Close",
+      "opening": "Opening sign-in…",
+      "error": "Could not open sign-in. Please try again.",
+      "terms": "By continuing, you accept the <terms>terms of use</terms> and <privacy>privacy policy</privacy>."
+    },
     "login": {
       "title": "Welcome",
       "subtitle": "Log in to your account",

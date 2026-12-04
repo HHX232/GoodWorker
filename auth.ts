@@ -1,7 +1,12 @@
 import { prisma } from "@/shared/prisma/prisma"
 import bcrypt from "bcryptjs"
-import NextAuth from "next-auth"
+import NextAuth, { customFetch } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
+import Yandex from "next-auth/providers/yandex"
+import type { Provider } from "next-auth/providers"
+import { cookies } from "next/headers"
+import { createRemoteJWKSet, jwtVerify } from "jose"
+import { resolveSocialUser } from "@/shared/lib/socialUser"
 import { z } from "zod"
 
 const schema = z.object({
@@ -9,9 +14,65 @@ const schema = z.object({
   password: z.string().min(6),
 })
 
+const telegramIssuer = "https://oauth.telegram.org"
+const telegramKeys = createRemoteJWKSet(new URL("/.well-known/jwks.json", telegramIssuer))
+const botAccess = "telegram:bot_access"
+const socialProviders: Provider[] = []
+
+if (process.env.AUTH_YANDEX_ID && process.env.AUTH_YANDEX_SECRET) {
+  socialProviders.push(Yandex({
+    clientId: process.env.AUTH_YANDEX_ID,
+    clientSecret: process.env.AUTH_YANDEX_SECRET,
+    checks: ["pkce", "state"],
+    authorization: {
+      url: "https://oauth.yandex.ru/authorize",
+      params: { scope: "login:info login:email login:avatar", optional_scope: "login:default_phone" },
+    },
+    userinfo: {
+      url: "https://login.yandex.ru/info?format=json",
+      async request({ tokens }: { tokens: { access_token?: string } }) {
+        if (!tokens.access_token) throw new Error("Missing Yandex access token")
+        const response = await fetch("https://login.yandex.ru/info?format=json", {
+          headers: { Authorization: "OAuth " + tokens.access_token },
+          cache: "no-store",
+        })
+        if (!response.ok) throw new Error("Yandex profile unavailable")
+        return response.json()
+      },
+    },
+  }))
+}
+
+if (process.env.AUTH_TELEGRAM_ID && process.env.AUTH_TELEGRAM_SECRET) {
+  socialProviders.push({
+    id: "telegram",
+    name: "Telegram",
+    type: "oidc",
+    issuer: telegramIssuer,
+    clientId: process.env.AUTH_TELEGRAM_ID,
+    clientSecret: process.env.AUTH_TELEGRAM_SECRET,
+    // Telegram returns its profile in the ID token and has no userinfo endpoint.
+    authorization: {
+      url: telegramIssuer + "/auth",
+      params: { scope: "openid profile phone " + botAccess },
+    },
+    token: telegramIssuer + "/token",
+    // Telegram expects client_id in the form as well as HTTP Basic credentials.
+    [customFetch](url, init) {
+      if (init?.body instanceof URLSearchParams) {
+        init.body.set("client_id", process.env.AUTH_TELEGRAM_ID!)
+      }
+      return fetch(url, init)
+    },
+    checks: ["pkce", "state"],
+  })
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
+  pages: { signIn: "/login", error: "/login" },
   providers: [
+    ...socialProviders,
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
@@ -87,6 +148,64 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
+  async signIn({ account, profile, user }) {
+    if (account?.provider !== "telegram" && account?.provider !== "yandex") return true
+    if (!profile) return false
+
+    const jar = await cookies()
+    const choice = jar.get("gw-social-role")?.value
+    const referralCode = jar.get("gw-social-ref")?.value
+    jar.delete("gw-social-role")
+    jar.delete("gw-social-ref")
+    const role = choice === "STUDENT" || choice === "TEACHER" ? choice : null
+    let phone: string | null = null
+    let telegramChatId: bigint | null = null
+    let subject: string
+
+    if (account.provider === "telegram") {
+      if (!account.id_token) return false
+      const { payload } = await jwtVerify(account.id_token, telegramKeys, {
+        issuer: telegramIssuer,
+        audience: process.env.AUTH_TELEGRAM_ID,
+        algorithms: ["RS256", "ES256"],
+      })
+      if (!payload.sub || payload.sub !== account.providerAccountId) return false
+      subject = payload.sub
+      if (typeof payload.phone_number === "string" && payload.phone_number_verified !== false) {
+        phone = payload.phone_number
+      }
+      // RFC 6749 §5.1 permits omitting scope when all requested scopes were granted.
+      const granted = account.scope === undefined || account.scope.split(" ").includes(botAccess)
+      if (granted && typeof payload.id === "number" && Number.isSafeInteger(payload.id) && payload.id > 0) {
+        telegramChatId = BigInt(payload.id)
+      }
+    } else {
+      if (typeof profile.id !== "string" || !profile.id || profile.id !== account.providerAccountId) return false
+      subject = profile.id
+      const number = z.object({ number: z.string() }).safeParse(profile.default_phone)
+      if (number.success) phone = number.data.number
+    }
+
+    try {
+      const localUser = await resolveSocialUser({
+        provider: account.provider,
+        subject,
+        role,
+        name: user.name,
+        avatarUrl: user.image,
+        email: account.provider === "yandex" ? user.email : null,
+        phone,
+        telegramChatId,
+        referralCode,
+      })
+      Object.assign(user, localUser)
+    } catch (error) {
+      if (error instanceof Error && error.message === "Email already registered") return "/login?error=SocialEmailInUse"
+      if (error instanceof Error && error.message === "Role selection required") return "/register?error=SocialRoleRequired"
+      throw error
+    }
+    return true
+  },
   async jwt({ token, user }) {
     if (user) {
       token.id = user.id

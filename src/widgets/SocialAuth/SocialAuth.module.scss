@@ -1,0 +1,31 @@
+.providers, .roles { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+.provider, .roles button, .close { cursor: pointer; font: inherit; }
+.provider:focus-visible, .dialog button:focus-visible { outline: 3px solid #6257c6; outline-offset: 3px; }
+.provider { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 1px solid #dcdce1; background: white; color: #14151b; font-size: 15px; font-weight: 600; border-radius: 10px; }
+.provider:hover { background: #f7f7fa; border-color: #b7b7bf; }
+.yandex, .telegram { display: inline-grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; color: white; }
+.yandex { background: #ed3323; font: 600 18px Arial, sans-serif; }
+.telegram { background: #168ac0; }
+.divider { display: flex; gap: 12px; align-items: center; margin: 18px 0; color: #646570; font-size: 12px; }
+.divider::before, .divider::after { content: ''; height: 1px; background: #e6e5ea; flex: 1; }
+.dialog { position: fixed; inset: 0; margin: auto; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 32px; border: 1px solid #e1e0e7; border-radius: 20px; color: #15151c; background: #fff; box-shadow: 0 24px 80px #12132528; }
+.dialog::backdrop { background: rgb(16 18 30 / 48%); }
+.close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #626371; }
+.close:hover { background: #f3f2f6; }
+.dialog h2 { font-size: clamp(24px, 4vw, 30px); line-height: 1.15; letter-spacing: -.035em; margin: 0 24px 6px 0; }
+.destination, .legal { color: #60616b; }
+.destination { margin: 0 0 24px; font-size: 14px; }
+.roles button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 22px; padding: 16px; border: 1px solid #dedde4; border-radius: 13px; background: #faf9fc; text-align: left; font-size: 18px; font-weight: 550; color: #22232c; }
+.roles button:hover { border-color: #7b70af; background: #f3f0fa; }
+.icon { display: flex; color: #554984; }
+.arrow { position: absolute; right: 14px; top: 16px; color: #797782; }
+.legal { margin: 16px 0 0; font-size: 12px; line-height: 1.5; }
+.legal a { color: inherit; text-decoration: underline; }
+@media (max-width: 440px) {
+  .dialog { padding: 24px 18px; }
+  .roles { grid-auto-flow: row; }
+  .roles button { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; min-height: 72px; }
+  .arrow { position: static; margin-left: auto; }
+}
+
+.notice { margin: 0 0 16px; padding: 10px 12px; border-left: 3px solid #99532c; color: #693819; background: #fff5eb; font-size: 14px; line-height: 1.5; }

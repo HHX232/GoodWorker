@@ -541,6 +541,20 @@
     "maxFilesLimit": "अधिकतम {maxFiles} फ़ाइलें"
   },
   "auth2": {
+    "social": {
+      "emailConflict": "यह ईमेल पहले से एक GoodWorker खाते से जुड़ा है। अपने सामान्य तरीके से साइन इन करें।",
+      "roleExpired": "भूमिका चुनने का समय समाप्त हो गया। Yandex ID या Telegram चुनें और अपनी भूमिका फिर से चुनें।",
+      "yandex": "Yandex ID",
+      "telegram": "Telegram",
+      "email": "या ईमेल इस्तेमाल करें",
+      "title": "आप GoodWorker का इस्तेमाल कैसे करेंगे?",
+      "student": "मैं विद्यार्थी हूँ",
+      "teacher": "मैं ट्यूटर हूँ",
+      "close": "बंद करें",
+      "opening": "साइन इन खुल रहा है…",
+      "error": "साइन इन नहीं खुला। फिर कोशिश करें।",
+      "terms": "आगे बढ़कर आप <terms>इस्तेमाल की शर्तें</terms> और <privacy>गोपनीयता नीति</privacy> स्वीकार करते हैं।"
+    },
     "login": {
       "title": "स्वागत है",
       "subtitle": "अपने खाते में लॉगिन करें",
