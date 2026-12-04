@@ -672,3 +672,34 @@
     border-bottom: 3px solid #fff;
   }
 }
+
+.importActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aiImportButton,
+:global(html.theme-dark) .aiImportButton,
+:global(html.pomodoro-dark) .aiImportButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #5043a8;
+  border-color: #5043a8;
+  color: #fff;
+
+  &:hover { background: #41348c; border-color: #41348c; }
+  &:focus-visible { outline: 2px solid #8a7de8; outline-offset: 3px; }
+}
+
+.importHint {
+  margin: 0;
+  color: #55576a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+  .importHint { color: #b7b9cd; }
+}

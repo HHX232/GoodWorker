@@ -1,0 +1,1 @@
+ALTER TABLE "Teacher" ADD COLUMN "firstServiceReminderStep" INTEGER NOT NULL DEFAULT 0;

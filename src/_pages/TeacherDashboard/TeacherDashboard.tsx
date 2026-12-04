@@ -48,11 +48,12 @@ interface Props {
   callCount: number
   todayLessons: number
   requiresSubjects?: boolean
+  createServiceOnLoad?: boolean
   isVip?: boolean
   vipExpiresAt?: string | null
 }
 
-export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount, callCount, todayLessons, requiresSubjects, isVip = false, vipExpiresAt = null }) => {
+export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount, callCount, todayLessons, requiresSubjects, createServiceOnLoad, isVip = false, vipExpiresAt = null }) => {
   const t = useTranslations('dashboard')
   const { mutateAsync: updateProfile } = useUpdateProfile('Teacher')
 
@@ -271,6 +272,7 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
         todayLessons={todayLessons}
         isOwner={true}
         ownerName={name}
+        createServiceOnLoad={createServiceOnLoad}
       /></div>
 
       <button

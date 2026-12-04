@@ -1,5 +1,6 @@
 'use client'
 
+import { Sparkles } from 'lucide-react'
 import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import { ServiceCard } from '@/shared/ui/Service/ServiceCard/ServiceCard'
 import { CURRENCIES, LOCALE_DEFAULT_CURRENCY } from '@/shared/utils/currencyConverter'
@@ -111,7 +112,8 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const defaultCurrency = LOCALE_DEFAULT_CURRENCY[locale] ?? 'BYN'
   const isEditing = !!editService
 
-  const [importOpen, setImportOpen] = useState(false)
+  const serviceImport = useTranslations('serviceImport')
+  const [importSource, setImportSource] = useState<'kufar' | 'ai' | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
@@ -167,7 +169,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   // Reset on close; pre-fill when editing or when initialIsPersonal is set
   useEffect(() => {
     if (!open) {
-      setImportOpen(false)
+      setImportSource(null)
       setTitle(''); setDescription(''); setPhotoUrl(null)
       setCategoryIds([]); setDuration(60)
       setTimeFrom('09:00'); setTimeTo('21:00')
@@ -268,7 +270,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const selectedCategory = categories.find(c => c.id === categoryIds[0]) ?? null
 
   return (
-    <div className={styles.overlay} onClick={importOpen ? undefined : onClose}>
+    <div className={styles.overlay} onClick={importSource ? undefined : onClose}>
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
 
         {/* Header */}
@@ -285,11 +287,18 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
           {/* ── LEFT: Form ── */}
           <form className={styles.form} onSubmit={handleSubmit} id="service-form">
             {!isEditing && !initialIsPersonal && !initialStudentId && !isPersonal && (
-              <button type="button" className={`${styles.cancelBtn} ${styles.kufarButton}`}
-                onClick={() => setImportOpen(true)}>
-                <img src="/kufar.svg" width={20} height={20} alt="" />
-                Kufar
-              </button>
+              <div className={styles.importActions}>
+                <button type="button" className={`${styles.cancelBtn} ${styles.kufarButton}`}
+                  onClick={() => setImportSource('kufar')}>
+                  <img src="/kufar.svg" width={20} height={20} alt="" />
+                  Kufar
+                </button>
+                <button type="button" className={`${styles.cancelBtn} ${styles.aiImportButton}`}
+                  onClick={() => setImportSource('ai')}>
+                  <Sparkles size={16} aria-hidden />
+                  {serviceImport('action')}
+                </button>
+              </div>
             )}
 
             <div className={styles.field}>
@@ -528,8 +537,8 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
           </button>
         </div>
       </div>
-      {importOpen && (
-        <KufarImport categories={categories} onBack={() => setImportOpen(false)}
+      {importSource && (
+        <KufarImport source={importSource} categories={categories} onBack={() => setImportSource(null)}
           onCreated={onCreated} onClose={onClose} />
       )}
     </div>

@@ -73,6 +73,7 @@ interface Props {
   todayLessons?: number
   isOwner?: boolean
   ownerName?: string
+  createServiceOnLoad?: boolean
   /** Публичный профиль: «записаться на шахматную услугу» (null — записаться нельзя) для блока «Шахматный репетитор». */
   onChessBooking?: (book: (() => void) | null) => void
 }
@@ -117,7 +118,7 @@ function mapPost(p: PostItem) {
   }
 }
 
-export function DashboardCenter({ statsId, studentCount, callCount, totalHours = 0, todayLessons = 0, isOwner = false, ownerName = '', onChessBooking }: Props) {
+export function DashboardCenter({ statsId, studentCount, callCount, totalHours = 0, todayLessons = 0, isOwner = false, ownerName = '', createServiceOnLoad = false, onChessBooking }: Props) {
   const t = useTranslations('dashboard')
   const tChat = useTranslations('chat')
   const locale = useLocale()
@@ -229,6 +230,15 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
       if (Array.isArray(svcData.services)) setServices(svcData.services)
     }).catch(() => {}).finally(() => setLoading(false))
   }, [statsId, locale])
+
+  useEffect(() => {
+    if (!isOwner || !createServiceOnLoad) return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('createService') !== '1') return
+    setServiceModalOpen(true)
+    url.searchParams.delete('createService')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+  }, [createServiceOnLoad, isOwner])
 
   // Deep link from the chat's personal-service event card
   // (`/users/[teacherId]?openService=[serviceId]`) — auto-opens the booking

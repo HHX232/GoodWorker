@@ -15,11 +15,17 @@ const DailyTodoTrigger = dynamic(
   {ssr: false}
 )
 
+const FirstServiceReminderTrigger = dynamic(
+  () => import('@/widgets/FirstServiceReminder/FirstServiceReminder').then(m => m.FirstServiceReminderTrigger),
+  {ssr: false}
+)
+
 export function LazyClientWidgets() {
   return (
     <>
       <ThemedToaster />
       <DailyTodoTrigger />
+      <FirstServiceReminderTrigger />
       <TutorialOverlay />
     </>
   )

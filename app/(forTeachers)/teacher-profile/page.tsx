@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 
 interface TeacherProfilePageProps {
-  searchParams: Promise<{ id?: string }>
+  searchParams: Promise<{ id?: string; createService?: string }>
 }
 
 export default async function TeacherProfilePage({ searchParams }: TeacherProfilePageProps) {
@@ -25,7 +25,7 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
   const role = session.user.role as string
   if (role === "STUDENT") redirect("/student-profile")
 
-  const { id: requestedId } = await searchParams
+  const { id: requestedId, createService } = await searchParams
   if (requestedId && requestedId !== session.user.id) redirect(`/users/${requestedId}`)
 
   const id = session.user.id
@@ -64,6 +64,7 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
       todayLessons={todayLessons}
       isVip={isVip}
       vipExpiresAt={vipExpiresAt ? vipExpiresAt.toISOString() : null}
+      createServiceOnLoad={createService === '1'}
       requiresSubjects={!!teacher && teacher._count.categories === 0 && teacher.socialIdentities.length > 0}
     />
   )

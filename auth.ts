@@ -8,6 +8,7 @@ import { cookies } from "next/headers"
 import { createRemoteJWKSet, jwtVerify } from "jose"
 import { telegramBotLink } from "@/shared/lib/telegramBotLink"
 import { resolveSocialUser } from "@/shared/lib/socialUser"
+import { recordTeacherLogin } from "@/shared/lib/firstServiceReminder"
 import { z } from "zod"
 
 const schema = z.object({
@@ -211,6 +212,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     if (user) {
       token.id = user.id
       token.role = user.role
+      if (user.id && (user.role === "TEACHER" || user.role === "ADMIN")) {
+        await recordTeacherLogin(user.id).catch(() => {
+          console.warn("[first-service-reminder] Failed to record teacher sign-in")
+        })
+      }
     }
     return token
   },

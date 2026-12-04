@@ -1,0 +1,120 @@
+.firstServiceReminder {
+  --reminder-accent: #5143ad;
+  --reminder-fg: #27214a;
+  --reminder-muted: #4a416c;
+
+  position: fixed;
+  inset-inline-end: 20px;
+  inset-block-end: max(20px, env(safe-area-inset-bottom));
+  z-index: 1090;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 40px));
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px, 3vw, 22px);
+  padding: clamp(16px, 3vw, 24px);
+  padding-inline-end: 48px;
+  border: 1px solid #ded5f7;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #f3edff, #fff 80%);
+  box-shadow: 0 18px 46px -18px #46327477, 0 3px 12px #2920441a;
+  color: var(--reminder-fg);
+
+  button:focus-visible {
+    outline: 2px solid var(--reminder-accent);
+    outline-offset: 3px;
+  }
+}
+
+.firstServiceIllustration {
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+  height: 58px;
+  border: 1px solid #fff9;
+  border-radius: 15px;
+  background: #e8ddff;
+  color: var(--reminder-accent);
+}
+
+.firstServiceContent {
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-size: clamp(18px, 2.4vw, 22px);
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 7px 0 14px;
+    max-width: 48ch;
+    color: var(--reminder-muted);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
+
+.firstServiceAction,
+.firstServiceDismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+}
+
+.firstServiceAction {
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #5143ad;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: start;
+
+  &:hover { background: #41338f; }
+}
+
+.firstServiceDismiss {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--reminder-muted);
+
+  &:hover { background: #7d62af22; }
+}
+
+@media (max-width: 540px) {
+  .firstServiceReminder {
+    inset-inline: 12px;
+    inset-block-end: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+  }
+  .firstServiceIllustration { display: none; }
+}
+
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+  .firstServiceReminder {
+    --reminder-accent: #c8b7ff;
+    --reminder-fg: #f7f3ff;
+    --reminder-muted: #ddd1f5;
+
+    border-color: #51406e;
+    background: linear-gradient(115deg, #362851, #221d34 80%);
+  }
+
+  .firstServiceIllustration {
+    border-color: #66518a;
+    background: #473363;
+  }
+}

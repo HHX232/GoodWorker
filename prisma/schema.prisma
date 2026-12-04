@@ -75,6 +75,7 @@ model Student {
 }
 
 model Teacher {
+  firstServiceReminderStep Int    @default(0)
   socialIdentities SocialIdentity[]
   id                      String                   @id @default(uuid())
   name                    String
