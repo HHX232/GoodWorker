@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
@@ -53,6 +54,7 @@ export function WalletPage() {
               <h2>{t('balanceLabel')}</h2>
               <strong>{balanceLoading || !balance ? '—' : formatCents(balance.balanceCents)}</strong>
               <p>{t('creditRules')}</p>
+              <Link href="/vip" className={styles.vipPurchase}>{t('buyVip')}</Link>
             </section>
             {/* Teacher-only purchases from /vip: pinned listing + featured posts. */}
             {isTeacher && (

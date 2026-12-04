@@ -190,3 +190,22 @@
     padding: 16px;
   }
 }
+
+.vipPurchase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: #d90505;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+
+  &:hover { background: #ba0505; }
+  &:focus-visible { outline: 2px solid var(--w-ink); outline-offset: 3px; }
+}

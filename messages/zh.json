@@ -5421,6 +5421,7 @@
       }
     },
     "balanceLabel": "余额",
+    "buyVip": "购买 VIP",
     "creditRules": "VIP 每月获赠 5 美元，余额用完时可获得一次性 1 美元。"
   }
 }
