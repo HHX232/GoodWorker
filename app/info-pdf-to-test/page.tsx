@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import Image from 'next/image'
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar/ProfileAvatar'
+import { profileEmail } from '@/shared/lib/profileEmail'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
@@ -96,7 +97,7 @@ html.theme-dark, html.pomodoro-dark{
 .nav-profile:hover{ background:rgba(110,31,46,.06); }
 .nav-profile__info{ text-align:right; }
 .nav-profile__name{ margin:0; font-family:var(--serif); font-weight:700; font-size:.92rem; letter-spacing:-0.005em; color:var(--ink); white-space:nowrap; line-height:1.25; }
-.nav-profile__username{ margin:0; font-family:var(--sans); font-size:.72rem; color:var(--ink-2); white-space:nowrap; }
+.nav-profile__username{ margin:0; font-family:var(--sans); font-size:.72rem; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:18ch; }
 .nav-profile__avatar{ flex-shrink:0; width:32px; height:32px; border-radius:50%; overflow:hidden; border:1px solid var(--line); }
 .nav-profile__avatar-img{ width:100%; height:100%; object-fit:cover; display:block; }
 .nav-profile__initials{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-family:var(--sans); font-weight:600; font-size:.68rem; background:var(--paper); color:var(--accent-ink); }
@@ -885,18 +886,16 @@ function ProfileNav() {
   }
 
   const href = user.role === 'TEACHER' ? '/teacher-profile' : '/student-profile'
-  const username = user.email.split('@')[0]
+  const email = profileEmail(user.email)
 
   return (
     <Link href={href} className="nav-profile">
       <div className="nav-profile__info">
         <p className="nav-profile__name">{user.name}</p>
-        <p className="nav-profile__username">@{username}</p>
+        <p className="nav-profile__username">{email ?? t('profile')}</p>
       </div>
       <div className="nav-profile__avatar">
-        {user.avatarUrl
-          ? <Image width={72} height={72} src={user.avatarUrl} alt={user.name} className="nav-profile__avatar-img" />
-          : <span className="nav-profile__initials">{user.name.slice(0, 2).toUpperCase()}</span>}
+        <ProfileAvatar src={user.avatarUrl} name={user.name} size={72} className="nav-profile__avatar-img" fallbackClassName="nav-profile__initials" />
       </div>
     </Link>
   )

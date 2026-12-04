@@ -1224,6 +1224,8 @@
     "editSubjectsBtn": "Change subjects",
     "editLanguagesTitle": "Teaching languages",
     "requiredSubjectsTitle": "Choose the subject you teach to finish setting up.",
+    "requiredSubjectsSubtitle": "Choose at least one subject so students can find you in the tutor directory.",
+    "emailNotProvided": "Not provided",
     "requiredSubjectsError": "Select at least one subject to continue.",
     "editSubjectsTitle": "Subjects",
     "expEdit": "Edit",

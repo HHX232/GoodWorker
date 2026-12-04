@@ -1224,6 +1224,8 @@
     "editSubjectsBtn": "Изменить предметы",
     "editLanguagesTitle": "Языки обучения",
     "requiredSubjectsTitle": "Осталось выбрать предмет, который вы преподаёте!",
+    "requiredSubjectsSubtitle": "Укажите хотя бы один предмет, чтобы ученики могли найти вас в каталоге.",
+    "emailNotProvided": "Не указана",
     "requiredSubjectsError": "Выберите хотя бы один предмет, чтобы продолжить.",
     "editSubjectsTitle": "Предметы",
     "expEdit": "Редактировать",

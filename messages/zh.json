@@ -1197,6 +1197,8 @@
     "editSubjectsBtn": "更改科目",
     "editLanguagesTitle": "教学语言",
     "requiredSubjectsTitle": "请选择您教授的科目，完成设置。",
+    "requiredSubjectsSubtitle": "请至少选择一门科目，方便学生在教师目录中找到您。",
+    "emailNotProvided": "未填写",
     "requiredSubjectsError": "请至少选择一门科目以继续。",
     "editSubjectsTitle": "科目",
     "expEdit": "编辑",

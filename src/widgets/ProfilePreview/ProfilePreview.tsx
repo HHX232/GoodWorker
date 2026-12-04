@@ -1,7 +1,8 @@
 'use client'
 
 import {useMe} from '@/features/hooks/User/useMe'
-import Image from 'next/image'
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar/ProfileAvatar'
+import { profileEmail } from '@/shared/lib/profileEmail'
 import Link from 'next/link'
 import {useTranslations} from 'next-intl'
 import styles from './ProfilePreview.module.scss'
@@ -39,21 +40,17 @@ export function ProfilePreview() {
   }
 
   const href = user.role === 'TEACHER' ? '/teacher-profile' : '/student-profile'
-  const username = user.email.split('@')[0]
+  const email = profileEmail(user.email)
 
   return (
     <Link href={href} className={styles.wrapper}>
       <div className={styles.info}>
         <p className={styles.name}>{user.name}</p>
-        <p className={styles.username}>@{username}</p>
+        <p className={styles.username}>{email ?? t('profile')}</p>
       </div>
 
       <div className={styles.avatarWrap}>
-        {user.avatarUrl ? (
-          <Image width={100} height={100} src={user.avatarUrl} alt={user.name} className={styles.avatar} />
-        ) : (
-          <span className={styles.initials}>{user.name.slice(0, 2).toUpperCase()}</span>
-        )}
+        <ProfileAvatar src={user.avatarUrl} name={user.name} size={40} className={styles.avatar} fallbackClassName={styles.initials} />
       </div>
     </Link>
   )

@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Russo+One&display=swap');
+
 .panel {
   container-type: inline-size;
   container-name: profile-panel;
@@ -857,4 +859,30 @@
   color: #c62828;
   margin: 8px 0 0;
   font-size: 13px;
+}
+
+.subjectIntro {
+  text-align: center;
+  margin-bottom: 6px;
+
+  h2 {
+    margin: 0;
+    font: 400 clamp(22px, 5vw, 30px) / 1.16 'Russo One', system-ui, sans-serif;
+    color: #111118;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 10px 0 0;
+    color: #575762;
+    font-size: 14px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+}
+
+.avatarInitials {
+  color: #393378;
+  font-size: 24px;
+  font-weight: 700;
 }

@@ -1,6 +1,7 @@
 'use client'
 
-import Image from 'next/image'
+import { ProfileAvatar } from '@/shared/ui/ProfileAvatar/ProfileAvatar'
+import { profileEmail } from '@/shared/lib/profileEmail'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
@@ -642,7 +643,12 @@ function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { in
   return (
     <ModalWindowDefault isOpen onClose={required ? () => setAttemptedClose(true) : onClose}>
       <div className={styles.teachingModal}>
-        <p className={styles.teachingModalTitle}>{t(required ? 'requiredSubjectsTitle' : 'editSubjectsTitle')}</p>
+        {required ? (
+          <div className={styles.subjectIntro}>
+            <h2>{t('requiredSubjectsTitle')}</h2>
+            <p>{t('requiredSubjectsSubtitle')}</p>
+          </div>
+        ) : <p className={styles.teachingModalTitle}>{t('editSubjectsTitle')}</p>}
         <CategorySelect value={ids} onChange={setIds} maxLevel={1} error={showError} />
         {showError && <p className={styles.subjectRequiredError} role="alert">{t('requiredSubjectsError')}</p>}
         <div className={styles.saveRow}>
@@ -790,14 +796,7 @@ export function DashboardProfilePanel({
           <div className={styles.avatarWrap} onClick={onAvatarUploadClick}>
             {isVip && <div className={styles.rgbRing} aria-hidden />}
             <div className={`${styles.avatarRing} ${isVip ? styles.avatarRingVip : ''}`}>
-              {avatarUrl ? (
-                <Image width={72} height={72} src={avatarUrl} alt="Avatar" className={styles.avatarImg} />
-              ) : (
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="8" r="4" stroke="#ABABAB" strokeWidth="1.5" />
-                  <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="#ABABAB" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              )}
+              <ProfileAvatar src={avatarUrl} name={name} size={72} className={styles.avatarImg} fallbackClassName={styles.avatarInitials} />
             </div>
             <div className={styles.avatarEditBadge}>
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -886,7 +885,7 @@ export function DashboardProfilePanel({
               <div className={styles.securityRow}>
                 <div className={styles.securityInfo}>
                   <span className={styles.securityLabel}>{t('email')}</span>
-                  <span className={styles.securityValue}>{email}</span>
+                  <span className={styles.securityValue}>{profileEmail(email) ?? t('emailNotProvided')}</span>
                 </div>
                 <button className={styles.securityBtn} onClick={onChangeEmail}>{t('change')}</button>
               </div>
