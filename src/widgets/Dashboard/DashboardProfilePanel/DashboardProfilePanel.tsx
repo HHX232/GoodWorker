@@ -4,7 +4,8 @@ import { ProfileAvatar } from '@/shared/ui/ProfileAvatar/ProfileAvatar'
 import { profileEmail } from '@/shared/lib/profileEmail'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import { RefObject, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CreateImagesInput } from '@/shared/ui/inputs/CreateImagesInput/CreateImagesInput'
 import { VerifiedBadge } from '@/shared/ui/VerifiedBadge/VerifiedBadge'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
@@ -35,17 +36,17 @@ function TelegramIcon({ size = 16 }: { size?: number }) {
 
 // ─── TelegramSection ──────────────────────────────────────
 
-function TelegramSection({ linkTrigger = 0 }: { linkTrigger?: number }) {
+function TelegramSection({ showWelcome, onWelcomeClose }: { showWelcome: boolean; onWelcomeClose: () => void }) {
   const t = useTranslations('dashboard')
   const [connected, setConnected] = useState<boolean | null>(null)
   const [linking, setLinking] = useState(false)
   const [unlinking, setUnlinking] = useState(false)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const prevTrigger = useRef(0)
 
   const checkStatus = useCallback(async () => {
     try {
-      const r = await fetch('/api/telegram/link-token')
+      const r = await fetch('/api/telegram/link-token', { cache: 'no-store' })
+      if (!r.ok) return false
       const d = await r.json()
       setConnected(!!d.connected)
       return !!d.connected
@@ -88,13 +89,6 @@ function TelegramSection({ linkTrigger = 0 }: { linkTrigger?: number }) {
     return () => { if (pollRef.current) clearInterval(pollRef.current) }
   }, [checkStatus])
 
-  useEffect(() => {
-    if (linkTrigger > 0 && linkTrigger !== prevTrigger.current) {
-      prevTrigger.current = linkTrigger
-      startLinkFlow()
-    }
-  }, [linkTrigger, startLinkFlow])
-
   const handleUnlink = async () => {
     setUnlinking(true)
     try {
@@ -132,6 +126,7 @@ function TelegramSection({ linkTrigger = 0 }: { linkTrigger?: number }) {
           </button>
         )}
       </div>
+      {showWelcome && connected === false && <TelegramWelcomeModal onClose={onWelcomeClose} onLink={startLinkFlow} />}
     </div>
   )
 }
@@ -140,15 +135,16 @@ function TelegramSection({ linkTrigger = 0 }: { linkTrigger?: number }) {
 
 function TelegramWelcomeModal({ onClose, onLink }: { onClose: () => void; onLink: () => void }) {
   const t = useTranslations('dashboard')
+  const titleId = useId()
 
   const handleLink = () => {
     onLink()
     onClose()
   }
 
-  return (
+  return createPortal(
     <div className={styles.tgModalOverlay} onClick={onClose}>
-      <div className={styles.tgModal} onClick={e => e.stopPropagation()}>
+      <div className={styles.tgModal} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={e => e.stopPropagation()}>
         <button className={styles.tgModalClose} onClick={onClose} aria-label="close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -157,7 +153,7 @@ function TelegramWelcomeModal({ onClose, onLink }: { onClose: () => void; onLink
         <div className={styles.tgModalIcon}>
           <TelegramIcon size={32} />
         </div>
-        <h3 className={styles.tgModalTitle}>{t('tgWelcomeTitle')}</h3>
+        <h3 id={titleId} className={styles.tgModalTitle}>{t('tgWelcomeTitle')}</h3>
         <p className={styles.tgModalDesc}>{t('tgWelcomeDesc')}</p>
         <button className={styles.tgModalBtn} onClick={handleLink}>
           <TelegramIcon size={15} />
@@ -165,7 +161,8 @@ function TelegramWelcomeModal({ onClose, onLink }: { onClose: () => void; onLink
         </button>
         <button className={styles.tgModalSkip} onClick={onClose}>{t('tgWelcomeSkip')}</button>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -662,14 +659,6 @@ function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { in
   )
 }
 
-export function RequiredSubjectsModal() {
-  const [open, setOpen] = useState(false)
-  useEffect(() => setOpen(true), [])
-  return open ? (
-    <SubjectsEditModal initial={[]} required onClose={() => setOpen(false)} />
-  ) : null
-}
-
 function TeachingConfigSection() {
   const t = useTranslations('dashboard')
   const [languages, setLanguages] = useState<string[]>([])
@@ -728,6 +717,7 @@ interface Props {
   phone: string
   avatarUrl: string | null
   statsId: string
+  requiresSubjects?: boolean
   saveError: string
   saveSuccess: boolean
   avatarInputRef: RefObject<HTMLInputElement | null>
@@ -751,7 +741,7 @@ interface Props {
 }
 
 export function DashboardProfilePanel({
-  name, email, phone, avatarUrl, statsId,
+  name, email, phone, avatarUrl, statsId, requiresSubjects = false,
   savingPersonal = false, savingServices = false,
   personalDirty = false,
   saveError, saveSuccess, servicesSuccess = false,
@@ -767,24 +757,23 @@ export function DashboardProfilePanel({
 }: Props) {
   const t = useTranslations('dashboard')
   const [tgModalOpen, setTgModalOpen] = useState(false)
-  const [tgLinkTrigger, setTgLinkTrigger] = useState(0)
+  const [subjectsOpen, setSubjectsOpen] = useState(false)
   const [mobileExpanded, setMobileExpanded] = useState(false)
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && !localStorage.getItem(TG_MODAL_KEY)) {
+    if (requiresSubjects) {
+      setSubjectsOpen(true)
+      return
+    }
+    if (!localStorage.getItem(TG_MODAL_KEY)) {
       const timer = setTimeout(() => setTgModalOpen(true), 800)
       return () => clearTimeout(timer)
     }
-  }, [])
+  }, [requiresSubjects])
 
   const handleTgModalClose = () => {
     setTgModalOpen(false)
-    if (typeof window !== 'undefined') localStorage.setItem(TG_MODAL_KEY, '1')
-  }
-
-  const handleTgLink = () => {
-    setTgLinkTrigger(n => n + 1)
-    if (typeof window !== 'undefined') localStorage.setItem(TG_MODAL_KEY, '1')
+    localStorage.setItem(TG_MODAL_KEY, '1')
   }
 
   return (
@@ -822,7 +811,7 @@ export function DashboardProfilePanel({
               {t('getVip')}
             </Link>
           )}
-          <TelegramSection linkTrigger={tgLinkTrigger} />
+          <TelegramSection showWelcome={tgModalOpen && !subjectsOpen} onWelcomeClose={handleTgModalClose} />
         </div>
 
         <div className={styles.divider} />
@@ -991,7 +980,12 @@ export function DashboardProfilePanel({
           {t('logout')}
         </button>
 
-        {tgModalOpen && <TelegramWelcomeModal onClose={handleTgModalClose} onLink={handleTgLink} />}
+        {subjectsOpen && (
+          <SubjectsEditModal initial={[]} required onClose={() => {
+            setSubjectsOpen(false)
+            setTgModalOpen(true)
+          }} />
+        )}
 
       </div>
     </aside>

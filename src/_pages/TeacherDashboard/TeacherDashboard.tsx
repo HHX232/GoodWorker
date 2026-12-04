@@ -47,11 +47,12 @@ interface Props {
   studentCount: number
   callCount: number
   todayLessons: number
+  requiresSubjects?: boolean
   isVip?: boolean
   vipExpiresAt?: string | null
 }
 
-export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount, callCount, todayLessons, isVip = false, vipExpiresAt = null }) => {
+export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount, callCount, todayLessons, requiresSubjects, isVip = false, vipExpiresAt = null }) => {
   const t = useTranslations('dashboard')
   const { mutateAsync: updateProfile } = useUpdateProfile('Teacher')
 
@@ -291,6 +292,7 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
         phone={phone}
         avatarUrl={avatarUrl}
         statsId={statsId}
+        requiresSubjects={requiresSubjects}
         isVip={isVip}
         vipExpiresAt={vipExpiresAt}
         savingPersonal={savingPersonal}
