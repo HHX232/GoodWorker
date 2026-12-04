@@ -6,6 +6,7 @@ import Yandex from "next-auth/providers/yandex"
 import type { Provider } from "next-auth/providers"
 import { cookies } from "next/headers"
 import { createRemoteJWKSet, jwtVerify } from "jose"
+import { telegramBotLink } from "@/shared/lib/telegramBotLink"
 import { resolveSocialUser } from "@/shared/lib/socialUser"
 import { z } from "zod"
 
@@ -16,7 +17,7 @@ const schema = z.object({
 
 const telegramIssuer = "https://oauth.telegram.org"
 const telegramKeys = createRemoteJWKSet(new URL("/.well-known/jwks.json", telegramIssuer))
-const botAccess = "telegram:bot_access"
+
 const socialProviders: Provider[] = []
 
 if (process.env.AUTH_YANDEX_ID && process.env.AUTH_YANDEX_SECRET) {
@@ -54,7 +55,7 @@ if (process.env.AUTH_TELEGRAM_ID && process.env.AUTH_TELEGRAM_SECRET) {
     // Telegram returns its profile in the ID token and has no userinfo endpoint.
     authorization: {
       url: telegramIssuer + "/auth",
-      params: { scope: "openid profile phone " + botAccess },
+      params: { scope: "openid profile phone telegram:bot_access" },
     },
     token: telegramIssuer + "/token",
     // Telegram expects client_id in the form as well as HTTP Basic credentials.
@@ -176,11 +177,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (typeof payload.phone_number === "string" && payload.phone_number_verified !== false) {
         phone = payload.phone_number
       }
-      // RFC 6749 §5.1 permits omitting scope when all requested scopes were granted.
-      const granted = account.scope === undefined || account.scope.split(" ").includes(botAccess)
-      if (granted && typeof payload.id === "number" && Number.isSafeInteger(payload.id) && payload.id > 0) {
-        telegramChatId = BigInt(payload.id)
-      }
+      const { chatId, reason } = telegramBotLink(payload.id, account.scope)
+      telegramChatId = chatId
+      if (reason) console.info("[telegram-login] bot link skipped:", reason)
     } else {
       if (typeof profile.id !== "string" || !profile.id || profile.id !== account.providerAccountId) return false
       subject = profile.id
