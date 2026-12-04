@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/prisma/prisma"
+import { RequiredSubjectsModal } from "@/widgets/Dashboard/DashboardProfilePanel/DashboardProfilePanel"
 import { TeacherDashboard } from "@/_pages/TeacherDashboard/TeacherDashboard"
 import { getTeacherCallStats } from "@/shared/lib/videoRoom/getTeacherCallStats"
 import { getTodayLessonsCount } from "@/shared/lib/calendar/getTodayLessonsCount"
@@ -32,7 +33,7 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
 
   const teacher = await prisma.teacher.findUnique({
     where: { id },
-    select: { name: true, email: true, phone: true, avatarUrl: true, serviceLabels: true, isVip: true, vipExpiresAt: true },
+    select: { name: true, email: true, phone: true, avatarUrl: true, serviceLabels: true, isVip: true, vipExpiresAt: true, _count: { select: { categories: true } }, socialIdentities: { select: { provider: true }, take: 1 } },
   })
 
   // ADMIN is backed by a teacher record — use session fallback if somehow missing
@@ -56,14 +57,17 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
   const vipExpiresAt = isAdmin ? null : (teacher?.vipExpiresAt ?? null)
 
   return (
-    <TeacherDashboard
-      initialData={teacherData}
-      statsId={id}
-      studentCount={studentCount}
-      callCount={callCount}
-      todayLessons={todayLessons}
-      isVip={isVip}
-      vipExpiresAt={vipExpiresAt ? vipExpiresAt.toISOString() : null}
-    />
+    <>
+      <TeacherDashboard
+        initialData={teacherData}
+        statsId={id}
+        studentCount={studentCount}
+        callCount={callCount}
+        todayLessons={todayLessons}
+        isVip={isVip}
+        vipExpiresAt={vipExpiresAt ? vipExpiresAt.toISOString() : null}
+      />
+      {teacher && teacher._count.categories === 0 && teacher.socialIdentities.length > 0 && <RequiredSubjectsModal />}
+    </>
   )
 }

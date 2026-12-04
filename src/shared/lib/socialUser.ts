@@ -16,7 +16,7 @@ type SocialProfile = {
   telegramChatId?: bigint | null
 }
 
-const select = { id: true, name: true, email: true, isBanned: true } as const
+const select = { id: true, name: true, email: true, avatarUrl: true, isBanned: true } as const
 
 export async function resolveSocialUser(profile: SocialProfile) {
   const { provider, subject, role } = profile
@@ -32,8 +32,9 @@ export async function resolveSocialUser(profile: SocialProfile) {
     if (identity) {
       const account = identity.student ?? identity.teacher
       if (!account || account.isBanned) throw new Error('Account unavailable')
-      if (telegramChatId) {
-        const update = { where: { id: account.id }, data: { telegramChatId } }
+      const avatarUrl = !account.avatarUrl && provider === 'yandex' ? profile.avatarUrl : undefined
+      if (telegramChatId || avatarUrl) {
+        const update = { where: { id: account.id }, data: { telegramChatId: telegramChatId ?? undefined, avatarUrl } }
         if (identity.student) await tx.student.update(update)
         else await tx.teacher.update(update)
       }

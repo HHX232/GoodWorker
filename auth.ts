@@ -64,7 +64,9 @@ if (process.env.AUTH_TELEGRAM_ID && process.env.AUTH_TELEGRAM_SECRET) {
       }
       return fetch(url, init)
     },
-    checks: ["pkce", "state"],
+    // Telegram rejects the length of the encrypted Auth.js state. S256 PKCE
+    // binds the callback to the browser’s verifier cookie.
+    checks: ["pkce"],
   })
 }
 

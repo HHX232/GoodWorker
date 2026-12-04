@@ -603,10 +603,21 @@ function LanguagesEditModal({ initial, onClose, onSaved }: { initial: string[]; 
   )
 }
 
-function SubjectsEditModal({ initial, onClose, onSaved }: { initial: string[]; onClose: () => void; onSaved: (ids: string[]) => void }) {
+function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { initial: string[]; onClose: () => void; onSaved?: (ids: string[]) => void; required?: boolean }) {
   const t = useTranslations('dashboard')
   const [ids, setIds] = useState<string[]>(initial)
   const [saving, setSaving] = useState(false)
+
+  const [attemptedClose, setAttemptedClose] = useState(false)
+  const showError = attemptedClose && ids.length === 0
+  useEffect(() => {
+    if (!required) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAttemptedClose(true)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [required])
 
   const handleSave = async () => {
     if (ids.length === 0) return
@@ -618,7 +629,7 @@ function SubjectsEditModal({ initial, onClose, onSaved }: { initial: string[]; o
         body: JSON.stringify({ categoryIds: ids }),
       })
       if (!res.ok) throw new Error()
-      onSaved(ids)
+      onSaved?.(ids)
       toast.success(t('changesSaved'))
       onClose()
     } catch {
@@ -629,10 +640,11 @@ function SubjectsEditModal({ initial, onClose, onSaved }: { initial: string[]; o
   }
 
   return (
-    <ModalWindowDefault isOpen onClose={onClose}>
+    <ModalWindowDefault isOpen onClose={required ? () => setAttemptedClose(true) : onClose}>
       <div className={styles.teachingModal}>
-        <p className={styles.teachingModalTitle}>{t('editSubjectsTitle')}</p>
-        <CategorySelect value={ids} onChange={setIds} maxLevel={1} />
+        <p className={styles.teachingModalTitle}>{t(required ? 'requiredSubjectsTitle' : 'editSubjectsTitle')}</p>
+        <CategorySelect value={ids} onChange={setIds} maxLevel={1} error={showError} />
+        {showError && <p className={styles.subjectRequiredError} role="alert">{t('requiredSubjectsError')}</p>}
         <div className={styles.saveRow}>
           <button className={styles.saveBtn} onClick={handleSave} disabled={saving || ids.length === 0}>
             {saving && <span className={styles.spinner} />}
@@ -642,6 +654,14 @@ function SubjectsEditModal({ initial, onClose, onSaved }: { initial: string[]; o
       </div>
     </ModalWindowDefault>
   )
+}
+
+export function RequiredSubjectsModal() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(true), [])
+  return open ? (
+    <SubjectsEditModal initial={[]} required onClose={() => setOpen(false)} />
+  ) : null
 }
 
 function TeachingConfigSection() {

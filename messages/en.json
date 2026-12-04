@@ -1223,6 +1223,8 @@
     "editLanguagesBtn": "Change teaching languages",
     "editSubjectsBtn": "Change subjects",
     "editLanguagesTitle": "Teaching languages",
+    "requiredSubjectsTitle": "Choose the subject you teach to finish setting up.",
+    "requiredSubjectsError": "Select at least one subject to continue.",
     "editSubjectsTitle": "Subjects",
     "expEdit": "Edit",
     "editItem": "Edit",

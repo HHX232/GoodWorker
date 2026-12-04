@@ -1196,6 +1196,8 @@
     "editLanguagesBtn": "更改教学语言",
     "editSubjectsBtn": "更改科目",
     "editLanguagesTitle": "教学语言",
+    "requiredSubjectsTitle": "请选择您教授的科目，完成设置。",
+    "requiredSubjectsError": "请至少选择一门科目以继续。",
     "editSubjectsTitle": "科目",
     "expEdit": "编辑",
     "editItem": "编辑",

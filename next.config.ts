@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
+      { protocol: "https", hostname: "avatars.yandex.net", pathname: "/get-yapic/**" },
       { protocol: "https", hostname: "i.pravatar.cc" },
       { protocol: "https", hostname: "goodworker.com" },
       { protocol: "https", hostname: "goodworker.by" },

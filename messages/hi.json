@@ -1196,6 +1196,8 @@
     "editLanguagesBtn": "शिक्षण भाषाएँ बदलें",
     "editSubjectsBtn": "विषय बदलें",
     "editLanguagesTitle": "शिक्षण भाषाएँ",
+    "requiredSubjectsTitle": "सेटअप पूरा करने के लिए अपना विषय चुनें।",
+    "requiredSubjectsError": "जारी रखने के लिए कम से कम एक विषय चुनें।",
     "editSubjectsTitle": "विषय",
     "expEdit": "संपादित करें",
     "editItem": "संपादित करें",
