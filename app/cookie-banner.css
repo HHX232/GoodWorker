@@ -11,11 +11,17 @@
 @media(max-width:600px){.gw-cookie{width:calc(100% - 20px);right:10px;left:auto;bottom:max(10px,env(safe-area-inset-bottom));padding:17px;grid-template-columns:1fr;gap:12px;max-height:80dvh;overflow:auto}.gw-cookie--home .gw-cookie-art{display:none}.gw-cookie .gw-cookie-actions{grid-column:1/-1}.gw-cookie-actions button{flex:1;padding:9px 6px;font-size:13px}.gw-cookie--paper{grid-template-columns:1fr 54px}.gw-cookie--lecture .gw-cookie-art{height:37px}.gw-cookie h2{font-size:25px}}
 
 @media (prefers-reduced-motion: no-preference) {
-  .gw-cookie-orbit {
+  .gw-cookie-orbit i,
+  .gw-cookie-orbit b {
     animation: gw-cookie-revolve 16s linear infinite;
   }
+  .gw-cookie-orbit b {
+    /* Pivot at the centre of the 74px orbit, measured from the dot. */
+    transform-origin: 30px 33px;
+    animation-direction: reverse;
+  }
   @keyframes gw-cookie-revolve {
-    from { transform: rotate(-29deg); }
-    to { transform: rotate(331deg); }
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
 }
