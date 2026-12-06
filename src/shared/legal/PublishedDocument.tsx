@@ -1,3 +1,4 @@
+import CookieSettingsButton from './CookieSettingsButton'
 import Link from 'next/link'
 import styles from '../../../app/privacy/privacy.module.css'
 
@@ -15,6 +16,7 @@ export function PublishedDocument({ doc }: { doc: { slug: string; title: string;
       <Link href="/" className={styles.back}>На главную</Link>
       <h1 className={styles.h1}>{doc.title}</h1>
       <section className={styles.section} style={{whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}><p>{doc.body}</p></section>
+      {doc.slug === 'cookies' && <CookieSettingsButton />}
       {actions[doc.slug]?.map(([href,label]) => <p key={href}><Link className={styles.inlineLink} href={href}>{label}</Link></p>)}
     </article>
   </main>

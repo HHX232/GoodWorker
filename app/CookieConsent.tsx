@@ -11,6 +11,7 @@ const YANDEX_METRIKA_ID = 112380454
 export default function CookieConsent() {
   const path = usePathname()
   const [choice, setChoice] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
   useEffect(() => {
     function read() {
       try { setChoice(localStorage.getItem('gw-analytics-consent') || 'ask') }
@@ -23,19 +24,26 @@ export default function CookieConsent() {
       }
     }
     read()
+    const openSettings = () => setEditing(true)
+    window.addEventListener('gw-open-cookie-settings', openSettings)
     window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('gw-open-cookie-settings', openSettings)
+    }
   }, [])
 
   function choose(value: string) {
+    setEditing(false)
     try { localStorage.setItem('gw-analytics-consent', value) } catch {}
     if (choice === 'yes' && value === 'no') location.reload()
     else setChoice(value)
   }
 
   return <>
-    {(choice === 'ask' || path === '/cookies') && <CookieBanner
-      theme={path === '/info-lecture' ? 'lecture' : path === '/cookies' ? 'paper' : 'home'}
+    {(choice === 'ask' || (editing && path === '/cookies')) && <CookieBanner
+      theme="home"
+      showPolicyLink={path !== '/cookies'}
       choice={choice}
       choose={choose}
     />}
