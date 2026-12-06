@@ -1,3 +1,6 @@
+import { auth } from '../../../auth'
+import { redirect } from 'next/navigation'
+import { authLink } from '@/shared/lib/authReturn'
 import { FeedbackPage } from '@/_pages/FeedbackPage/FeedbackPage'
 
 import { getTranslations } from 'next-intl/server'
@@ -9,6 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 
-export default function Page() {
-  return <FeedbackPage />
+export default async function Page({ searchParams }: { searchParams: Promise<{ request?: string }> }) {
+  const { request } = await searchParams
+  const subject = request === 'deletion' ? 'Удаление аккаунта' : request === 'refund' ? 'Возврат оплаты' : ''
+  if (subject && !(await auth())?.user?.id) {
+    redirect(authLink('/login', '/feedback?request=' + request))
+  }
+  return <FeedbackPage key={subject} initialSubject={subject} />
 }

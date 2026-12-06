@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         '/api/', '/admin', '/lecture/', '/chats', '/files', '/call', '/profile',
         '/student-profile', '/teacher-profile', '/student-calendar', '/calendar', '/statistics',
         '/report', '/homework', '/notifications', '/create-post', '/edit-post', '/create-test',
-        '/edit-test', '/create-road-map', '/login', '/register', '/forgot-password',
+        '/edit-test', '/create-road-map', '/login', '/forgot-password',
       ],
     }],
     sitemap: `${SITE_URL}/sitemap.xml`,

@@ -8,16 +8,20 @@ import styles from './Footer.module.scss'
 
 const FooterScene = dynamic(() => import('./FooterScene'), { ssr: false })
 
-const PRODUCT_LINKS = [
+const QUICK_LINKS = [
+  { key: 'register', href: '/register' },
+  { key: 'tutorCatalog', href: '/teachers' },
   { key: 'pdfToTest', href: '/info-pdf-to-test' },
+  { key: 'courses', href: '/workflows-list' }
+] as const
+
+const PRODUCT_LINKS = [
   { key: 'videoCalls', href: '/call' },
-  { key: 'courses', href: '/workflows-list' },
   { key: 'posts', href: '/posts' },
   { key: 'pricing', href: '/vip' }
 ] as const
 
 const ACCOUNT_LINKS = [
-  { key: 'findTutor', href: '/teachers' },
   { key: 'forStudents', href: '/student-calendar' },
   { key: 'forTeachers', href: '/calendar' }
 ] as const
@@ -28,6 +32,9 @@ const SUPPORT_LINKS = [
 ] as const
 
 const LEGAL_LINKS = [
+  { key: 'refund', href: '/refund' },
+  { key: 'cookies', href: '/cookies' },
+  { key: 'deletion', href: '/account-deletion' },
   { key: 'terms', href: '/terms' },
   { key: 'privacy', href: '/privacy' }
 ] as const
@@ -51,6 +58,12 @@ export default function Footer({ prefetch }: { prefetch?: boolean }) {
 
       <div className={styles.inner}>
         <div className={styles.columns}>
+          <nav className={`${styles.panel} ${styles.col}`} aria-label={t('quickLinks')}>
+            <p className={styles.colTitle}>{t('quickLinks')}</p>
+            {QUICK_LINKS.map((link) => (
+              <Link prefetch={prefetch} key={link.key} href={link.href}>{t(link.key)}</Link>
+            ))}
+          </nav>
           <div className={`${styles.panel} ${styles.col}`}>
             <p className={styles.colTitle}>{t('productHeading')}</p>
             {PRODUCT_LINKS.map((link) => (
@@ -79,7 +92,7 @@ export default function Footer({ prefetch }: { prefetch?: boolean }) {
           </div>
 
           <div className={`${styles.panel} ${styles.col}`}>
-            <p className={styles.colTitle}>{t('legalHeading')}</p>
+            <Link prefetch={prefetch} className={styles.colTitle} href="/legal">{t('legalHeading')}</Link>
             {LEGAL_LINKS.map((link) => (
               <Link prefetch={prefetch} key={link.key} href={link.href}>
                 {t(link.key)}

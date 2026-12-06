@@ -80,9 +80,9 @@ function FeedbackCard({ item }: { item: FeedbackItem }) {
   )
 }
 
-export function FeedbackPage() {
+export function FeedbackPage({ initialSubject = '' }: { initialSubject?: string }) {
   const t = useTranslations('feedback')
-  const [subject, setSubject] = useState('')
+  const [subject, setSubject] = useState(initialSubject)
   const [text, setText] = useState('')
   const [photoFiles, setPhotoFiles] = useState<File[]>([])
   const [photoUrls, setPhotoUrls] = useState<string[]>([])

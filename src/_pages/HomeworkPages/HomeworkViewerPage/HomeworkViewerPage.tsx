@@ -227,7 +227,7 @@ function TeacherGradePanel({ assignment }: { assignment: Assignment }) {
           <div className={styles.teacherGradePhotos}>
             {localPhotos.map((src, i) => (
               <a key={i} href={src} target="_blank" rel="noopener noreferrer">
-                <img src={src} className={styles.teacherGradePhotoThumb} alt="" />
+                <img src={src} className={styles.teacherGradePhotoThumb} alt={`Фото к комментарию преподавателя, ${i + 1}`} />
               </a>
             ))}
           </div>

@@ -290,6 +290,12 @@
     "next": "下一页"
   },
   "Footer": {
+    "refund": "退款政策",
+    "cookies": "Cookie 政策",
+    "deletion": "删除账户",
+    "quickLinks": "快捷链接",
+    "register": "注册",
+    "tutorCatalog": "导师目录",
     "productHeading": "产品",
     "pdfToTest": "PDF → 测试",
     "videoCalls": "视频通话",

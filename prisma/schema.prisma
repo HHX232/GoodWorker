@@ -1675,3 +1675,13 @@ model SocialIdentity {
   @@index([studentId])
   @@index([teacherId])
 }
+
+model LegalDocument {
+  slug    String
+  locale  String
+  title   String
+  body    String
+  version Int    @default(1)
+
+  @@id([slug, locale])
+}

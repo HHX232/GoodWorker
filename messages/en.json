@@ -290,6 +290,12 @@
     "next": "Next"
   },
   "Footer": {
+    "refund": "Refund policy",
+    "cookies": "Cookie policy",
+    "deletion": "Account deletion",
+    "quickLinks": "Quick links",
+    "register": "Registration",
+    "tutorCatalog": "Tutor directory",
     "productHeading": "Product",
     "pdfToTest": "PDF → Test",
     "videoCalls": "Video calls",

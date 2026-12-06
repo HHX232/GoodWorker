@@ -290,6 +290,12 @@
     "next": "Следующая"
   },
   "Footer": {
+    "refund": "Политика возврата",
+    "cookies": "Политика cookie",
+    "deletion": "Удаление аккаунта",
+    "quickLinks": "Быстрые ссылки",
+    "register": "Регистрация",
+    "tutorCatalog": "Каталог репетиторов",
     "productHeading": "Продукт",
     "pdfToTest": "PDF → Тест",
     "videoCalls": "Видеозвонки",

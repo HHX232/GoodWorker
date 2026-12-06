@@ -17,6 +17,12 @@ const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.S
   { path: '/pomodoro', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/game', priority: 0.3, changeFrequency: 'monthly' },
   { path: '/privacy', priority: 0.2, changeFrequency: 'yearly' },
+  { path: '/register', priority: 0.5, changeFrequency: 'monthly' },
+  { path: '/workflows-list', priority: 0.5, changeFrequency: 'monthly' },
+  { path: '/refund', priority: 0.5, changeFrequency: 'monthly' },
+  { path: '/cookies', priority: 0.5, changeFrequency: 'monthly' },
+  { path: '/account-deletion', priority: 0.5, changeFrequency: 'monthly' },
+  { path: '/legal', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/terms', priority: 0.2, changeFrequency: 'yearly' },
 ]
 

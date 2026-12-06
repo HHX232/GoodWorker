@@ -294,6 +294,12 @@
     "next": "अगला"
   },
   "Footer": {
+    "refund": "धनवापसी नीति",
+    "cookies": "कुकी नीति",
+    "deletion": "खाता हटाएँ",
+    "quickLinks": "त्वरित लिंक",
+    "register": "पंजीकरण",
+    "tutorCatalog": "ट्यूटर निर्देशिका",
     "productHeading": "उत्पाद",
     "pdfToTest": "PDF → टेस्ट",
     "videoCalls": "वीडियो कॉल",

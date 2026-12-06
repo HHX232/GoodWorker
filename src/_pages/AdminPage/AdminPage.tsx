@@ -2739,6 +2739,7 @@ export function AdminPage() {
       <div className={styles.content}>
         <div className={styles.page_header}>
           <h1 className={styles.page_title}>{activeTab === 'chess' ? tc('admin_title') : t(TAB_TITLE_KEYS[activeTab])}</h1>
+          <a href="/admin/documents">Юридические документы</a>
         </div>
 
         {activeTab === 'stats' && <StatsTab />}
