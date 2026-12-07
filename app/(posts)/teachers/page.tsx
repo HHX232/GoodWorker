@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 
@@ -15,7 +16,7 @@ const PAGE_LIMIT = 12
 async function getInitialTeachers() {
   const [teachers, total] = await Promise.all([
     prisma.teacher.findMany({
-      where: {isBanned: false},
+      where: {...listedTeacher, isBanned: false},
       take: PAGE_LIMIT,
       orderBy: [{isVip: 'desc'}, {createdAt: 'desc'}],
       select: {
@@ -57,7 +58,7 @@ async function getInitialTeachers() {
         services: {select: {price: true, currency: true}, orderBy: {price: 'asc'}, take: 1}
       }
     }),
-    prisma.teacher.count({where: {isBanned: false}})
+    prisma.teacher.count({where: {...listedTeacher, isBanned: false}})
   ])
 
   return {

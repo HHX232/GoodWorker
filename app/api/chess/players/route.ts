@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/shared/prisma/prisma'
 import { getChatSessionUser } from '@/shared/lib/chat/access'
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     const where = { name: { contains: q, mode: 'insensitive' as const }, id: { not: user.id } }
     const select = { id: true, name: true, avatarUrl: true } as const
     const [teachers, students] = await Promise.all([
-      prisma.teacher.findMany({ where, select: { ...select, categories: { where: { category: { slug: 'chess' } }, select: { categoryId: true } } }, take: 10, orderBy: { name: 'asc' } }),
+      prisma.teacher.findMany({ where: { ...where, ...listedTeacher }, select: { ...select, categories: { where: { category: { slug: 'chess' } }, select: { categoryId: true } } }, take: 10, orderBy: { name: 'asc' } }),
       prisma.student.findMany({ where, select, take: 10, orderBy: { name: 'asc' } }),
     ])
     const ids = [...teachers, ...students].map((p) => p.id)

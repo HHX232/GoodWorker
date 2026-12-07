@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
 import {eventAmount, eventStudentIds, isBillableEvent, isEventPaidForStudent} from '@/shared/helpers/calendar/eventBilling'
@@ -27,6 +28,7 @@ export async function GET() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const conferences = await (prisma.conference.findMany as any)({
     where: {
+      teacher: listedTeacher,
       status: 'SCHEDULED',
       scheduledAt: { not: null },
       participants: { some: { studentId } },
@@ -47,6 +49,7 @@ export async function GET() {
   const bookings = await prisma.serviceBooking.findMany({
     where: {
       studentId,
+      service: { teacher: listedTeacher },
       status: 'CONFIRMED',
     },
     select: {
@@ -119,7 +122,7 @@ export async function GET() {
   }).filter(Boolean)
 
   const teacherLinks = await prisma.teacherStudent.findMany({
-    where: {studentId},
+    where: {studentId, teacher: listedTeacher},
     select: {teacher: {select: {id: true, name: true, calendar: true}}},
   })
   const existingIds = new Set([...conferenceEvents, ...bookingEvents].map(event => event?.id))

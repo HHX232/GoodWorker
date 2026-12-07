@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
         banReason: true,
         createdAt: true,
         lastSeenAt: true,
-        _count: { select: { teachers: true } },
+        _count: { select: { teachers: { where: { teacher: listedTeacher } } } },
       },
       orderBy: { createdAt: 'desc' },
     })
@@ -98,7 +99,7 @@ export async function GET(req: NextRequest) {
 
   if (role === 'all' || role === 'TEACHER') {
       const rows = await (prisma.teacher as any).findMany({
-      where: commonWhere,
+      where: { ...commonWhere, ...listedTeacher },
       select: {
         id: true,
         name: true,

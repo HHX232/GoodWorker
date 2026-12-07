@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
@@ -24,7 +25,7 @@ export async function GET() {
 
   const [students, teachers] = await Promise.all([
     (prisma.student as any).count({ where: { telegramChatId: { not: null } } }),
-    (prisma.teacher as any).count({ where: { telegramChatId: { not: null } } }),
+    (prisma.teacher as any).count({ where: { ...listedTeacher, telegramChatId: { not: null } } }),
   ])
 
   return NextResponse.json({ students, teachers, total: students + teachers })
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
         select: { telegramChatId: true },
       }),
       (prisma.teacher as any).findMany({
-        where: { telegramChatId: { not: null } },
+        where: { ...listedTeacher, telegramChatId: { not: null } },
         select: { telegramChatId: true },
       }),
     ])
@@ -172,7 +173,7 @@ export async function POST(req: NextRequest) {
 
     // ── Also send reminders for manual calendar events ──────────────────
     const teachersWithTg = await (prisma.teacher as any).findMany({
-      where: { telegramChatId: { not: null } },
+      where: { ...listedTeacher, telegramChatId: { not: null } },
       select: { id: true, name: true, langCode: true, telegramChatId: true, calendar: true },
     })
 

@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
@@ -36,6 +37,7 @@ export async function GET() {
         select: {
           createdAt: true,
           teachers: {
+            where: { teacher: listedTeacher },
             include: {
               teacher: { select: { id: true, name: true, avatarUrl: true } },
             },

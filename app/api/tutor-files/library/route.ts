@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import type { TutorFolder } from '@prisma/client'
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
     const countOf = studentItemCounter(visibleFolders, visibleFiles)
 
     const teacherIds = [...new Set([...visibleFolders.map(f => f.teacherId), ...visibleFiles.map(f => f.teacherId)])]
-    const teachers = await prisma.teacher.findMany({ where: { id: { in: teacherIds } }, select: { id: true, name: true, avatarUrl: true }, orderBy: { name: 'asc' } })
+    const teachers = await prisma.teacher.findMany({ where: { ...listedTeacher, id: { in: teacherIds } }, select: { id: true, name: true, avatarUrl: true }, orderBy: { name: 'asc' } })
     const teacherById = new Map(teachers.map(t => [t.id, t]))
     const tree = visibleFolders.map(f => toTreeNode(f, !!f.parentId && visibleById.has(f.parentId)))
 

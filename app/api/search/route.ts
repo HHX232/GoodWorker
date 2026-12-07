@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import {prisma} from '@/shared/prisma/prisma'
 import {NextRequest, NextResponse} from 'next/server'
 import {auth} from '../../../auth'
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
         select: {id: true, title: true, teacher: {select: {name: true}}}
       }),
       prisma.teacher.findMany({
-        where: {name: {contains: q, mode: 'insensitive'}, isBanned: false},
+        where: {...listedTeacher, name: {contains: q, mode: 'insensitive'}, isBanned: false},
         take: LIMIT,
         orderBy: {createdAt: 'desc'},
         select: {id: true, name: true, avatarUrl: true}

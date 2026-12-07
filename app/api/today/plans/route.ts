@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { getChatSessionUser } from '@/shared/lib/chat/access'
 import type { StudentPlanLesson } from '@/shared/lib/today/todayModel'
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (!valid) return NextResponse.json({ error: 'BAD_DATE' }, { status: 400 })
 
   const links = await prisma.teacherStudent.findMany({
-    where: { studentId: user.id },
+    where: { studentId: user.id, teacher: listedTeacher },
     select: { teacher: { select: { id: true, name: true, avatarUrl: true, calendar: true } } },
   })
 

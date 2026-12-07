@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/shared/lib/tutorFiles/adminGuard'
@@ -19,12 +20,12 @@ export async function GET() {
       getStoragePricing(),
       prisma.tutorFile.groupBy({ by: ['teacherId'], _sum: { sizeBytes: true }, _count: { _all: true } }),
       prisma.tutorFolder.groupBy({ by: ['teacherId'], _count: { _all: true } }),
-      prisma.tutorFile.count({ where: { contentText: null } }),
+      prisma.tutorFile.count({ where: { teacher: listedTeacher, contentText: null } }),
       prisma.storageSettings.findUnique({ where: { id: 'global' }, select: { studentQuotaGb: true } }),
     ])
     const ids = [...new Set([...usage.map(u => u.teacherId), ...folderCounts.map(f => f.teacherId)])]
     const teachers = await prisma.teacher.findMany({
-      where: { id: { in: ids } },
+      where: { ...listedTeacher, id: { in: ids } },
       select: { id: true, name: true, email: true, avatarUrl: true, isVip: true, vipExpiresAt: true },
     })
     const adminIds = await getStorageAdminIds(teachers.map(t => t.id))

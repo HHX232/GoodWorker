@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
@@ -24,15 +25,15 @@ export async function GET() {
     recentTransactions,
   ] = await Promise.all([
     prisma.student.count(),
-    prisma.teacher.count(),
+    prisma.teacher.count({where: listedTeacher}),
     prisma.student.count({ where: { createdAt: { gte: weekAgo } } }),
-    prisma.teacher.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.teacher.count({ where: { ...listedTeacher, createdAt: { gte: weekAgo } } }),
     prisma.student.count({ where: { createdAt: { gte: monthAgo } } }),
-    prisma.teacher.count({ where: { createdAt: { gte: monthAgo } } }),
+    prisma.teacher.count({ where: { ...listedTeacher, createdAt: { gte: monthAgo } } }),
     prisma.student.count({ where: { isVip: true } }),
-    prisma.teacher.count({ where: { isVip: true } }),
+    prisma.teacher.count({ where: { ...listedTeacher, isVip: true } }),
     (prisma.student as any).count({ where: { isBanned: true } }),
-    (prisma.teacher as any).count({ where: { isBanned: true } }),
+    (prisma.teacher as any).count({ where: { ...listedTeacher, isBanned: true } }),
     prisma.post.count(),
     prisma.roadmap.count(),
     (prisma.post as any).count({ where: { moderationStatus: 'PUBLISHED' } }),
@@ -46,6 +47,7 @@ export async function GET() {
     prisma.promoCode.count(),
     prisma.promoCode.count({ where: { isActive: true } }),
     prisma.vipTransaction.findMany({
+      where: { OR: [{ teacherId: null }, { teacher: listedTeacher }] },
       take: 8,
       orderBy: { createdAt: 'desc' },
       select: {

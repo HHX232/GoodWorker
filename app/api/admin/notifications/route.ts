@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NOTIFICATION_TYPES } from '@/shared/lib/notifications'
 import { translateNotificationText } from '@/lib/postAI'
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (target === 'all' || target === 'teachers') {
-      const teachers = await prisma.teacher.findMany({ select: { id: true } })
+      const teachers = await prisma.teacher.findMany({ where: listedTeacher, select: { id: true } })
       if (teachers.length > 0) {
         await prisma.notification.createMany({
           data: teachers.map(t => ({

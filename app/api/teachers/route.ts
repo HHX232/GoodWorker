@@ -1,3 +1,4 @@
+import {listedTeacher} from '@/shared/lib/listedTeacher'
 import {prisma} from '@/shared/prisma/prisma'
 import {resolveTeacherCategories} from '@/shared/utils/resolveRootCategory'
 import {NextRequest, NextResponse} from 'next/server'
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
     const minPrice = minPriceParam ? Number(minPriceParam) : null
     const sort = searchParams.get('sort') ?? 'default'
 
-    const where: Prisma.TeacherWhereInput = {isBanned: false}
+    const where: Prisma.TeacherWhereInput = {...listedTeacher, isBanned: false}
 
     if (search) {
       where.name = {contains: search, mode: 'insensitive'}
@@ -106,10 +107,6 @@ export async function GET(req: NextRequest) {
     }
     const now = new Date()
 
-    // The seed/demo account is a placeholder, not a real tutor — it should
-    // never outrank an actual teacher on the public leaderboard.
-    const SEED_ACCOUNT_EMAIL = 'teacher@seed.dev'
-
     if (sort === 'score') {
       // Ranking depends on aggregates across every matching teacher, so it
       // can't be paginated at the DB level — fetch the whole matching set,
@@ -119,7 +116,6 @@ export async function GET(req: NextRequest) {
           where,
           select: {
             ...baseSelect,
-            email: true,
             posts: {select: {viewCount: true}},
             roadmaps: {select: {_count: {select: {views: true}}}},
             students: {select: {linkedAt: true}}
@@ -132,7 +128,7 @@ export async function GET(req: NextRequest) {
       const DAY_MS = 86400000
       const WEEK_MS = DAY_MS * 7
 
-      const scored = all.map(({reviews, services, posts, roadmaps, categories, email, students, pinnedInListUntil, ...teacher}) => {
+      const scored = all.map(({reviews, services, posts, roadmaps, categories, students, pinnedInListUntil, ...teacher}) => {
         const cheapest = services[0]
         const totalViews =
           posts.reduce((sum, p) => sum + p.viewCount, 0) +
@@ -163,10 +159,9 @@ export async function GET(req: NextRequest) {
           trend
         }
         const score = computeScore({isVip: teacher.isVip, avgRating, reviewsCount, totalViews, _count: teacher._count})
-        return {t, score, isPinned, isSeedAccount: email === SEED_ACCOUNT_EMAIL}
+        return {t, score, isPinned}
       })
       scored.sort((a, b) => {
-        if (a.isSeedAccount !== b.isSeedAccount) return a.isSeedAccount ? 1 : -1
         // Paid "закрепить в списке" — pinned-active teachers rank above
         // everyone else regardless of score, but still order among
         // themselves by score (not first-come-first-served).
