@@ -209,3 +209,7 @@
   &:hover { background: #ba0505; }
   &:focus-visible { outline: 2px solid var(--w-ink); outline-offset: 3px; }
 }
+
+.campaign { padding: 14px 18px; margin-bottom: 16px; border-inline-start: 3px solid var(--w-positive); background: var(--w-card); color: var(--w-ink); border-radius: 6px; }
+.campaign p { margin: 4px 0; }
+.campaign a { color: inherit; text-decoration: underline; }

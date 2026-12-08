@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { prisma } from '@/shared/prisma/prisma'
 import type { TutorFileReview, TutorFolder } from '@prisma/client'
 import type { TutorFileRow } from './readModel'
@@ -101,8 +102,7 @@ export async function requireOwnedFile(fileId: string, teacherId: string): Promi
  */
 export async function isTeacherVipActive(teacherId: string): Promise<boolean> {
   const teacher = await prisma.teacher.findUnique({ where: { id: teacherId }, select: { isVip: true, vipExpiresAt: true } })
-  if (!teacher?.isVip) return false
-  return teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date()
+  return hasFeatureAccess(teacher)
 }
 
 /** Who may run the library: an active VIP tutor, or an admin (no VIP needed — see ADMIN_QUOTA_GB). */

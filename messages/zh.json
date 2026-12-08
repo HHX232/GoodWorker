@@ -5474,6 +5474,9 @@
     },
     "balanceLabel": "余额",
     "buyVip": "购买 VIP",
+    "campaignTitle": "每位学生和教师可获 4 美元",
+    "campaignDetails": "12 月 8 日至 1 月 7 日，每人可获一次 4 美元入账。管理员可向活跃参与者发放额外奖励。",
+    "balanceQuestion": "咨询余额",
     "creditRules": "VIP 每月获赠 5 美元，余额用完时可获得一次性 1 美元。"
   }
 }

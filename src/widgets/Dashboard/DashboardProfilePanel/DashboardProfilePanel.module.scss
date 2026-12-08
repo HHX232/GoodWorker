@@ -886,3 +886,19 @@
   font-size: 24px;
   font-weight: 700;
 }
+
+.teachingPickers { display: grid; gap: 6px; }
+.teachingPicker {
+  border: 1px solid #8e87a655; border-radius: 9px;
+  summary { display: grid; grid-template-columns: 15px 1fr 14px; align-items: center; gap: 2px 6px; padding: 5px 9px; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary > svg:last-of-type { transition: transform .18s ease; }
+  &[open] summary > svg:last-of-type { transform: rotate(180deg); }
+  .saveBtn { margin: 4px 8px 8px; }
+  @media (prefers-reduced-motion: reduce) { summary > svg { transition: none; } }
+}
+.pickedTags { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 3px; }
+.pickedTags > span { display: inline-flex; gap: 3px; align-items: center; padding: 1px 5px; border-radius: 12px; background: #eeeafa; color: #52438e; font-size: 11px; line-height: 15px; }
+.pickerOptions { display: grid; max-height: 200px; overflow: auto; padding: 4px 9px; border-top: 1px solid #8e87a633; }
+.pickerOptions label { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: 13px; cursor: pointer; }
+.pickerOptions input { accent-color: #534ab7; }

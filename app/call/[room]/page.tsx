@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { auth } from '../../../auth'
@@ -59,7 +60,7 @@ export default async function RoomPage({ params }: Props) {
           where: { id: dbRoom.ownerId },
           select: { isVip: true, vipExpiresAt: true },
         })
-        isVip = teacher?.isVip === true && (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
+        isVip = hasFeatureAccess(teacher)
       }
     }
   } catch {

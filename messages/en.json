@@ -5501,6 +5501,9 @@
     },
     "balanceLabel": "Balance",
     "buyVip": "Buy VIP",
+    "campaignTitle": "$4 for every learner and tutor",
+    "campaignDetails": "From December 8 through January 7, everyone receives a single $4 credit. The administration may award additional bonuses to active participants.",
+    "balanceQuestion": "Ask about your balance",
     "creditRules": "VIP gets $5 monthly and a one-time $1 gift when the balance runs out."
   }
 }

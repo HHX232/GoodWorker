@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/shared/prisma/prisma'
 import { checkRateLimit, getIp, peekRateLimit } from '@/shared/api/rate-limit'
@@ -15,7 +16,7 @@ async function isVip(user: { id: string; role: 'TEACHER' | 'STUDENT' }): Promise
   const row = user.role === 'TEACHER'
     ? await prisma.teacher.findUnique({ where: { id: user.id }, select })
     : await prisma.student.findUnique({ where: { id: user.id }, select })
-  return !!row?.isVip && (row.vipExpiresAt == null || row.vipExpiresAt > new Date())
+  return hasFeatureAccess(row)
 }
 
 // POST /api/chess/coach — объяснение хода DeepSeek'ом по фактам движка и chess.js.

@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { auth } from '../../../../auth'
 import { redirect } from 'next/navigation'
 import { CalendarPage } from '@/_pages/CalendarPage/CalendarPage'
@@ -27,7 +28,7 @@ export default async function CalendarPageRoute({ params }: { params: Promise<{ 
   }).catch(() => null)
 
   const teacherIsVip =
-    teacher?.isVip === true && (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
+    hasFeatureAccess(teacher)
 
   const linearEnabled = id === userId && userId === process.env.LINEAR_CALENDAR_USER_ID &&
     Boolean(process.env.LINEAR_CALENDAR_API_KEY && process.env.LINEAR_CALENDAR_TEAM_ID)

@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { auth } from '../../../auth'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/shared/prisma/prisma'
@@ -24,7 +25,7 @@ export default async function StudentCalendarRoute() {
   }).catch(() => null)
 
   const isVip =
-    student?.isVip === true && (student.vipExpiresAt === null || student.vipExpiresAt > new Date())
+    hasFeatureAccess(student)
 
   return <StudentCalendarPage isVip={isVip} studentId={id} />
 }

@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../auth'
@@ -46,8 +47,7 @@ export async function POST(req: NextRequest) {
         select: { isVip: true, vipExpiresAt: true },
       })
       const hasVip =
-        teacher?.isVip === true &&
-        (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
+        hasFeatureAccess(teacher)
       if (!hasVip) {
         return NextResponse.json({ error: 'VIP_REQUIRED' }, { status: 403 })
       }

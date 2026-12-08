@@ -1,3 +1,4 @@
+import { winterCreditAvailable, winterCreditId } from '@/shared/lib/winterCampaign'
 import { prisma } from '@/shared/prisma/prisma'
 import type { WalletUser } from './wallet'
 
@@ -29,6 +30,9 @@ export async function creditWallet(user: WalletUser, amountCents: number, id: st
 
 export async function grantVipCredits(user: WalletUser, now = new Date()) {
   const account = user.role + ':' + user.id
+  if (winterCreditAvailable(now)) {
+    await creditWallet(user, 400, winterCreditId(user.role, user.id), 'Бонус на месяц · декабрь 2026')
+  }
   const month = now.toISOString().slice(0, 7)
   const monthlyId = 'vip-month:' + account + ':' + month
   const query = { where: { id: user.id }, select: { isVip: true, vipExpiresAt: true } }

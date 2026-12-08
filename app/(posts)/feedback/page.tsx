@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ request?: string }> }) {
   const { request } = await searchParams
-  const subject = request === 'deletion' ? 'Удаление аккаунта' : request === 'refund' ? 'Возврат оплаты' : ''
+  const subject = request === 'balance' ? 'Вопрос о балансе' : request === 'deletion' ? 'Удаление аккаунта' : request === 'refund' ? 'Возврат оплаты' : ''
   if (subject && !(await auth())?.user?.id) {
     redirect(authLink('/login', '/feedback?request=' + request))
   }

@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { RoomServiceClient } from 'livekit-server-sdk'
@@ -27,10 +28,10 @@ export async function GET(req: NextRequest) {
     let isVip = false
     if (ownerRole === 'TEACHER') {
       const teacher = await prisma.teacher.findUnique({ where: { id: ownerId }, select: { isVip: true, vipExpiresAt: true } })
-      isVip = !!teacher?.isVip && (!teacher.vipExpiresAt || teacher.vipExpiresAt > new Date())
+      isVip = hasFeatureAccess(teacher)
     } else {
       const student = await prisma.student.findUnique({ where: { id: ownerId }, select: { isVip: true, vipExpiresAt: true } })
-      isVip = !!student?.isVip && (!student.vipExpiresAt || student.vipExpiresAt > new Date())
+      isVip = hasFeatureAccess(student)
     }
 
     if (isVip) {

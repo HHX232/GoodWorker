@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import { NextResponse } from 'next/server'
@@ -14,8 +15,7 @@ import { lectureStorageBytes } from '@/shared/lib/lecture/audio'
 
 export async function isStudentVipActive(studentId: string): Promise<boolean> {
   const student = await prisma.student.findUnique({ where: { id: studentId }, select: { isVip: true, vipExpiresAt: true } })
-  if (!student?.isVip) return false
-  return student.vipExpiresAt === null || student.vipExpiresAt > new Date()
+  return hasFeatureAccess(student)
 }
 
 export async function getStudentDriveLimits(): Promise<{ quotaBytes: number; maxFileBytes: number }> {

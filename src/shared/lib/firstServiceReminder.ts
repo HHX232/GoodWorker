@@ -1,10 +1,10 @@
 import { prisma } from '@/shared/prisma/prisma'
 
-const REMINDER_LOGIN = 4
-const CLOSED = REMINDER_LOGIN + 1
+const REMINDER_LOGIN = 2
+const CLOSED = 5
 
 export async function recordTeacherLogin(teacherId: string) {
-  // Steps 0–3 count sign-ins, 4 is ready to show, 5 is finished.
+  // Steps 2–4 are eligible, including pending counts from the old four-login rule.
   await prisma.$executeRaw`
     UPDATE "Teacher" AS teacher
     SET "firstServiceReminderStep" = CASE
@@ -21,7 +21,8 @@ export async function claimFirstServiceReminder(teacherId: string) {
   const [reminder] = await prisma.$queryRaw<{ show: boolean }[]>`
     UPDATE "Teacher" AS teacher
     SET "firstServiceReminderStep" = ${CLOSED}
-    WHERE teacher.id = ${teacherId} AND teacher."firstServiceReminderStep" = ${REMINDER_LOGIN}
+    WHERE teacher.id = ${teacherId} AND teacher."firstServiceReminderStep" >= ${REMINDER_LOGIN}
+      AND teacher."firstServiceReminderStep" < ${CLOSED}
     RETURNING NOT EXISTS (
       SELECT 1 FROM "Service" WHERE "teacherId" = teacher.id
     ) AS show

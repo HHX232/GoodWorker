@@ -1,5 +1,6 @@
 'use client'
 
+import { winterCreditAvailable } from '@/shared/lib/winterCampaign'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -42,6 +43,11 @@ export function WalletPage() {
     <div className={styles.page}>
       <div className={`container ${styles.inner}`}>
         <h1 className={styles.title}>{t('title')}</h1>
+        {winterCreditAvailable() && <aside className={styles.campaign}>
+          <strong>{t('campaignTitle')}</strong>
+          <p>{t('campaignDetails')}</p>
+          <Link href="/feedback?request=balance">{t('balanceQuestion')}</Link>
+        </aside>}
 
 
 

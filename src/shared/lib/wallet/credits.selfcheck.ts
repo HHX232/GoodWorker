@@ -1,3 +1,4 @@
+import { winterCreditAvailable } from '@/shared/lib/winterCampaign'
 import assert from 'node:assert/strict'
 import { prisma } from '@/shared/prisma/prisma'
 import { creditWallet, grantVipCredits, grantZeroGift } from './credits'
@@ -9,10 +10,10 @@ async function run() {
   const balance = async () => (await prisma.student.findUniqueOrThrow({ where: { id: user.id } })).balanceCents
   try {
     await Promise.all([grantVipCredits(user), grantVipCredits(user)])
-    assert.equal(await balance(), 500)
+    assert.equal(await balance(), winterCreditAvailable() ? 900 : 500)
     assert.equal(await grantZeroGift(user), false)
     await requireWalletBalance(user)
-    assert.equal(await balance(), 500)
+    assert.equal(await balance(), winterCreditAvailable() ? 900 : 500)
     await prisma.student.update({ where: { id: user.id }, data: { balanceCents: 0 } })
     const gifts = await Promise.all([grantZeroGift(user), grantZeroGift(user)])
     assert.equal(gifts.filter(Boolean).length, 1)

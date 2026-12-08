@@ -1,3 +1,4 @@
+import { registrationCredit } from '@/shared/lib/registrationCredit'
 import { langFromRequest } from '@/features/helpers/langCodeFromHeader'
 import { applyPromoCode } from '@/lib/applyPromoCode'
 import { applyReferralCode } from '@/lib/applyReferralCode'
@@ -155,6 +156,7 @@ function emailAlreadyRegistered(lang: string) {
     if (body.userType === 'User') {
       user = await prisma.student.create({
         data: {
+          ...registrationCredit('STUDENT'),
           name,
           email,
           phone,
@@ -169,6 +171,7 @@ function emailAlreadyRegistered(lang: string) {
     } else if (body.userType === 'Teacher') {
       user = await prisma.teacher.create({
         data: {
+          ...registrationCredit('TEACHER'),
           name,
           email,
           phone,

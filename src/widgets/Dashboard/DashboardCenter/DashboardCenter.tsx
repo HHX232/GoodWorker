@@ -126,6 +126,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   const [tab, setTab] = useState<Tab>('all')
   const [roadmaps, setRoadmaps] = useState<RoadmapItem[]>([])
   const [posts, setPosts] = useState<PostItem[]>([])
+  const [loadedServicesFor, setLoadedServicesFor] = useState<string | null>(null)
   const [services, setServices] = useState<ServiceItem[]>([])
   const [loading, setLoading] = useState(true)
   const queryClient = useQueryClient()
@@ -219,16 +220,31 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   }
 
   useEffect(() => {
+    const controller = new AbortController()
+    const load = async (path: string) => {
+      const response = await fetch(path, { signal: controller.signal, cache: 'no-store' })
+      if (!response.ok) throw new Error('Dashboard request failed')
+      return response.json()
+    }
     setLoading(true)
-    Promise.all([
-      fetch(`/api/roadmap?teacherId=${statsId}&limit=6&lang=${locale}`).then(r => r.json()),
-      fetch(`/api/posts?teacherId=${statsId}&limit=6&lang=${locale}`).then(r => r.json()),
-      fetch(`/api/services?teacherId=${statsId}&lang=${locale}`).then(r => r.json()),
-    ]).then(([rmData, postsData, svcData]) => {
-      if (Array.isArray(rmData.roadmaps)) setRoadmaps(rmData.roadmaps)
-      if (Array.isArray(postsData.posts)) setPosts(postsData.posts)
-      if (Array.isArray(svcData.services)) setServices(svcData.services)
-    }).catch(() => {}).finally(() => setLoading(false))
+    setLoadedServicesFor(null)
+    void Promise.allSettled([
+      load(`/api/roadmap?teacherId=${statsId}&limit=6&lang=${locale}`).then(data => {
+        if (!controller.signal.aborted && Array.isArray(data.roadmaps)) setRoadmaps(data.roadmaps)
+      }),
+      load(`/api/posts?teacherId=${statsId}&limit=6&lang=${locale}`).then(data => {
+        if (!controller.signal.aborted && Array.isArray(data.posts)) setPosts(data.posts)
+      }),
+      load(`/api/services?teacherId=${statsId}&lang=${locale}`).then(data => {
+        if (!controller.signal.aborted && Array.isArray(data.services)) {
+          setServices(data.services)
+          setLoadedServicesFor(statsId)
+        }
+      }),
+    ]).then(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
   }, [statsId, locale])
 
   useEffect(() => {
@@ -418,10 +434,10 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
 
           {/* Create card — always first when owner */}
           {isOwner && (
-            <div className={styles.createCard} onClick={() => setPickerOpen(true)}>
+            <button type="button" className={`${styles.createCard} ${loadedServicesFor === statsId && services.length === 0 ? styles.firstOffer : ''}`} onClick={() => setPickerOpen(true)}>
               <span className={styles.createIcon}><IconPlus /></span>
               <span className={styles.createLabel}>{t('createLabel')}</span>
-            </div>
+            </button>
           )}
 
           {isEmpty && (

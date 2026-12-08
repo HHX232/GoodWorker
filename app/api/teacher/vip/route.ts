@@ -1,3 +1,4 @@
+import { hasFeatureAccess } from '@/shared/lib/winterCampaign'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
@@ -15,8 +16,7 @@ export async function GET() {
     })
 
     const isVip =
-      teacher?.isVip === true &&
-      (teacher.vipExpiresAt === null || teacher.vipExpiresAt > new Date())
+      hasFeatureAccess(teacher)
 
     return NextResponse.json({ isVip: isVip ?? false })
   } catch (error) {

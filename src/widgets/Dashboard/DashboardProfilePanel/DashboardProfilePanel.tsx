@@ -3,14 +3,15 @@
 import { ProfileAvatar } from '@/shared/ui/ProfileAvatar/ProfileAvatar'
 import { profileEmail } from '@/shared/lib/profileEmail'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { BookOpen, Check, ChevronDown, Globe } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { RefObject, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CreateImagesInput } from '@/shared/ui/inputs/CreateImagesInput/CreateImagesInput'
 import { VerifiedBadge } from '@/shared/ui/VerifiedBadge/VerifiedBadge'
 import ModalWindowDefault from '@/shared/ui/Modals/ModalWindowDefault/ModalWindowDefault'
-import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
-import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
+import { TEACHER_LANGUAGES } from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
+import { CategorySelect, useCategories } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import styles from './DashboardProfilePanel.module.scss'
 import { signOut } from 'next-auth/react'
 import { toast } from 'sonner'
@@ -560,47 +561,6 @@ function AboutSection() {
 
 // ─── TeachingConfigSection (languages + subjects) ─────────
 
-function LanguagesEditModal({ initial, onClose, onSaved }: { initial: string[]; onClose: () => void; onSaved: (langs: string[]) => void }) {
-  const t = useTranslations('dashboard')
-  const [langs, setLangs] = useState<string[]>(initial)
-  const [saving, setSaving] = useState(false)
-
-  const handleSave = async () => {
-    if (langs.length === 0) return
-    setSaving(true)
-    try {
-      const res = await fetch('/api/profile/edit/teacher', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ languages: langs }),
-      })
-      if (!res.ok) throw new Error()
-      onSaved(langs)
-      toast.success(t('changesSaved'))
-      onClose()
-    } catch {
-      toast.error(t('saveErrorMsg'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <ModalWindowDefault isOpen onClose={onClose}>
-      <div className={styles.teachingModal}>
-        <p className={styles.teachingModalTitle}>{t('editLanguagesTitle')}</p>
-        <LanguageSelect value={langs} onChange={setLangs} label='' />
-        <div className={styles.saveRow}>
-          <button className={styles.saveBtn} onClick={handleSave} disabled={saving || langs.length === 0}>
-            {saving && <span className={styles.spinner} />}
-            {saving ? t('saving') : t('saveChanges')}
-          </button>
-        </div>
-      </div>
-    </ModalWindowDefault>
-  )
-}
-
 function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { initial: string[]; onClose: () => void; onSaved?: (ids: string[]) => void; required?: boolean }) {
   const t = useTranslations('dashboard')
   const [ids, setIds] = useState<string[]>(initial)
@@ -659,56 +619,68 @@ function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { in
   )
 }
 
-function TeachingConfigSection() {
+function TeachingPicker({ field, initial, options }: {
+  field: 'languages' | 'categoryIds'
+  initial: string[]
+  options: { id: string; label: string }[]
+}) {
   const t = useTranslations('dashboard')
-  const [languages, setLanguages] = useState<string[]>([])
-  const [categoryIds, setCategoryIds] = useState<string[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [langModalOpen, setLangModalOpen] = useState(false)
-  const [subjModalOpen, setSubjModalOpen] = useState(false)
+  const [values, setValues] = useState(initial)
+  const [saved, setSaved] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const details = useRef<HTMLDetailsElement>(null)
+  const subjects = field === 'categoryIds'
+  const Icon = subjects ? BookOpen : Globe
 
-  useEffect(() => {
-    fetch('/api/me')
-      .then(r => r.json())
-      .then(d => {
-        if (Array.isArray(d.languages)) setLanguages(d.languages)
-        if (Array.isArray(d.categories)) {
-          setCategoryIds(d.categories.map((c: { category: { id: string } }) => c.category.id))
-        }
+  async function save() {
+    setBusy(true)
+    try {
+      const response = await fetch(subjects ? '/api/profile/edit/teacher/categories' : '/api/profile/edit/teacher', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [field]: values }),
       })
-      .catch(() => {})
-      .finally(() => setLoaded(true))
+      if (!response.ok) throw new Error()
+      setSaved(values)
+      if (details.current) details.current.open = false
+      toast.success(t('changesSaved'))
+    } catch { toast.error(t('saveErrorMsg')) } finally { setBusy(false) }
+  }
+
+  return <details ref={details} className={styles.teachingPicker} onToggle={event => {
+    if (!event.currentTarget.open) setValues(saved)
+  }}>
+    <summary><Icon size={15} /><span>{t(subjects ? 'editSubjectsBtn' : 'editLanguagesBtn')}</span><ChevronDown size={14} />
+      {values.length > 0 && <span className={styles.pickedTags}>{values.map(id =>
+        <span key={id}><Check size={11} />{options.find(item => item.id === id)?.label ?? id}</span>)}</span>}
+    </summary>
+    <div className={styles.pickerOptions}>{options.map(option => <label key={option.id}>
+      <input type="checkbox" checked={values.includes(option.id)} disabled={busy} onChange={event =>
+        setValues(event.target.checked ? [...values, option.id] : values.filter(id => id !== option.id))} />
+      {option.label}
+    </label>)}</div>
+    <button type="button" className={styles.saveBtn} onClick={save} disabled={busy || !values.length}>
+      {t(busy ? 'saving' : 'saveChanges')}
+    </button>
+  </details>
+}
+
+function TeachingConfigSection() {
+  const locale = useLocale()
+  const categories = useCategories(locale)
+  const [profile, setProfile] = useState<{ languages: string[]; categoryIds: string[] } | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/me', { signal: controller.signal }).then(r => r.json()).then(data => {
+      if (Array.isArray(data.languages) && Array.isArray(data.categories))
+        setProfile({ languages: data.languages, categoryIds: data.categories.map((row: { category: { id: string } }) => row.category.id) })
+    }).catch(() => {})
+    return () => controller.abort()
   }, [])
-
-  if (!loaded) return null
-
-  return (
-    <>
-      <div className={styles.actions}>
-        <button className={styles.actionBtn} onClick={() => setLangModalOpen(true)}>
-          {t('editLanguagesBtn')}
-        </button>
-        <button className={styles.actionBtn} onClick={() => setSubjModalOpen(true)}>
-          {t('editSubjectsBtn')}
-        </button>
-      </div>
-
-      {langModalOpen && (
-        <LanguagesEditModal
-          initial={languages}
-          onClose={() => setLangModalOpen(false)}
-          onSaved={setLanguages}
-        />
-      )}
-      {subjModalOpen && (
-        <SubjectsEditModal
-          initial={categoryIds}
-          onClose={() => setSubjModalOpen(false)}
-          onSaved={setCategoryIds}
-        />
-      )}
-    </>
-  )
+  if (!profile || !categories.data) return null
+  return <div className={styles.teachingPickers}>
+    <TeachingPicker field="categoryIds" initial={profile.categoryIds} options={categories.data
+      .filter(c => c.levelNumber <= 1 || profile.categoryIds.includes(c.id)).map(c => ({ id: c.id, label: c.name }))} />
+    <TeachingPicker field="languages" initial={profile.languages} options={TEACHER_LANGUAGES.map(l => ({ id: l.code, label: l.native }))} />
+  </div>
 }
 
 interface Props {

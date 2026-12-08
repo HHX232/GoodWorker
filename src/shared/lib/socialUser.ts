@@ -1,3 +1,4 @@
+import { registrationCredit } from '@/shared/lib/registrationCredit'
 import { randomUUID } from 'node:crypto'
 import { applyReferralCode } from '@/lib/applyReferralCode'
 import { hasCyrillic, transliterateCyrillicToLatin } from '@/shared/lib/transliterate'
@@ -58,8 +59,8 @@ export async function resolveSocialUser(profile: SocialProfile) {
       socialIdentities: { create: { provider, subject } },
     }
     const account = role === 'STUDENT'
-      ? await tx.student.create({ data, select })
-      : await tx.teacher.create({ data, select })
+      ? await tx.student.create({ data: { ...data, ...registrationCredit('STUDENT') }, select })
+      : await tx.teacher.create({ data: { ...data, ...registrationCredit('TEACHER') }, select })
     return { user: { id: account.id, name: account.name, email: account.email, role }, created: true }
   })
   const referralCode = profile.referralCode?.trim()

@@ -1,3 +1,4 @@
+import { winterAccessAvailable } from '@/shared/lib/winterCampaign'
 import { prisma } from '@/shared/prisma/prisma'
 import { getTeacherStorageLimits, getUsedBytes } from '@/shared/lib/tutorFiles/storage'
 import { chargeStorageOverage, getWalletPricingSettings } from '@/shared/lib/wallet/wallet'
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   const now = new Date()
   const vipTeachers = await prisma.teacher.findMany({
-    where: { isVip: true, OR: [{ vipExpiresAt: null }, { vipExpiresAt: { gt: now } }] },
+    where: winterAccessAvailable(now) ? {} : { isVip: true, OR: [{ vipExpiresAt: null }, { vipExpiresAt: { gt: now } }] },
     select: { id: true },
   })
 
