@@ -39,10 +39,10 @@ export function FirstServiceReminderTrigger() {
   const request = useRef<{ id: string; result: Promise<boolean> } | null>(null)
   const router = useRouter()
   const pathname = usePathname()
-  const onAuthPage = /^\/(?:login|register|forgot-password)(?:\/|$)/.test(pathname ?? '')
+  const onProfile = pathname === '/teacher-profile'
 
   useEffect(() => {
-    if (!teacherId || onAuthPage) {
+    if (!teacherId || !onProfile) {
       request.current = null
       setVisibleFor(null)
       return
@@ -60,9 +60,9 @@ export function FirstServiceReminderTrigger() {
       if (active && show) setVisibleFor(teacherId)
     })
     return () => { active = false }
-  }, [teacherId, onAuthPage])
+  }, [teacherId, onProfile])
 
-  if (!teacherId || onAuthPage || visibleFor !== teacherId) return null
+  if (!teacherId || !onProfile || visibleFor !== teacherId) return null
 
   return createPortal(
     <FirstServiceReminder
