@@ -147,6 +147,14 @@ const H1_PRESETS: { label: string; main: string; hl: string }[] = [
   { label: 'Вариант пользователя Б',    main: 'Всё для урока —',    hl: 'бесплатно, в одном месте' },
   { label: 'Обе роли явно',             main: 'Давайте знания. Получайте знания.', hl: 'рутину берём на себя' },
 ]
+const H1_PRESETS_NEUTRAL = [
+  { label: 'Прогресс', main: 'Интерактивные занятия —', hl: 'быстрый прогресс в учебе' },
+  { label: 'Комфорт', main: 'Занятия с комфортом —', hl: 'гарантия прогресса' },
+  { label: 'Без рутины', main: 'Онлайн-занятия и прогресс —', hl: 'всё здесь, кроме рутины' },
+  { label: 'Шаг за шагом', main: 'Занимайтесь в своём темпе.', hl: 'Следите за прогрессом' },
+  { label: 'После урока', main: 'Практика на уроке.', hl: 'Конспект уже готов' },
+  ...H1_PRESETS,
+]
 // варианты для ?isForStudent
 const H1_PRESETS_STUDENT: typeof H1_PRESETS = [
   { label: 'Сейчас',                 main: 'Получайте знания —',        hl: 'рутину берём на себя' },
@@ -269,7 +277,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
         <HeroH1DevTab
           main={h1Main}
           hl={h1Hl}
-          presets={audience === 'student' ? H1_PRESETS_STUDENT : undefined}
+          presets={audience === 'student' ? H1_PRESETS_STUDENT : audience === 'teacher' ? H1_PRESETS : H1_PRESETS_NEUTRAL}
           onChange={(main, hl) => {
             setH1Override({ main, hl })
             try { localStorage.setItem(devKey, JSON.stringify({ main, hl })) } catch {}
@@ -292,7 +300,8 @@ function HeroSection({ audience }: { audience: Audience | null }) {
 
         <h1 className={s.hero_h1}>
           {h1Main}{' '}
-          <span style={{ color: RED }}>{h1Hl}</span>
+          <span style={{ color: RED }}>{h1Hl.replace(/ в учебе$/, '')}</span>
+          {h1Hl.endsWith(' в учебе') && ' в учебе'}
         </h1>
 
         <div className={s.hero_typing}>

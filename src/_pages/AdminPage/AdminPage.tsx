@@ -2152,6 +2152,7 @@ function UserCard({
       <div className={styles.user_info}>
         <div className={styles.user_name}>{item.name}</div>
         <div className={styles.user_email}>{item.email}</div>
+        <a href={'/admin/activity?user='+encodeURIComponent(item.id)}>Последние 20 действий</a>
 
         <div className={styles.user_badges}>
           <span className={item.telegramConnected ? styles.telegram_linked : styles.telegram_unlinked}>
@@ -2739,6 +2740,7 @@ export function AdminPage() {
       <div className={styles.content}>
         <div className={styles.page_header}>
           <h1 className={styles.page_title}>{activeTab === 'chess' ? tc('admin_title') : t(TAB_TITLE_KEYS[activeTab])}</h1>
+          <a href="/admin/activity">Действия пользователей</a>
           <a href="/admin/documents">Юридические документы</a>
         </div>
 

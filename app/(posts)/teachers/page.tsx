@@ -7,10 +7,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('teachers') }
 }
 
+import { PageActivity } from '../../PageActivity'
 import TeachersPage from '@/_pages/PublickPages/TeachersPage/TeachersPage'
 
 export default async function TeachersServerPage() {
   const result = await listTeachers(new URLSearchParams())
   const teachers = result.teachers.map(t => ({...t, lastSeenAt: t.lastSeenAt?.toISOString() ?? null}))
-  return <TeachersPage initialData={{ teachers, pagination: result.pagination }} />
+  return <><PageActivity action="catalog" /><TeachersPage initialData={{ teachers, pagination: result.pagination }} /></>
 }

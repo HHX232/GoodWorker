@@ -11,12 +11,12 @@ export function CookieBanner({theme, choice, choose, showPolicyLink = true}: {sh
     </div>
     <div className="gw-cookie-copy">
       <h2>{theme === 'paper' ? 'Ваша приватность' : 'Настройки cookie'}</h2>
-      <p>Обязательные cookie нужны для входа. Разрешите аналитику Google и Яндекса, если хотите помочь нам улучшить сайт.</p>
+      <p>Обязательные cookie нужны для входа. С вашего согласия мы включим аналитику Google и Яндекса, включая запись действий на сайте.</p>
       {showPolicyLink && <Link href="/cookies">Политика cookie</Link>}
     </div>
     <div className="gw-cookie-actions">
-      <button type="button" aria-pressed={choice==='no'} onClick={()=>choose('no')}>Только обязательные</button>
-      <button type="button" aria-pressed={choice==='yes'} onClick={()=>choose('yes')}>Разрешить аналитику</button>
+      <button type="button" aria-pressed={choice==='no'} onClick={()=>choose('no')}>Отклонить куки</button>
+      <button type="button" aria-pressed={choice==='yes'} onClick={()=>choose('yes')}>Принять куки</button>
     </div>
   </aside>
 }

@@ -1685,3 +1685,15 @@ model LegalDocument {
 
   @@id([slug, locale])
 }
+
+model SiteActivity {
+  id        BigInt   @id @default(autoincrement())
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  action    String
+  audience  String
+  campaign  String
+  userId    String?
+
+  @@index([userId, id(sort: Desc)], map: "SiteActivity_userId_id_idx")
+  @@index([createdAt], map: "SiteActivity_createdAt_idx")
+}

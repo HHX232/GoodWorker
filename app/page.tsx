@@ -1,3 +1,4 @@
+import { PageActivity } from './PageActivity'
 import LandingPage from '@/_pages/PublickPages/LandingPage/LandingPage'
 import { parseAudience } from '@/_pages/PublickPages/LandingPage/audience'
 import Footer from '@/widgets/Footer/Footer'
@@ -22,6 +23,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const audience = parseAudience(await searchParams)
   return (
     <>
+      <PageActivity action="landing" audience={audience} />
       <LandingPage audience={audience} fontClass={landingDisplay.variable} />
       <Footer prefetch={false} />
     </>

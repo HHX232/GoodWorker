@@ -4,6 +4,8 @@ import { enrichNotificationWithAI } from '@/lib/postAI'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../../auth'
 
+import { recordSiteActivity } from '@/shared/lib/siteActivity'
+
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -118,6 +120,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     return booking
   })
+  await recordSiteActivity('booking', studentId)
 
   if (notifIdRef) enrichNotificationWithAI(notifIdRef).catch(() => {})
 

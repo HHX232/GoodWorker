@@ -25,3 +25,14 @@
     to { transform: rotate(360deg); }
   }
 }
+
+.gw-cookie--home {
+  width: min(440px, calc(100% - 20px));
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 14px;
+}
+.gw-cookie--home .gw-cookie-art { display: none; }
+.gw-cookie--home h2 { font-size: 18px; margin-bottom: 4px; }
+.gw-cookie--home p { font-size: 13px; margin-bottom: 3px; }
+.gw-cookie--home .gw-cookie-actions { grid-column: 1; }
