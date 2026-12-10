@@ -198,3 +198,51 @@ $ai: #7c3aed;
   .chipBusy { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
   .del:hover { background: rgba(248, 113, 113, 0.12); color: #fca5a5; }
 }
+
+.page { padding:0 0 48px; background:#f5f5fa; color:#1c1b22 }
+.hero {
+  box-sizing:border-box; width:100%; max-width:1280px; margin:auto;
+  padding:clamp(28px,5vw,76px) 5vw; display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr)); gap:7%; align-items:center;
+  text-align:left; font:16px/1.5 system-ui,sans-serif;
+  @media(max-width:760px){grid-template-columns:1fr;gap:26px}
+}
+.hero :where(h1,h2,p,span,small,button,strong,label,output) { font-family:inherit }
+.actions {
+  min-width:0;
+  h1 { font:700 clamp(52px,6.7vw,100px)/.98 system-ui,sans-serif;letter-spacing:-.065em;margin:0 }
+  h1 span { display:block;font:inherit;letter-spacing:inherit;color:#7044ea }
+  > p { font:400 clamp(17px,1.5vw,22px)/1.5 system-ui,sans-serif;color:#54515f;margin:24px 0 }
+  .start,.drop { width:100%;height:auto;padding:17px;border-radius:14px;font:680 16px/1.5 system-ui,sans-serif }
+  .start { background:#211f27;color:white }
+  .input {width:100%}
+  details { margin-top:16px } summary { cursor:pointer;font-size:14px } details .input { margin:10px 0 }
+}
+.divider { display:flex;align-items:center;gap:12px;margin:9px 0;color:#686270;font:400 13px/1.5 system-ui,sans-serif;
+  &::before,&::after { content:'';height:1px;background:#d9d6df;flex:1 }
+}
+.drop { display:grid;justify-items:center;gap:5px;border:1.5px dashed #9274db;cursor:pointer;background:#f1edff;color:#603ac1;
+  strong {font:inherit} small {color:#655c75;font:400 smaller/1.5 system-ui,sans-serif} &:disabled {opacity:.65}
+}
+.paper,.result,.dialog { padding:clamp(20px,3vw,42px);border:1px solid #e3e1e9;border-radius:20px;background:white;color:#1c1b22 }
+.paper { font:400 16px/1.5 system-ui,sans-serif; min-width:0;box-shadow:6px 7px 0 -2px #fdfcff,6px 7px 0 -1px #e2dfe9,0 16px 50px #24203112;
+  small {display:block;color:#6541bc;font:620 13px/1.5 system-ui,sans-serif}
+  h2 {font:700 clamp(23px,2.4vw,36px)/1.15 system-ui,sans-serif;letter-spacing:-.04em;margin:20px 0 10px}
+  svg {width:100%;display:block;background:#faf9fd;border-radius:10px;touch-action:pan-y}
+  text {font:12px system-ui,sans-serif;fill:#685e76}
+  label {display:flex;align-items:center;gap:10px;margin-top:12px;font:400 13px/1.5 system-ui,sans-serif}
+  output {font:inherit;font-variant-numeric:tabular-nums}
+  input[type=range] {all:revert;min-width:40px;flex:1;accent-color:#7044ea;appearance:auto}
+  input[type=range]::-webkit-slider-runnable-track {all:revert}
+  input[type=range]::-webkit-slider-thumb {all:revert}
+}
+.typed {min-height:4.5em;margin:0;font:400 16px/1.5 system-ui,sans-serif;span {font:inherit}}
+.formula {font:italic 22px/25px Georgia;margin:12px 0}
+.curve {stroke-dasharray:1; animation:drawLecture 2s .35s both}
+@keyframes drawLecture {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.curve{animation:none}}
+.sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+.result { margin-top:16px;overflow-wrap:anywhere; p { white-space:pre-wrap } }
+.dialog { margin:auto;width:min(92vw,420px); &::backdrop {background:#15102378} h2 {margin-top:0}
+  a { display:inline-block;color:#6035c0;margin:0 12px 16px 0 } button {cursor:pointer}
+}

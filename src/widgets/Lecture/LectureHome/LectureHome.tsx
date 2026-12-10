@@ -1,15 +1,17 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { CrownIcon, FileCheck2Icon, MicIcon, Trash2Icon } from 'lucide-react'
+import { FileCheck2Icon, Trash2Icon } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { formatClock } from '../LectureWorkspace/format'
 import { lectureRecorder } from '../recorder/lectureRecorder'
-import { AiOrb } from '../ui/AiOrb'
+import { LectureExample } from './LectureExample'
+import { LectureUpload } from './LectureUpload'
+import { authLink } from '@/shared/lib/authReturn'
 import styles from './LectureHome.module.scss'
 
 interface LectureListItem {
@@ -35,23 +37,30 @@ interface ListResponse {
  * microphone in the same user gesture (Safari needs that for the audio
  * context), then moves to /lecture/[id] while the recorder keeps running.
  */
-export function LectureHome() {
+export function LectureHome({ userId, guestFileUsed }: { userId: string | null; guestFileUsed: boolean }) {
   const t = useTranslations('lecture')
   const locale = useLocale()
   const router = useRouter()
+  const dialog = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('')
   const [keepAudio, setKeepAudio] = useState(false)
   const [starting, setStarting] = useState(false)
-  const list = useQuery({ queryKey: ['lectures'], queryFn: async () => (await fetch('/api/lecture')).json() as Promise<ListResponse> })
+  const list = useQuery({ queryKey: ['lectures', userId], enabled: !!userId, queryFn: async () => {
+    const res = await fetch('/api/lecture')
+    if (!res.ok) throw Error('LECTURE_LIST_FAILED')
+    return res.json() as Promise<ListResponse>
+  } })
   const data = list.data
 
   const start = async () => {
+    if (!userId) { dialog.current?.showModal(); return }
     if (starting) return
     setStarting(true)
     try {
       const fallback = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date())
       const res = await fetch('/api/lecture', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.trim() || t('defaultTitle', { date: fallback }), keepAudio }) })
       const body = await res.json().catch(() => ({}))
+      if (res.status === 401) { setStarting(false); dialog.current?.showModal(); return }
       if (!res.ok) throw new Error(body.error ?? 'FAILED')
       const ok = await lectureRecorder.start(body.lecture.id, 0, 0)
       if (!ok) {
@@ -59,8 +68,8 @@ export function LectureHome() {
         toast.error(err === 'MIC_DENIED' ? t('micDenied') : err === 'UNSUPPORTED' ? t('micUnsupported') : t('micFailed'))
       }
       router.push(`/lecture/${body.lecture.id}`)
-    } catch (e) {
-      toast.error(e instanceof Error && e.message === 'VIP_REQUIRED' ? t('vipOnly') : t('createFailed'))
+    } catch {
+      toast.error(t('createFailed'))
       setStarting(false)
     }
   }
@@ -77,38 +86,34 @@ export function LectureHome() {
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
-        <button type="button" className={styles.orbButton} onClick={start} disabled={starting || blocked || !data} aria-label={t('start')}>
-          <AiOrb mode={starting ? 'listening' : 'idle'} size={260} label={t('start')} />
-          <span className={styles.orbMic}><MicIcon size={30} /></span>
-        </button>
-        <h1 className={styles.title}>{t('homeTitle')}</h1>
-        <p className={styles.subtitle}>{t('homeSubtitle')}</p>
-
-        <div className={styles.form}>
-          <input className={styles.input} value={title} onChange={e => setTitle(e.target.value)} placeholder={t('titlePlaceholder')} maxLength={200} />
-          <label className={styles.toggle}>
-            <input type="checkbox" checked={keepAudio} onChange={e => setKeepAudio(e.target.checked)} />
-            <span>{t('keepAudio')}<small>{t('keepAudioHint')}</small></span>
-          </label>
-          <button type="button" className={styles.start} onClick={start} disabled={starting || blocked || !data}>
-            <MicIcon size={18} /> {starting ? t('starting') : t('start')}
+        <div className={styles.actions}>
+          <h1>Лекция →<span>конспект</span></h1>
+          <p>Запишите лекцию или загрузите файл — ИИ соберёт конспект с формулами.</p>
+          <button className={styles.start} onClick={start} disabled={starting || (!!userId && (blocked || !data))}>
+            {starting ? t('starting') : t('start')}
           </button>
-          {data && !data.access && (
-            <Link href="/vip" className={styles.vip}><CrownIcon size={15} /> {t('vipRequiredLong')}</Link>
-          )}
-          {data?.access && !data.sttConfigured && <p className={styles.warn}>{t('sttNotConfigured')}</p>}
+          {userId && data && !data.access && <p role="status">Запись недоступна для этого аккаунта.</p>}
+          {data && !data.sttConfigured && <p role="status">{t('sttNotConfigured')}</p>}
+          <div className={styles.divider}>или</div>
+          <LectureUpload signedIn={!!userId} guestFileUsed={guestFileUsed}/>
+          {userId && <details><summary>Настройки записи</summary>
+            <input className={styles.input} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('titlePlaceholder')} maxLength={200}/>
+            <label className={styles.toggle}><input type="checkbox" checked={keepAudio} onChange={e=>setKeepAudio(e.target.checked)}/>{t('keepAudio')}</label>
+          </details>}
         </div>
-
-        <ul className={styles.tips}>
-          <li>{t('tip1')}</li>
-          <li>{t('tip2')}</li>
-          <li>{t('tip3')}</li>
-        </ul>
+        <LectureExample/>
       </section>
+      <dialog ref={dialog} className={styles.dialog} aria-labelledby="lecture-login">
+        <h2 id="lecture-login">Войдите, чтобы записать лекцию</h2>
+        <p>После входа или регистрации вы вернётесь на эту страницу.</p>
+        <Link href={authLink('/register','/lecture')}>Зарегистрироваться</Link>
+        <Link href={authLink('/login','/lecture')}>Войти</Link>
+        <form method="dialog"><button>Закрыть</button></form>
+      </dialog>
 
-      <section className={styles.listSection}>
+      {userId && <section className={styles.listSection}>
         <h2 className={styles.listTitle}>{t('myLectures')}</h2>
-        {!data ? (
+        {list.isError ? <button onClick={()=>list.refetch()}>Повторить загрузку лекций</button> : !data ? (
           <div className={styles.skeleton} />
         ) : data.lectures.length === 0 ? (
           <p className={styles.empty}>{t('noLectures')}</p>
@@ -134,7 +139,7 @@ export function LectureHome() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   )
 }

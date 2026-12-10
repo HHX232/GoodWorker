@@ -22,11 +22,11 @@ function decodeXmlText(xml: string, paragraphTag: RegExp): string {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
 }
 
-async function fromPdf(buf: Buffer): Promise<string> {
+export async function fromPdf(buf: Buffer, maxPages = MAX_PDF_PAGES): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise
   const parts: string[] = []
-  for (let i = 1; i <= Math.min(doc.numPages, MAX_PDF_PAGES); i++) {
+  for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
     const page = await doc.getPage(i)
     const content = await page.getTextContent()
     parts.push(content.items.map(it => ('str' in it ? it.str : '')).join(' '))

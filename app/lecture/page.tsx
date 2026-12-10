@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { auth } from '../../auth'
@@ -9,10 +9,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('pageTitle') }
 }
 
-// /lecture — live lecture notes (VIP student / VIP tutor / admin). The VIP
-// gate itself is in the API; the page shows the upsell when it answers 403.
 export default async function LecturePage() {
   const session = await auth()
-  if (!session) redirect('/login')
-  return <LectureHome />
+  const guestFileUsed = !session && (await cookies()).get('lecture-preview-used')?.value === '1'
+  return <LectureHome guestFileUsed={guestFileUsed} userId={session?.user?.id ?? null} />
 }
