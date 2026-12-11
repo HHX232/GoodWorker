@@ -6,7 +6,9 @@ export async function recordSiteActivity(action: string, userId: string | null, 
       INSERT INTO "SiteActivity" (action, audience, campaign, "userId")
       VALUES (${action}, ${audience}, ${campaign}, ${userId})
     `
+    return true
   } catch (error) {
     console.error('Could not record site activity', error)
+    return false
   }
 }

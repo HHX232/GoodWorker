@@ -1,3 +1,4 @@
+import { SiteVisit } from './SiteVisit'
 import DefaultProvider from '@/app/providers/DefaultProvider'
 import { LazyClientWidgets } from '@/app/providers/LazyClientWidgets'
 import { TutorialProvider } from '@/widgets/Tutorial/TutorialContext'
@@ -57,6 +58,7 @@ export default async function RootLayout({
       <body className={`${robotoSans.variable} `}>
         <NextIntlClientProvider messages={messages}>
           <CookieConsent />
+          <SiteVisit />
           <DefaultProvider>
             <Header />
             <TutorialProvider>

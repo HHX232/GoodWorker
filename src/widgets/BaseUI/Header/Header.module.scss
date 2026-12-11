@@ -299,3 +299,5 @@
 :global(html.wallet-page) .wrapper {
   margin-bottom: 0;
 }
+
+.inner:has([data-home-nav]) { flex-wrap: wrap; }

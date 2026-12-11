@@ -2,6 +2,7 @@
 import { LangSwitcher } from '../LangSwitcher/LangSwitcher'
 import { ProfilePreview } from '@/widgets/ProfilePreview/ProfilePreview'
 import { DevLogoPreview } from './DevLogoPreview'
+import { HomeNavigation } from './HomeNavigation'
 import { HeaderSearch } from './HeaderSearch'
 import { NotificationBell } from './NotificationBell'
 import { ChatHeaderIcon } from './ChatHeaderIcon'
@@ -62,6 +63,8 @@ function Header() {
               </Link>
             ))}
           </nav>
+        ) : pathname === '/' ? (
+          <HomeNavigation />
         ) : (
           <HeaderSearch />
         )}

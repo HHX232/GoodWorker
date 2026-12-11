@@ -2,16 +2,12 @@
 
 import { useEffect, useRef } from 'react'
 
+import { sendSiteActivity } from './sendSiteActivity'
+
 export function PageActivity({action, audience}: {action: 'landing' | 'catalog'; audience?: string | null}) {
   const sent = useRef(false)
   useEffect(() => {
-    const campaign = new URLSearchParams(location.search).get('utm_campaign')
-    function send(event: string) {
-      void fetch('/api/site-activity', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true,
-        body: JSON.stringify({action: event, audience, campaign}),
-      }).catch(() => {})
-    }
+    const send = (event: string) => sendSiteActivity(event, audience)
     if (!sent.current) {
       sent.current = true
       send(action)
@@ -39,6 +35,9 @@ export function PageActivity({action, audience}: {action: 'landing' | 'catalog';
         if (control.origin === location.origin) {
           const path = control.pathname.replace(/\/$/, '')
           if (path === '/teachers') kind = 'tutors'
+          if (path === '/lecture') kind = 'lecture'
+          if (path === '/files') kind = 'files'
+          if (path === '/info-pdf-to-test') kind = 'pdf_test'
           if (path.startsWith('/users/')) kind = 'profile'
           if (path === '/login') kind = 'login'
           if (path === '/register') kind = 'register'
@@ -50,7 +49,7 @@ export function PageActivity({action, audience}: {action: 'landing' | 'catalog';
       if (event.target instanceof Element && event.target.matches('select,input[type=checkbox],input[type=radio]')) send(action + '_filter')
     }
     function play(event: Event) {
-      if (event.target instanceof HTMLVideoElement) send(action + '_video')
+      if (event.target instanceof HTMLVideoElement && !event.target.matches('[aria-hidden=true]')) send(action + '_video')
     }
     window.addEventListener('scroll', scroll, {passive: true})
     document.addEventListener('click', click, true)

@@ -15,12 +15,12 @@ import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI, Zoom } from '@excalidraw/excalidraw/types'
 import s from './LandingPage.module.scss'
 import TypingText from './TypingText'
-import PromoVideo from './PromoVideo'
+import { VIDEOS } from './PromoVideo'
+import { GraduationCap, Presentation, Play } from 'lucide-react'
 import { LecturePromo } from './LecturePromo/LecturePromo'
 import { FilesPromo } from './FilesPromo/FilesPromo'
 import { SECTION_ORDER, type Audience, type SectionId } from './audience'
 
-const KnowledgeGlobe    = dynamic(() => import('./KnowledgeGlobe'),    { ssr: false })
 const ThreeShape        = dynamic(() => import('./ThreeShape'),        { ssr: false })
 const CourseFlow        = dynamic(() => import('./CourseFlow'),        { ssr: false })
 const PdfParticleAnim   = dynamic(() => import('./PdfParticleAnim'),   { ssr: false })
@@ -253,9 +253,18 @@ function HeroSection({ audience }: { audience: Audience | null }) {
   const { data: session } = useSession()
   const user = session?.user as { name?: string; role?: string } | undefined
   const stats = usePublicStats()
-  // WebGL scene still mounts and runs its render loop even while hidden by
-  // .hero_globe's CSS — skip it outright on mobile instead of just hiding it.
-  const isDesktop = useMediaQuery('(min-width: 861px)')
+  const [videoRole, setVideoRole] = useState<'students' | 'teachers'>(audience === 'student' ? 'students' : 'teachers')
+  const previewVideo = useRef<HTMLVideoElement>(null)
+  const reducedVideoMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  useEffect(() => {
+    const preview = previewVideo.current
+    if (!preview) return
+    if (reducedVideoMotion || playerDialog.current?.open) preview.pause()
+    else void preview.play().catch(() => {})
+  }, [reducedVideoMotion, videoRole])
+  const playerDialog = useRef<HTMLDialogElement>(null)
+  const fullVideo = useRef<HTMLVideoElement>(null)
+  const video = VIDEOS[videoRole]
 
   const [h1Override, setH1Override] = useState<{ main: string; hl: string } | null>(null)
   // правка заголовка из dev-панели хранится отдельно для каждой аудитории, иначе перебивает заголовок из квери
@@ -381,8 +390,26 @@ function HeroSection({ audience }: { audience: Audience | null }) {
         </div>
       </div>
 
-      <div className={s.hero_globe}>
-        {isDesktop && <KnowledgeGlobe />}
+      <div className={s.hero_film}>
+        <button className={s.film_cover} type="button" aria-label={t('promo_watch_aria', { who:t(videoRole === 'students' ? 'promo_word_student':'promo_word_teacher'), time:'0:'+video.sec })}
+          onClick={() => { previewVideo.current?.pause(); playerDialog.current?.showModal(); void fullVideo.current?.play().catch(() => {}) }}>
+          <video ref={previewVideo} key={videoRole} aria-hidden muted loop playsInline preload="none" poster={video.poster} src={video.preview} />
+          <span><Play size={23} fill="currentColor" aria-hidden /></span>
+        </button>
+        <dialog ref={playerDialog} className={s.film_dialog} onClose={() => {
+          fullVideo.current?.pause()
+          if (!reducedVideoMotion) void previewVideo.current?.play().catch(() => {})
+        }} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
+          <button type="button" aria-label={t('promo_close')} onClick={()=>playerDialog.current?.close()}>×</button>
+          <video ref={fullVideo} controls playsInline preload="none" poster={video.poster} src={video.player} />
+        </dialog>
+        <div className={s.film_roles} role="group" aria-label={t('promo_roles_aria')}>
+          {(['teachers', 'students'] as const).map(role => (
+            <button key={role} type="button" aria-pressed={role === videoRole} onClick={() => setVideoRole(role)}>
+              {role === 'students' ? <GraduationCap size={17} /> : <Presentation size={17} />}{t(role === 'students' ? 'promo_btn_student' : 'promo_btn_teacher')}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -1795,83 +1822,9 @@ function Divider() {
   return <div className={s.divider} />
 }
 
-// ─── SubNav ─────────────────────────────────────────────────────
-function SubNavMore() {
-  const t = useTranslations('LandingPage')
-  const ref = useRef<HTMLDetailsElement>(null)
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) ref.current.open = false
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !ref.current) return
-      ref.current.open = false
-      ref.current.querySelector('summary')?.focus()
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-  const close = () => { if (ref.current) ref.current.open = false }
-  return (
-    <details ref={ref} className={s.subnav_more} onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary className={s.subnav_link} aria-expanded={open} aria-controls='subnav-more-list'>
-        <span className={s.subnav_dot} />
-        {t('sub_more')}
-        <svg className={s.subnav_chev} width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
-          <path d='M6 9l6 6 6-6' />
-        </svg>
-      </summary>
-      <div id='subnav-more-list' className={s.subnav_menu} onClick={close}>
-        <Link prefetch={false} href='/info-storage' className={s.subnav_menu_link}>{t('sub_more_storage')}</Link>
-        <Link prefetch={false} href='/info-lecture' className={s.subnav_menu_link}>{t('sub_more_lecture')}</Link>
-        <Link prefetch={false} href='/info-chess' className={s.subnav_menu_link}>{t('sub_more_chess')}</Link>
-      </div>
-    </details>
-  )
-}
-
-function SubNav() {
-  const t = useTranslations('LandingPage')
-  const links = [
-    { label: t('sub_teachers'), href: '/teachers' },
-    { label: t('sub_posts'),    href: '/posts' },
-    { label: t('sub_courses'),  href: '/workflows-list' },
-    { label: t('sub_support'),  href: '/feedback' },
-    { label: t('sub_vip'),      href: '/vip' },
-    { label: t('sub_lecture'),  href: '/lecture' },
-  ]
-  return (
-    <div className={s.subnav}>
-      {links.map(l => (
-        <Link prefetch={false} key={l.label} href={l.href} className={s.subnav_link}>
-          <span className={s.subnav_dot} />
-          {l.label}
-        </Link>
-      ))}
-      <Link prefetch={false} href='/info-pdf-to-test' className={s.subnav_link}>
-        <span className={s.subnav_dot} />
-        {t('sub_pdf_from')}
-        <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-          <path d='M5 12h14' />
-          <path d='M13 6l6 6-6 6' />
-        </svg>
-        {t('sub_pdf_to')}
-      </Link>
-      <SubNavMore />
-    </div>
-  )
-}
-
-// ─── Page ───────────────────────────────────────────────────────
 export default function LandingPage({ audience = null, fontClass }: { audience?: Audience | null; fontClass: string }) {
   const sections: Record<SectionId, React.ReactNode> = {
-    promo: <PromoVideo defaultRole={audience === 'student' ? 'students' : 'teachers'} />,
+    promo: null,
     video: <VideoSection />,
     calendar: <CalendarSection />,
     course: <CourseSection />,
@@ -1887,11 +1840,10 @@ export default function LandingPage({ audience = null, fontClass }: { audience?:
     <TeacherAppointmentBar />
     <div className={`${s.page} ${fontClass}`}>
       <div className={s.container}>
-        <SubNav />
         <HeroSection audience={audience} />
-        {SECTION_ORDER[audience ?? 'newUser'].map(id => (
+        {SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo').map(id => (
           <Fragment key={id}>
-            {id !== 'promo' && <Divider />}
+            <Divider />
             {sections[id]}
           </Fragment>
         ))}

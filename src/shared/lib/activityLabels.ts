@@ -1,4 +1,5 @@
 export const activityLabels: Record<string, string> = {
+  visit: 'Заход на сайт',
   landing: 'Открытие главной',
   catalog: 'Открытие каталога',
   booking: 'Запись на занятие',
@@ -10,6 +11,9 @@ const interactions = {
   scroll75: 'Прокрутка до 75%',
   scroll100: 'Прокрутка до конца',
   tutors: 'Переход в каталог',
+  lecture: 'Переход к автоконспекту',
+  files: 'Переход на облачный диск',
+  pdf_test: 'Переход к созданию теста',
   profile: 'Открытие профиля',
   register: 'Переход к регистрации',
   login: 'Переход ко входу',

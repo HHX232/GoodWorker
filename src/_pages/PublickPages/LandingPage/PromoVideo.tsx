@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import st from './PromoVideo.module.scss'
 
 // Превью в кружке — беззвучное 480p (быстро грузится), в плеере — 720p со звуком.
-const VIDEOS = {
+export const VIDEOS = {
   teachers: { player: '/promo/GoodWorker_Teachers_v5_720.mp4', preview: '/promo/GoodWorker_Teachers_v5_480_preview.mp4', poster: '/promo/GoodWorker_Teachers_v5_480.jpg', sec: 40 },
   students: { player: '/promo/GoodWorker_Students_720.mp4', preview: '/promo/GoodWorker_Students_480_preview.mp4', poster: '/promo/GoodWorker_Students_480.jpg', sec: 35 },
 } as const
