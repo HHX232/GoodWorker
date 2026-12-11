@@ -2740,8 +2740,10 @@ export function AdminPage() {
       <div className={styles.content}>
         <div className={styles.page_header}>
           <h1 className={styles.page_title}>{activeTab === 'chess' ? tc('admin_title') : t(TAB_TITLE_KEYS[activeTab])}</h1>
-          <a href="/admin/activity">Действия пользователей</a>
-          <a href="/admin/documents">Юридические документы</a>
+          <nav className={styles.admin_shortcuts} aria-label="Разделы админки">
+            <a href="/admin/activity">Журнал действий</a>
+            <a href="/admin/documents">Юридические документы</a>
+          </nav>
         </div>
 
         {activeTab === 'stats' && <StatsTab />}

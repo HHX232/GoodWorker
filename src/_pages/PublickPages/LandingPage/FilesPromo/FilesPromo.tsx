@@ -5,7 +5,7 @@ import { FileCard } from '@/widgets/Files/Cards/FileCard'
 import { FolderCard } from '@/widgets/Files/Cards/FolderCard'
 import { CheckIcon, EyeIcon, FolderOpenIcon, HardDriveIcon, UsersIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { JetBrains_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import s from '../LandingPage.module.scss'
@@ -41,7 +41,7 @@ const DEADLINE = new Date(NOW + 6 * 86400000).toISOString()
 const CREATED = new Date(NOW - 3 * 86400000).toISOString()
 const noop = () => {}
 // Same face the /files page gives its cards (app/files/page.tsx).
-const mono = JetBrains_Mono({ subsets: ['latin', 'cyrillic'], weight: ['400', '500'], variable: '--files-mono', display: 'swap' })
+const mono = localFont({ src: '../../../../shared/fonts/jetbrains-mono/JetBrainsMono.ttf', weight: '100 800', variable: '--files-mono', display: 'swap' })
 
 function useInView<T extends Element>(): [React.RefObject<T | null>, boolean] {
   const ref = useRef<T | null>(null)

@@ -759,3 +759,9 @@ html.call-page {
   //   display: none !important;
   // }
 }
+.lecture-spin { animation: lecture-spin 0.9s linear infinite; }
+@keyframes lecture-spin { to { transform: rotate(360deg); } }
+
+@media print {
+  body.lecture-print * { visibility: hidden !important; }
+}

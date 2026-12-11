@@ -579,7 +579,6 @@ $rec: #e11d48;
 
 // ── Print (PDF export): only the document card ──
 @media print {
-  :global(body.lecture-print) * { visibility: hidden !important; }
   :global(body.lecture-print) .printArea, :global(body.lecture-print) .printArea * { visibility: visible !important; }
   :global(body.lecture-print) .printArea {
     position: absolute;

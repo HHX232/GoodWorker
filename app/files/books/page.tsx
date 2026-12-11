@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { JetBrains_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { auth } from '../../../auth'
@@ -7,7 +7,7 @@ import { hasStorageAccess } from '@/shared/lib/tutorFiles/access'
 import { BooksPage } from '@/widgets/Files/BooksPage/BooksPage'
 
 // Same mono face as /files — book titles are set in it.
-const mono = JetBrains_Mono({ subsets: ['latin', 'cyrillic'], weight: ['400', '500'], variable: '--files-mono', display: 'swap' })
+const mono = localFont({ src: '../../../src/shared/fonts/jetbrains-mono/JetBrainsMono.ttf', weight: '100 800', variable: '--files-mono', display: 'swap' })
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('files')

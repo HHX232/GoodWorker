@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { Forum, JetBrains_Mono, Onest } from 'next/font/google'
+import { Forum, Onest } from 'next/font/google'
+import localFont from 'next/font/local'
 
 // Forum — антиквенные заголовки, Onest — текст, JetBrains Mono — только часы и запись ходов; все с кириллицей.
 const forum = Forum({ subsets: ['latin', 'cyrillic'], weight: '400', variable: '--font-forum', display: 'swap' })
 const onest = Onest({ subsets: ['latin', 'cyrillic'], weight: 'variable', variable: '--font-onest', display: 'swap' })
-const mono = JetBrains_Mono({ subsets: ['latin', 'cyrillic'], weight: ['400', '500'], variable: '--font-jbmono', display: 'swap' })
+const mono = localFont({ src: '../../src/shared/fonts/jetbrains-mono/JetBrainsMono.ttf', weight: '100 800', variable: '--font-jbmono', display: 'swap' })
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('chess.landing')

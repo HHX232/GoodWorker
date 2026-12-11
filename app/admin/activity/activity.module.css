@@ -1,0 +1,16 @@
+.page {width:min(1120px,calc(100% - 32px));margin:28px auto 64px;color:#212139;font:15px/1.5 system-ui,sans-serif}
+.page * {box-sizing:border-box}
+.back,.filters a,.panel a {color:#50449c;text-decoration:underline;text-underline-offset:3px}
+.back,.header div,.filters button {display:inline-flex;align-items:center;gap:8px}
+.header {margin:20px 0}.header svg {color:#6852b8}.header h1 {font-size:clamp(28px,4vw,44px);line-height:1.15;letter-spacing:-.04em;margin:0}.header p,.panel small {color:#626379}
+.filters,.panel,.summary {border-radius:16px;padding:22px;border:1px solid #dedde7}
+.filters {display:flex;align-items:end;gap:14px;flex-wrap:wrap;background:#f6f5fa;margin-bottom:20px}
+.filters label {display:grid;gap:4px;flex:1;min-width:0;font-size:13px;font-weight:650}
+.filters input,.filters select,.filters button {height:42px;border-radius:8px;font:inherit;padding:0 12px}
+.filters input,.filters select {width:100%;border:1px solid #c5c4d2;background:white;color:#28273a}
+.filters button {background:#443481;color:white;border:0;cursor:pointer}.filters a {align-self:center}
+.grid {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel {background:white}.page h2 {font-size:19px;margin:0}.panel ol {list-style:none;padding:0;margin:16px 0 0}.panel li {display:flex;gap:19px;border-top:1px solid #e8e7ed;padding:12px 0}
+.panel time {font:12px/1.55 ui-monospace,monospace;color:#646578}.panel a,.panel small,.metric small {display:block;overflow-wrap:anywhere}.panel strong {font-weight:600}.empty {padding:24px 0;color:#626379}
+.summary {background:#302747;color:white}.summary b {display:block;font-size:48px;line-height:1.18;margin-top:12px}.summary small {color:#dbd4ec}.metric {display:flex;justify-content:space-between;gap:12px;border-top:1px solid #5b506b;margin-top:12px;padding-top:10px;font-size:14px}
+@media(max-width:720px){.grid {grid-template-columns:minmax(0,1fr)}.filters {display:grid}.filters button {justify-content:center}.panel,.summary,.filters {padding:16px}.page {margin-top:16px}}
