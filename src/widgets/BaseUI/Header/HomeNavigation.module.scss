@@ -1,22 +1,50 @@
-.slot { position: relative; min-height: 30px; flex: 1 1 0; min-width: 74px; }
+.slot { position: relative; min-height: 38px; flex: 1 1 0; min-width: 74px; }
 .nav, .tools { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 5px; }
 .nav {
   color: var(--color-text-primary, #24232a);
   font-size: 13px;
   line-height: 1.25;
   a, summary, .measureLink { display: inline-flex; gap: 6px; align-items: center; min-height: 30px; border: 1px solid transparent; white-space: nowrap; padding: 4px 9px; color: inherit; text-decoration: none; border-radius: 8px; }
-  a:hover, summary:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+  .tools a, summary, .measureLink { min-height: 38px; }
 }
-.tools a { transition: background-color .18s, color .18s, box-shadow .18s; }
 .tools a:first-child { font-weight: 720; color: #6934a8; }
-.nav a:is(:hover,:focus-visible), .nav summary:is(:hover,:focus-visible) { background: #684096; color: white; text-decoration-color: currentColor; }
-.more { position: relative; summary { cursor:pointer;list-style:none; } summary::-webkit-details-marker {display:none} summary svg { transition: transform .18s; } &[open] summary svg {transform: rotate(180deg)} }
-.more[open] .menu { animation: menuIn .18s ease-out; transform-origin: top right; }
-@keyframes menuIn { from { opacity:0; transform:translateY(-5px) scale(.98) } }
-@media(prefers-reduced-motion:reduce){.more[open] .menu{animation:none}.tools a,.more summary svg{transition:none}}
+.more {
+  position: relative;
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary svg { transition: transform .2s ease; }
+  &[open] summary svg { transform: rotate(180deg); }
+}
 .menu {
-  position: absolute; z-index: 3; inset-inline-end: 0; top: 100%; min-width: 170px; display: grid; gap: 2px; padding: 6px;
-  border: 1px solid #dedbe7; border-radius: 12px; background: var(--color-background-primary, #fff); box-shadow: 0 8px 24px #19122926;
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 0;
+  top: calc(100% + var(--panel-outset) + 8px);
+  min-width: 180px;
+  max-height: calc(100dvh - 106px);
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--color-border-secondary, #dedbe7);
+  border-radius: 15px;
+  background: var(--color-background-primary, #fff);
+  box-shadow: 0 12px 32px #2418331c, 0 2px 6px #2418330a;
+  a {
+    min-height: 36px;
+    transition: background-color .16s, color .16s;
+    &:is(:hover, :focus-visible) { background: #684096; color: white; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .more[open] .menu {
+    transform-origin: top right;
+    animation: menuIn .22s cubic-bezier(.22, 1, .36, 1);
+  }
+}
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(6px) scale(.97); }
+  to { opacity: 1; transform: none; }
 }
 .measure { position: absolute; width: 100%; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .measure > div { width: max-content; }
@@ -30,6 +58,7 @@
 
 .nav[data-home-nav] {
   --chip-radius: 999px;
+  --panel-outset: 0px;
   --quiet-line: color-mix(in srgb, currentColor 19%, transparent);
   --chip-ink: #292637;
   --tone-1: #d3efe3;
@@ -46,7 +75,7 @@
     content: '';
     z-index: -1;
     position: absolute;
-    inset: -5px;
+    inset: calc(-1 * var(--panel-outset));
     border-radius: calc(var(--chip-radius) + 6px);
     border: 1px solid transparent;
     pointer-events: none;
@@ -55,10 +84,18 @@
 
   .tools a, summary {
     border-radius: var(--chip-radius);
-    transition: background-color .22s, color .22s, border-color .22s, border-radius .22s;
+    transition: background-color .18s, color .18s, border-color .18s, box-shadow .18s, translate .18s;
+    &:is(:hover, :focus-visible) {
+      background: #684096;
+      color: #fff;
+      box-shadow: 0 3px 8px #36184f26;
+      translate: 0 -1px;
+      text-decoration-color: currentColor;
+    }
   }
 
   &[data-floating='true'] {
+    --panel-outset: 5px;
     position: fixed;
     top: 16px;
     left: 50%;
@@ -93,13 +130,16 @@
     .tools a:nth-child(2) { --tone: var(--tone-2); }
     .tools a:nth-child(3) { --tone: var(--tone-3); }
     .tools a:nth-child(4) { --tone: var(--tone-4); }
-    .tools a { background: var(--tone); color: var(--chip-ink); }
+    .tools a {
+      background: var(--tone);
+      color: var(--chip-ink);
+      &:is(:hover, :focus-visible) {
+        background: color-mix(in srgb, var(--tone) 87%, #583078);
+        border-color: color-mix(in srgb, var(--tone) 70%, #583078);
+      }
+    }
   }
-  .tools a:is(:hover, :focus-visible), summary:is(:hover, :focus-visible) {
-    background: #684096;
-    color: #fff;
-    text-decoration-color: currentColor;
-  }
+  .more[open] summary { background: #684096; color: #fff; }
 }
 
 .preview {
@@ -140,5 +180,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav[data-home-nav]::before, .nav[data-home-nav] .tools a, .nav[data-home-nav] summary { transition: none; }
+  .nav[data-home-nav]::before, .nav[data-home-nav] .tools a, .nav[data-home-nav] summary, .more summary svg, .menu a { transition: none; }
+  .nav[data-home-nav] :is(.tools a, summary):is(:hover, :focus-visible) { translate: none; }
 }
