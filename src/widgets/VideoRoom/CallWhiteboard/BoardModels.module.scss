@@ -1,0 +1,324 @@
+.dialog button,
+.dialog select,
+.dialog input[type='number'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #d6dfe8;
+  background: white;
+  color: #243651;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font: inherit;
+  cursor: pointer;
+  min-height: 36px;
+}
+.dialog {
+  margin: auto;
+  width: min(1040px, 96vw);
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  background: white;
+  color: #334660;
+  font:
+    14px/1.45 var(--font-manrope, Inter),
+    sans-serif;
+  box-shadow: 0 18px 70px #11254335;
+  &::backdrop {
+    background: #101b3266;
+    backdrop-filter: blur(3px);
+  }
+  * {
+    box-sizing: border-box;
+  }
+  header,
+  footer,
+  .row,
+  .range,
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header,
+  footer {
+    padding: 16px 22px;
+    background: white;
+    position: sticky;
+    z-index: 2;
+  }
+  header {
+    top: 0;
+    justify-content: space-between;
+    border-bottom: 1px solid #e3eaf1;
+    font-size: 19px;
+    color: #14213a;
+  }
+  footer {
+    bottom: 0;
+    justify-content: flex-end;
+    border-top: 1px solid #e3eaf1;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+  }
+  section,
+  article {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 22px;
+    min-width: 0;
+  }
+  article {
+    background: #f6f5fb;
+    justify-content: center;
+    align-items: stretch;
+  }
+  .viewport {
+    overflow: auto;
+    max-height: 60dvh;
+    > div {
+      margin: auto;
+    }
+    > div > svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  }
+  .cells {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-auto-rows: 1fr;
+    input {
+      min-width: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: none;
+      padding: 0;
+      background: transparent;
+      color: transparent;
+      cursor: text;
+      &:focus {
+        outline: 2px solid teal;
+        outline-offset: -2px;
+        background: white;
+        color: #14213a;
+      }
+    }
+  }
+  .row > * {
+    flex: 1;
+  }
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  input {
+    accent-color: #534ab7;
+  }
+  .range {
+    margin-top: 5px;
+    input[type='range'] {
+      width: 70%;
+      min-width: 0;
+    }
+    input[type='number'] {
+      width: 100%;
+      min-width: 0;
+      cursor: text;
+    }
+    input + input[type='number'] {
+      width: 78px;
+    }
+  }
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+  details > * {
+    margin-top: 10px;
+  }
+  button:hover,
+  button[aria-pressed='true'] {
+    border-color: #534ab7;
+    color: #41389c;
+    background: #f3f1ff;
+  }
+  button.primary {
+    background: #534ab7;
+    color: white;
+    border-color: #534ab7;
+    font-weight: bold;
+  }
+
+  .library {
+    padding: 0 24px 24px;
+    min-height: min(65vh, 620px);
+    h3 {
+      margin: 22px 0 12px;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 12px;
+    padding: 18px 0 4px;
+    label {
+      padding: 0 14px;
+      border: 1px solid #dcdcea;
+      border-radius: 12px;
+      color: #777691;
+    }
+    label:focus-within {
+      border-color: #534ab7;
+      box-shadow: 0 0 0 3px #534ab715;
+    }
+    input {
+      width: 100%;
+      min-width: 0;
+      background: transparent;
+      color: inherit;
+      border: none;
+      outline: none;
+      height: 44px;
+      font: inherit;
+    }
+  }
+  .quick,
+  .more {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card {
+    position: relative;
+    button:first-child {
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 12px;
+      text-align: left;
+      border-color: #e3e1ef;
+      &:hover {
+        border-color: #968ae9;
+        box-shadow: 0 4px 14px #534ab714;
+      }
+    }
+    svg {
+      flex-shrink: 0;
+    }
+    button:first-child svg {
+      width: 100%;
+      height: 126px;
+      background: #faf9ff;
+      border-radius: 10px;
+    }
+    span {
+      width: 100%;
+      padding: 4px;
+    }
+    small {
+      display: block;
+      color: #656680;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+    .star {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 0;
+      border-radius: 50%;
+      min-height: 30px;
+      padding: 6px;
+      color: #9796ae;
+    }
+    .star[aria-pressed='true'] {
+      color: #534ab7;
+    }
+  }
+  .more .card button:first-child {
+    flex-direction: row;
+    padding-right: 42px;
+    svg {
+      width: 29%;
+      height: 96px;
+    }
+  }
+  @media (max-width: 740px) {
+    .quick {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .more,
+    .filters {
+      grid-template-columns: 1fr;
+    }
+    .library {
+      padding: 0 12px 12px;
+    }
+    .card button:first-child svg {
+      height: 92px;
+    }
+    main {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    section,
+    article {
+      padding: 14px;
+    }
+    article {
+      position: sticky;
+      top: 69px;
+      z-index: 1;
+    }
+    .viewport {
+      max-height: 30dvh;
+    }
+  }
+}
+
+:global(html.theme-dark) .dialog,
+:global(html.pomodoro-dark) .dialog {
+  color-scheme: dark;
+  &,
+  header,
+  footer,
+  button,
+  select,
+  input[type='number'] {
+    background: #211e2c;
+    color: #f2efff;
+    border-color: #484058;
+  }
+  article,
+  .card button:first-child:hover {
+    background: #302b41;
+  }
+  .card small,
+  .filters label {
+    color: #c3bdd5;
+  }
+  button.primary,
+  button[aria-pressed='true'] {
+    background: #534ab7;
+    color: white;
+  }
+}

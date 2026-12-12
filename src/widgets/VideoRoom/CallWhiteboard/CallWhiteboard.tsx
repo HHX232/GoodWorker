@@ -13,6 +13,8 @@ import { ElementInspector } from './ElementInspector'
 import { angleArmsEqual, getZoneRect, readThreeDZone, type AngleArm, type SnapRef, type ThreeDShapeMeta, type ThreeDZone, type ZoneRect, type ZoneSelection } from './shapeGeometry'
 import type { LineBinding, ViewTransform } from './ShapeInteractionLayer'
 import styles from './CallWhiteboard.module.scss'
+import { Sigma, Sparkles, Grid3X3, Box, DraftingCompass, Tangent, ChevronUp, ChevronDown } from 'lucide-react'
+import { BoardModels } from './BoardModels'
 
 // A named component (not an inline arrow function) so useTranslations works
 // inside it the same as any other rendered component — next/dynamic's
@@ -216,9 +218,9 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
     const measure = () => {
       const rect = formulaWrapRef.current?.getBoundingClientRect()
       if (!rect) return
-      const top = rect.bottom + 6
+      const top = rect.top
       const maxHeight = Math.max(120, window.innerHeight - top - CONTROLBAR_CLEARANCE_PX)
-      setPopoverPos({ top, left: rect.left, maxHeight })
+      setPopoverPos({ top, left: window.innerWidth < 520 ? 8 : rect.right + 8, maxHeight })
     }
     measure()
     window.addEventListener('resize', measure)
@@ -872,30 +874,31 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                     setAutoOpenAi(false)
                     setActivePopover(v => (v === 'formula' ? null : 'formula'))
                   }}
-                  title={t('toolbar.formula')}
+                  aria-label={t('toolbar.formula')}
                 >
-                  ∑ {t('toolbar.formula')}
+                  <Sigma size={20} />
                 </button>
                 <button
                   type="button"
-                  className={styles.aiMiniButton}
+                  className={styles.formulaButton}
                   onClick={() => {
                     setEditingFormula(null)
                     setEditingShape(null)
                     setAutoOpenAi(true)
                     setActivePopover('formula')
                   }}
-                  title={t('toolbar.createFormulaAi')}
+                  aria-label={t('toolbar.createFormulaAi')}
                 >
-                  ✨ {t('toolbar.ai')}
+                  <Sparkles size={20} />
                 </button>
+                <BoardModels onOpen={() => { setActivePopover(null); setAngleMode(false); setConstructionMode(false) }} api={apiRef.current} selected={Object.keys(selectedElementIds).length === 1 ? sceneElements.find(el => !el.isDeleted && selectedElementIds[el.id]) : undefined} />
                 <button
                   type="button"
                   className={`${styles.formulaButton} ${activePopover === 'grid' ? styles.formulaButtonActive : ''}`}
                   onClick={() => setActivePopover(v => (v === 'grid' ? null : 'grid'))}
-                  title={t('toolbar.grid')}
+                  aria-label={t('toolbar.grid')}
                 >
-                  ▦ {t('toolbar.grid')}
+                  <Grid3X3 size={20} />
                 </button>
                 <button
                   type="button"
@@ -904,9 +907,9 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                     setEditingShape(null)
                     setActivePopover(v => (v === '3d' ? null : '3d'))
                   }}
-                  title={t('toolbar.shapes')}
+                  aria-label={t('toolbar.shapes')}
                 >
-                  △ {t('toolbar.shapes')}
+                  <Box size={20} />
                 </button>
                 <button
                   type="button"
@@ -915,9 +918,9 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                     setAngleMode(false)
                     setConstructionMode(v => !v)
                   }}
-                  title={t('toolbar.constructionsTitle')}
+                  aria-label={t('toolbar.constructionsTitle')}
                 >
-                  📐 {t('toolbar.constructions')}
+                  <DraftingCompass size={20} />
                 </button>
                 <button
                   type="button"
@@ -926,9 +929,9 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                     setConstructionMode(false)
                     setAngleMode(v => !v)
                   }}
-                  title={t('toolbar.angleTitle')}
+                  aria-label={t('toolbar.angleTitle')}
                 >
-                  ∠ {t('toolbar.angle')}
+                  <Tangent size={20} />
                 </button>
               </>
             )}
@@ -936,9 +939,9 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
               type="button"
               className={styles.collapseButton}
               onClick={() => setToolbarCollapsed(v => !v)}
-              title={toolbarCollapsed ? t('toolbar.expand') : t('toolbar.collapse')}
+              aria-label={toolbarCollapsed ? t('toolbar.expand') : t('toolbar.collapse')}
             >
-              {toolbarCollapsed ? '▸' : '◂'}
+              {toolbarCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
             </button>
           </div>
           {activePopover === 'formula' && (

@@ -18,72 +18,47 @@
   z-index: 5;
 }
 
+
 .formulaButtonsRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  padding:5px;
+  border:1px solid #dde4ee;
+  border-radius:15px;
+  box-shadow:0 4px 18px #17255414;
+  background:white;
 }
-
-.formulaButton {
-  height: 2.5rem;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-on-surface, #1e293b);
-  background: var(--island-bg-color, #fff);
-  border: 1px solid var(--default-border-color, #d1d5db);
-  border-radius: var(--border-radius-lg, 10px);
-  box-shadow: var(--shadow-island, 0 1px 4px rgba(0, 0, 0, 0.12));
-  cursor: pointer;
-
-  &:hover {
-    background: var(--color-surface-low, #f1f5f9);
+.formulaButton,.collapseButton {
+  display:grid;
+  place-items:center;
+  position:relative;
+  width:38px;
+  height:clamp(26px,calc((100dvh - 200px) / 10),38px);
+  border:none;
+  background:transparent;
+  border-radius:10px;
+  cursor:pointer;
+  color:#465670;
+  &:hover,&:focus-visible {
+    background:#edf2f7;
+    &::after {
+      content:attr(aria-label);
+      position:absolute;
+      left:calc(100% + 13px);
+      background:#11182b;
+      color:white;
+      white-space:nowrap;
+      border-radius:9px;
+      padding:8px 12px;
+      font:500 14px/1.3 Arial,sans-serif;
+      pointer-events:none;
+    }
   }
 }
-
-.formulaButtonActive {
-  border-color: #2563eb;
-  color: #1d4ed8;
-}
-
-.collapseButton {
-  height: 2.5rem;
-  width: 1.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  color: var(--color-on-surface, #1e293b);
-  background: var(--island-bg-color, #fff);
-  border: 1px solid var(--default-border-color, #d1d5db);
-  border-radius: var(--border-radius-lg, 10px);
-  box-shadow: var(--shadow-island, 0 1px 4px rgba(0, 0, 0, 0.12));
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &:hover {
-    background: var(--color-surface-low, #f1f5f9);
-  }
-}
-
-.aiMiniButton {
-  height: 2.5rem;
-  padding: 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, #534AB7 0%, #7C3AED 100%);
-  border: none;
-  border-radius: var(--border-radius-lg, 10px);
-  box-shadow: var(--shadow-island, 0 1px 4px rgba(0, 0, 0, 0.12));
-  cursor: pointer;
-  transition: background 0.15s ease;
-
-  &:hover {
-    background: linear-gradient(135deg, #4338CA 0%, #6D28D9 100%);
-  }
-}
-
+.formulaButtonActive { background:#eeeaff; color:#534ab7; }
+.collapseButton {height:24px;}
+:global(html.theme-dark) .formulaButtonsRow,:global(html.pomodoro-dark) .formulaButtonsRow { background:#211e2c;border-color:#393446; }
 .formulaPopover {
   // Fixed to the viewport, at a position measured in JS (CallWhiteboard.tsx)
   // from the toolbar's own screen position — .root and the call page's own
@@ -166,6 +141,7 @@
   position: relative;
 
   // Excalidraw fills the container
+  :global(.excalidraw .App-menu__left) { margin-left: 60px; }
   :global(.excalidraw) {
     width: 100% !important;
     height: 100% !important;
