@@ -108,7 +108,7 @@ export function HomeNavigation() {
           {tools.slice(visibleCount).map(([href, label, Icon]) => <Link key={href} href={href} prefetch={false}><Icon size={16} aria-hidden />{label}</Link>)}
           {([
             ['/feedback', 'sub_support'], ['/posts', 'sub_posts'], ['/workflows-list', 'sub_courses'], ['/vip', 'sub_vip'],
-            ['/info-call', 'callLabel'], ['/info-storage', 'sub_more_storage'], ['/info-lecture', 'sub_more_lecture'], ['/info-chess', 'sub_more_chess'],
+            ['/info-storage', 'sub_more_storage'], ['/info-lecture', 'sub_more_lecture'], ['/info-chess', 'sub_more_chess'],
           ] as const).map(([href, label]) => <Link key={href} href={href} prefetch={false}>{t(label)}</Link>)}
         </div>
       </details>

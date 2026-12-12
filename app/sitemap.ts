@@ -9,7 +9,6 @@ export const dynamic = 'force-dynamic'
 
 const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] }[] = [
   { path: '/', priority: 1, changeFrequency: 'daily' },
-  { path: '/info-call', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/info-chess', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/info-lecture', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/info-pdf-to-test', priority: 0.9, changeFrequency: 'weekly' },

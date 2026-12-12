@@ -1011,7 +1011,7 @@ function DraggableTile({ name, hue, muted, initRight, initTop, wrapRef }: {
   )
 }
 
-export function VideoSection() {
+function VideoSection() {
   const t = useTranslations('LandingPage')
   const [sectionRef, near] = useNearViewport<HTMLDivElement>('0px', 0.25)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -1054,7 +1054,7 @@ export function VideoSection() {
 
   return (
     <>
-      <div ref={sectionRef} className={s.section_grid}>
+      <div id="video" ref={sectionRef} className={s.section_grid} style={{scrollMarginTop: 100}}>
         <div ref={wrapRef} className={s.video_wrap}>
           {near
             ? <WhiteboardTile style={{ aspectRatio: '16/10', width: '100%', borderRadius: 22 }} />
@@ -1208,7 +1208,7 @@ function CourseSection() {
 
 
 // ─── Calendar Section ───────────────────────────────────────────
-export function CalendarSection() {
+function CalendarSection() {
   const t = useTranslations('LandingPage')
   return (
     <div className={s.section_grid_rev}>
