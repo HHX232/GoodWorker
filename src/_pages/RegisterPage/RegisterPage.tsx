@@ -24,11 +24,11 @@ const BackArrowIcon = () => (
 type Role = 'User' | 'Teacher'
 type Step = 'send' | 'verify'
 
-export default function RegisterPage({ target }: { target: string }) {
+export default function RegisterPage({ target, teacher }: { target: string; teacher?: boolean }) {
   const t = useTranslations('auth2.register')
 
   const [step, setStep] = useState<Step>('send')
-  const [role, setRole] = useState<Role>('User')
+  const [role, setRole] = useState<Role>(teacher ? 'Teacher' : 'User')
   const [teacherSubStep, setTeacherSubStep] = useState<1 | 2>(1)
   const [loading, setLoading] = useState(false)
 

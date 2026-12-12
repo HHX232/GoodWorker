@@ -330,61 +330,39 @@ function HeroSection({ audience }: { audience: Audience | null }) {
         </div>
 
         <div className={s.hero_cta}>
-          {audience === 'teacher' ? (
+          {user?.role === 'TEACHER' || user?.role === 'ADMIN' ? (
             <>
               <Link prefetch={false} href="/teacher-profile" className={s.btn_dark}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                 {t('btn_start_lesson')}
               </Link>
+              {audience !== 'teacher' ? (
+                <Link prefetch={false} href="/create-road-map" className={s.btn_outline}>
+                  {t('btn_create_course')} <span>+</span>
+                </Link>
+              ) : (
               <Link prefetch={false} href="/calendar" className={s.btn_outline}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
                 </svg>
                 {t('hero_teacher_btn_calendar')}
               </Link>
-            </>
-          ) : audience === 'student' ? (
-            <>
-              <Link prefetch={false} href="/teachers" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
-                {t('hero_student_btn_teacher')}
-              </Link>
-              <Link prefetch={false} href="/workflows-list" className={s.btn_outline}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H12v18H6.5A2.5 2.5 0 0 0 4 22.5z" /><path d="M12 2h5.5A2.5 2.5 0 0 1 20 4.5v16a2.5 2.5 0 0 0-2.5-2.5H12z" />
-                </svg>
-                {t('hero_student_btn_course')}
-              </Link>
-            </>
-          ) : user?.role === 'TEACHER' || user?.role === 'ADMIN' ? (
-            <>
-              <Link prefetch={false} href="/teacher-profile" className={s.btn_dark}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                {t('btn_start_lesson')}
-              </Link>
-              <Link prefetch={false} href="/create-road-map" className={s.btn_outline}>
-                {t('btn_create_course')} <span>+</span>
-              </Link>
-            </>
-          ) : !user && audience === 'newUser' ? (
-            <>
-              <Link prefetch={false} href="/register" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
-                {t('btn_register')}
-              </Link>
-              <Link prefetch={false} href="/teachers" className={s.btn_outline}>
-                {t('btn_find_teacher')}
-              </Link>
+              )}
             </>
           ) : (
             <>
               <Link prefetch={false} href="/teachers" className={`${s.btn_dark} ${s.btn_dark_bordered}`}>
                 {t('btn_find_teacher')}
               </Link>
-              <Link prefetch={false} href="/workflows-list?maxPrice=0" className={s.btn_outline}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H12v18H6.5A2.5 2.5 0 0 0 4 22.5z" /><path d="M12 2h5.5A2.5 2.5 0 0 1 20 4.5v16a2.5 2.5 0 0 0-2.5-2.5H12z" />
-                </svg>
-                {t('btn_find_free_course')}
-              </Link>
+              {user ? (
+                <Link prefetch={false} href="/lecture" className={s.btn_outline}>
+                  {t('btn_lecture_notes')}
+                </Link>
+              ) : (
+                <Link prefetch={false} href="/register?role=teacher" className={s.btn_outline}>
+                  {t('promo_btn_teacher')}
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -1033,7 +1011,7 @@ function DraggableTile({ name, hue, muted, initRight, initTop, wrapRef }: {
   )
 }
 
-function VideoSection() {
+export function VideoSection() {
   const t = useTranslations('LandingPage')
   const [sectionRef, near] = useNearViewport<HTMLDivElement>('0px', 0.25)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -1230,7 +1208,7 @@ function CourseSection() {
 
 
 // ─── Calendar Section ───────────────────────────────────────────
-function CalendarSection() {
+export function CalendarSection() {
   const t = useTranslations('LandingPage')
   return (
     <div className={s.section_grid_rev}>

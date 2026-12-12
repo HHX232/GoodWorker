@@ -2485,6 +2485,21 @@
     "btn_create": "Create course",
     "btn_start_lesson": "Start a lesson",
     "btn_create_course": "Create your own course",
+    "callTitle": "Video calls with an online whiteboard for tutors",
+    "callDescription": "Teach online with a shared board, formulas and automatic notes. AI analyses student mistakes and saves lesson results.",
+    "callHeading": "Everything you need to teach online",
+    "callLead": "Video calls, a shared whiteboard, study materials and AI lesson notes in one place.",
+    "callLabel": "Video calls",
+    "postsTitle": "Posts by tutors and students",
+    "postsDescription": "Read about lessons and exam prep, share study materials and discuss questions with tutors and students.",
+    "chessTutor": "Find a chess tutor",
+    "callQ1": "How do I explain a problem on a call?",
+    "callA1": "Open the whiteboard, pick a formula template and show each step of the solution.",
+    "callQ2": "What can I review after class?",
+    "callA2": "Enable notes for key points and tasks with timestamps. Review mistakes in the student profile.",
+    "callQ3": "How do I share files for the next lesson?",
+    "callA3": "Put the files in a storage folder and choose how long the student can access it.",
+    "btn_lecture_notes": "Automatic lecture notes",
     "btn_find_teacher": "Find a tutor",
     "btn_find_free_course": "Find a free course",
     "video_eyebrow": "Auto-transcript of call",
@@ -3206,6 +3221,8 @@
     "limits_vip_price": "VIP receives $5 each month.",
     "limits_vip_buy": "Get VIP",
     "faq_title": "Quick answers",
+    "seo_description": "Upload questions and share an interactive quiz by link. AI reads questions and answers from PDF, Word and TXT files. Photo upload requires VIP.",
+    "seo_title": "Create an online quiz from a PDF, Word file or photo",
     "faq1_q": "What about images and formulas?",
     "faq1_a": "Text formulas are recognized; images are attached to the question — you can adjust them in the editor.",
     "faq2_q": "How accurate is it?",
@@ -4609,8 +4626,8 @@
     "note_text": "Given <d>y = x² − 4</d> and <d>y = 2x</d>. The limits are the roots of <h>x² − 2x − 4 = 0</h>."
   },
   "lectureLanding": {
-    "metaTitle": "Lecture notes — AI writes notes for you | GoodWorker",
-    "metaDescription": "Put your phone on the desk: AI hears the professor, filters out noise, and builds notes with formulas, graphs, matrices, and boards. Notes file themselves into subject folders.",
+    "metaTitle": "Automatic lecture notes with AI",
+    "metaDescription": "Turn a lecture into structured notes with formulas, graphs and key points. Export your notes to Word or PDF.",
     "eyebrow": "Lecture notes",
     "h1": "Put your phone on the desk.",
     "h1Hl": "Notes write themselves.",
@@ -5035,6 +5052,7 @@
       ],
       "faqTitle": "FAQ",
       "faq": [
+        {"q": "How can I record a lecture on my phone?", "a": "Open Lecture notes in your mobile browser and allow microphone access. Ask the lecturer for permission before recording."},
         {
           "q": "How do I make lecture notes automatically?",
           "a": "Open “Lecture notes”, tap “Start recording” and put your phone on the desk. The AI transcribes the lecturer and builds the notes during the lecture; when you stop, the text is refined by a more accurate speech recognition model."
@@ -5178,8 +5196,8 @@
     ]
   },
   "StorageLanding": {
-    "meta_title": "File storage — study materials for tutors and students",
-    "meta_description": "Keep all study materials in one place: folders per student, time-limited access, submitting and reviewing work, search inside files.",
+    "meta_title": "Cloud storage for teaching and studying",
+    "meta_description": "Keep notes, textbooks, presentations and homework together. Create student folders, share files and review assignments online.",
     "badge": "File storage",
     "hero_title": "All your study materials — <hl>in one place</hl>",
     "hero_lead": "GoodWorker storage helps you organize files, notes and materials by subject, student and course.",

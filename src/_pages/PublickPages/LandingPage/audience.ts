@@ -21,10 +21,7 @@ export function parseAudience(sp: Record<string, string | string[] | undefined>)
 
 // Порядок блоков под Hero. Без параметра = newUser (как было).
 export const SECTION_ORDER: Record<Audience, SectionId[]> = {
-  // без параметра — исходный порядок главной (как в origin/main) + блок с видео под hero
-  newUser: ['promo', 'video', 'calendar', 'teachers', 'lecture', 'files', 'course', 'features', 'pdf', 'posts'],
-  // конспект урока → расписание → материалы → PDF-тест → конспект лекции → учителя → остальное
-  teacher: ['promo', 'video', 'calendar', 'files', 'pdf', 'lecture', 'teachers', 'course', 'features', 'posts'],
-  // репетиторы → конспект урока → конспект лекции → календарь → остальное
+  newUser: ['promo', 'video', 'lecture', 'teachers', 'calendar', 'files', 'course', 'features', 'pdf', 'posts'],
+  teacher: ['promo', 'video', 'lecture', 'teachers', 'calendar', 'files', 'pdf', 'course', 'features', 'posts'],
   student: ['promo', 'teachers', 'video', 'lecture', 'calendar', 'files', 'course', 'features', 'pdf', 'posts'],
 }

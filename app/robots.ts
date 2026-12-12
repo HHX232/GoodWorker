@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{
       userAgent: '*',
-      allow: '/',
+      allow: ['/', '/teachers/', '/info-'],
       disallow: [
         '/api/', '/admin', '/lecture/', '/chats', '/files', '/call', '/profile',
         '/student-profile', '/teacher-profile', '/student-calendar', '/calendar', '/statistics',

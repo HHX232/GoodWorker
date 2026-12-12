@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import TeacherService, {ITeacherListItem, ITeachersQuery, ITeachersResponse} from '@/features/services/TeacherService.service'
 import {CategorySelect} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
@@ -26,10 +27,12 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 2, delay = 2000): Pr
 }
 
 interface Props {
+  subject?: {slug: string; title: string}
+  links: {slug: string; title: string}[]
   initialData: ITeachersResponse
 }
 
-function TeachersPage({initialData}: Props) {
+function TeachersPage({initialData, subject, links}: Props) {
   const t = useTranslations('TeachersPage')
   const searchParams = useSearchParams()
   const [teachers, setTeachers] = useState<ITeacherListItem[]>(initialData.teachers)
@@ -46,7 +49,7 @@ function TeachersPage({initialData}: Props) {
 
   const sentinelRef = useRef<HTMLDivElement>(null)
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const currentQuery = useRef<ITeachersQuery>({})
+  const currentQuery = useRef<ITeachersQuery>({subject: subject?.slug})
 
   const fetchTeachers = useCallback(async (query: ITeachersQuery, append = false) => {
     setIsLoading(true)
@@ -73,6 +76,7 @@ function TeachersPage({initialData}: Props) {
       const query: ITeachersQuery = {
         page: 1,
         search: search || undefined,
+        subject: subject?.slug,
         categoryId: categoryIds[0] ?? undefined,
         languages: languages.length ? languages : undefined,
         minPrice: minPrice > 0 ? minPrice : undefined
@@ -84,7 +88,7 @@ function TeachersPage({initialData}: Props) {
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current)
     }
-  }, [search, categoryIds, languages, minPrice, fetchTeachers])
+  }, [subject, search, categoryIds, languages, minPrice, fetchTeachers])
 
   const handleResetFilters = useCallback(() => {
     setSearch('')
@@ -121,10 +125,18 @@ function TeachersPage({initialData}: Props) {
 
       <div className={styles.main_content}>
         <div className={styles.title_box}>
-          <h1>{t('title')}</h1>
+          <h1>{subject?.title ?? t('title')}</h1>
           <div className={styles.decor_line} />
         </div>
 
+        {(subject || links.length > 0) && (
+          <nav className={styles.subjectLinks} aria-label={t('subjectFieldLabel')}>
+            {subject && <Link href="/teachers">{t('title')}</Link>}
+            {links.filter(item => item.slug !== subject?.slug).map(item =>
+              <Link key={item.slug} href={'/teachers/' + item.slug}>{item.title}</Link>
+            )}
+          </nav>
+        )}
         <section className={styles.filters} aria-label={t('filtersTitle')}>
           <div className={styles.filters_head}>
             <p className={styles.filters_title}>{t('filtersTitle')}</p>
@@ -153,7 +165,7 @@ function TeachersPage({initialData}: Props) {
                 </span>
               </label>
 
-              <div className={styles.field}>
+              {!subject && <div className={styles.field}>
                 <span className={styles.field_label}>{t('subjectFieldLabel')}</span>
                 <CategorySelect
                   placeholder={t('categoryPlaceholder')}
@@ -161,7 +173,7 @@ function TeachersPage({initialData}: Props) {
                   value={categoryIds}
                   onChange={setCategoryIds}
                 />
-              </div>
+              </div>}
 
               <div className={styles.field}>
                 <PriceStepperUI label={t('minPriceLabel')} value={minPrice} onChange={setMinPrice} />

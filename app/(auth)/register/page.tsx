@@ -9,6 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('register') }
 }
 
-export default async function page({ searchParams }: { searchParams: Promise<{ callbackUrl?: string | string[] }> }) {
-  return <RegisterPage target={returnPath((await searchParams).callbackUrl)} />
+export default async function page({ searchParams }: { searchParams: Promise<{ role?: string; callbackUrl?: string | string[] }> }) {
+  const {role, callbackUrl} = await searchParams
+  return <RegisterPage teacher={role === 'teacher'} target={returnPath(callbackUrl)} />
 }

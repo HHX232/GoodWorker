@@ -1,3 +1,4 @@
+import {activeSubjects} from '@/shared/lib/seo/teacherSubjects'
 import type { MetadataRoute } from 'next'
 import { prisma } from '@/shared/prisma/prisma'
 import { slugify } from '@/shared/lib/slugify'
@@ -8,11 +9,13 @@ export const dynamic = 'force-dynamic'
 
 const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] }[] = [
   { path: '/', priority: 1, changeFrequency: 'daily' },
+  { path: '/info-call', priority: 0.9, changeFrequency: 'weekly' },
+  { path: '/info-chess', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/info-lecture', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/info-pdf-to-test', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/info-storage', priority: 0.8, changeFrequency: 'monthly' },
   { path: '/teachers', priority: 0.8, changeFrequency: 'daily' },
-  { path: '/posts', priority: 0.8, changeFrequency: 'daily' },
+  { path: '/posts', priority: 0.4, changeFrequency: 'daily' },
   { path: '/vip', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/pomodoro', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/game', priority: 0.3, changeFrequency: 'monthly' },
@@ -27,8 +30,7 @@ const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.S
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
-  const pages: MetadataRoute.Sitemap = STATIC.map(p => ({ url: `${SITE_URL}${p.path === '/' ? '' : p.path}`, lastModified: now, changeFrequency: p.changeFrequency, priority: p.priority }))
+  const pages: MetadataRoute.Sitemap = STATIC.map(p => ({ url: `${SITE_URL}${p.path === '/' ? '' : p.path}`, changeFrequency: p.changeFrequency, priority: p.priority }))
   try {
     const posts = await prisma.post.findMany({
       where: { visibility: 'PUBLIC', moderationStatus: 'PUBLISHED' },
@@ -41,6 +43,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (e) {
     // The DB being down must not take the static part of the sitemap with it.
     console.error('[sitemap] posts failed', e)
+  }
+  try {
+    for (const {slug} of await activeSubjects()) {
+      pages.push({url: SITE_URL + '/teachers/' + slug, priority: 0.9, changeFrequency: 'daily'})
+    }
+  } catch (error) {
+    console.error('[sitemap] subjects failed', error)
   }
   return pages
 }

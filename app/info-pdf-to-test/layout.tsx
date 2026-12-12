@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import {InfoSeo, infoMetadata} from '@/shared/lib/seo/InfoSeo'
 import { Archivo, Bodoni_Moda } from 'next/font/google'
 import Footer from '@/widgets/Footer/Footer'
 
@@ -7,15 +7,13 @@ import Footer from '@/widgets/Footer/Footer'
 const archivo = Archivo({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700'], variable: '--font-archivo', display: 'swap' })
 const bodoni = Bodoni_Moda({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '700', '900'], style: ['normal', 'italic'], variable: '--font-bodoni', display: 'swap' })
 
-export const metadata: Metadata = {
-  title: 'GoodWorker Тесты — PDF в интерактивный тест',
-  description: 'Загрузите PDF с вопросами и ответами — получите готовый тест онлайн. Выбор вариантов, сопоставление пар, ввод ответа — структуру распознаём автоматически.',
-}
+export const generateMetadata = () => infoMetadata('pdf-to-test')
 
 export default function PdfInfoLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className={`${archivo.variable} ${bodoni.variable}`} style={{ isolation: 'isolate' }}>{children}</div>
+      <InfoSeo tool="pdf-to-test" />
       <Footer />
     </>
   )

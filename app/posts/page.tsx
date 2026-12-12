@@ -7,8 +7,14 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('PageTitles')
-  return { title: t('home') }
+  const t = await getTranslations('LandingPage')
+  const title = t('postsTitle')
+  const description = t('postsDescription')
+  return {
+    title, description, alternates: {canonical: '/posts'},
+    openGraph: {title, description, url: '/posts', type: 'website', siteName: 'GoodWorker'},
+    twitter: {card: 'summary', title, description},
+  }
 }
 
 interface PostsPageRouteProps {

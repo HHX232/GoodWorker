@@ -1,3 +1,4 @@
+import {SITE_URL} from '@/shared/lib/seo/siteUrl'
 import { SiteVisit } from './SiteVisit'
 import DefaultProvider from '@/app/providers/DefaultProvider'
 import { LazyClientWidgets } from '@/app/providers/LazyClientWidgets'
@@ -27,6 +28,7 @@ const robotoSans = Roboto({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     template: '%s | GoodWorker',
     default: 'GoodWorker'

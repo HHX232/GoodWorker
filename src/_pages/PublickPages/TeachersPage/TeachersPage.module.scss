@@ -290,3 +290,12 @@
   .end_message { color: rgba(255,255,255,0.28); }
   .empty { color: rgba(255,255,255,0.3); }
 }
+
+.subjectLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+}

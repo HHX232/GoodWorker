@@ -1,3 +1,4 @@
+import {teacherSubjects} from '@/shared/lib/seo/teacherSubjects'
 import {listedTeacher} from '@/shared/lib/listedTeacher'
 import {prisma} from '@/shared/prisma/prisma'
 import {resolveTeacherCategories} from '@/shared/utils/resolveRootCategory'
@@ -80,7 +81,11 @@ export async function listTeachers(searchParams: URLSearchParams) {
     where.name = {contains: search, mode: 'insensitive'}
   }
 
-  if (categoryId) {
+  const slug = searchParams.get('subject')
+  if (slug) {
+    const subject = (await teacherSubjects()).find(item => item.slug === slug)
+    where.categories = {some: {categoryId: {in: subject?.ids ?? []}}}
+  } else if (categoryId) {
     where.categories = {some: {categoryId}}
   }
 
