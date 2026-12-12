@@ -1,18 +1,22 @@
 import React, {useEffect, useRef, useState} from 'react'
 import toolbar from './CallWhiteboard.module.scss'
 import {topics, Diagram, type Topic} from './MathTopics'
-import {Star, Search, Compass, Table2, X, RotateCcw, Play, Pause, Pencil} from 'lucide-react'
+import {Move, Star, Search, Compass, Table2, X, RotateCcw, Play, Pause, Pencil} from 'lucide-react'
 import type {ExcalidrawImperativeAPI, DataURL} from '@excalidraw/excalidraw/types'
 import type {ExcalidrawElement, FileId} from '@excalidraw/excalidraw/element/types'
-import {sectionModel, rad} from './sectionModel'
+import {geometry, bodies, sectionDefaults, rad, type Body} from './sectionModel'
+import {Solid, SectionTools, type Mode} from './SectionView'
+import type {ViewTransform} from './ShapeInteractionLayer'
+import {createPortal} from 'react-dom'
 import s from './BoardModels.module.scss'
 const catalog = {
-  solid: ['Сечения тел', 'Призма и пирамида. Двигайте плоскость и следите за площадью.'],
+  solid: ['Сечения тел', 'Призма, пирамида, шар, конус и другие тела. Построение плоскости по трём точкам.'],
   wave: ['Тригонометрическая окружность и графики', 'Единичная окружность и графики синуса и косинуса.'],
   grid: ['Таблица', 'Пустая сетка или таблица с текстом и заголовками.']
 }
 type Kind = keyof typeof catalog | Topic
 const defaults = {
+  ...sectionDefaults,
   a: 0,
   b: 0,
   c: 0,
@@ -54,57 +58,6 @@ const blue = '#2563eb',
   teal = '#008577',
   ink = '#263950'
 const fmt = (x: number) => +x.toFixed(3)
-function Solid({p}: {p: Params}) {
-  const {vertices, faces, edges, cut, plane, area, d, size} = sectionModel(
-    p.n,
-    p.r,
-    p.h,
-    p.pyramid,
-    p.tilt,
-    p.turn,
-    p.offset
-  )
-  const k = 128 / size
-  const project = ([x, y, z]: number[]) => [
-    320 + k * (0.8 * x + 0.6 * y),
-    205 + k * (0.42 * (0.6 * x - 0.8 * y) - 0.9075 * z)
-  ]
-  const poly = (points: number[][]) => points.map((q) => project(q).join(',')).join(' ')
-  return (
-    <>
-      {faces.map((face, i) => (
-        <polygon key={i} points={poly(face)} fill={i % 2 ? '#ccfbf1' : '#e6f8f6'} />
-      ))}
-      {p.plane && <polygon points={poly(plane)} fill='#2563eb12' stroke={blue} strokeWidth='1.6' />}
-      {edges.map(({i, j, visible}, idx) => (
-        <polyline
-          key={idx}
-          points={poly([vertices[i], vertices[j]])}
-          stroke={ink}
-          opacity={visible ? 1 : 0.48}
-          strokeDasharray={visible ? '' : '5 5'}
-          strokeWidth={2}
-        />
-      ))}
-      <polygon points={poly(cut)} fill='#fbbf2455' stroke='#b45309' strokeWidth='2.5' />
-      {cut.map((q, i) => {
-        const [x, y] = project(q)
-        return (
-          <g key={i} fill='#a34408'>
-            <circle cx={x} cy={y} r={4} />
-            <text x={x + 7} y={y - 6}>
-              {i + 1}
-            </text>
-          </g>
-        )
-      })}
-      <text x={320} y={409} textAnchor='middle'>
-        {cut.length > 2 ? cut.length + '-угольник' : cut.length === 2 ? 'Отрезок' : 'Точка'} · S = {fmt(area)} · d ={' '}
-        {fmt(d)}
-      </text>
-    </>
-  )
-}
 function Wave({p}: {p: Params}) {
   const t = p.angle * rad,
     scale = 120 / Math.max(1, p.amp + Math.abs(p.dy)),
@@ -206,10 +159,14 @@ function Grid({p}: {p: Params}) {
   )
 }
 export function BoardModels({
+  collapsed,
+  view,
   api,
   selected,
   onOpen
 }: {
+  collapsed: boolean
+  view?: ViewTransform
   onOpen: () => void
   api: ExcalidrawImperativeAPI | null
   selected?: ExcalidrawElement
@@ -224,17 +181,53 @@ export function BoardModels({
   }
   return (
     <>
-      <button type='button' className={toolbar.formulaButton} aria-label='Математика' onClick={() => open()}>
-        <Compass size={20} />
-      </button>
-      <button type='button' className={toolbar.formulaButton} aria-label='Таблица' onClick={() => open(false, true)}>
-        <Table2 size={20} />
-      </button>
-      {model && !selected?.locked && (
-        <button aria-label='Изменить модель' className={toolbar.formulaButton} onClick={() => open(true)}>
-          <Pencil size={16} />
-        </button>
+      {!collapsed && (
+        <>
+          {' '}
+          <button type='button' className={toolbar.formulaButton} aria-label='Математика' onClick={() => open()}>
+            <Compass size={20} />
+          </button>
+          <button
+            type='button'
+            className={toolbar.formulaButton}
+            aria-label='Таблица'
+            onClick={() => open(false, true)}
+          >
+            <Table2 size={20} />
+          </button>
+          {model && !selected?.locked && (
+            <button aria-label='Изменить модель' className={toolbar.formulaButton} onClick={() => open(true)}>
+              <Pencil size={16} />
+            </button>
+          )}
+        </>
       )}
+      {api &&
+        !draft &&
+        view &&
+        selected?.type === 'image' &&
+        !selected.locked &&
+        model &&
+        dialog.current?.closest('.' + toolbar.canvas) &&
+        createPortal(
+          <Editor
+            key={selected.id}
+            initial={model}
+            id={selected.id}
+            api={api}
+            close={() => {}}
+            live={{
+              view,
+              selected,
+              edit: (current) => {
+                onOpen()
+                start({id: selected.id, model: current})
+                dialog.current?.showModal()
+              }
+            }}
+          />,
+          dialog.current.closest('.' + toolbar.canvas)!
+        )}
       <dialog
         ref={dialog}
         className={s.dialog}
@@ -356,19 +349,91 @@ function Library({select}: {select: (k: Kind) => void}) {
     </div>
   )
 }
+
+function MoveModel({api, id, zoom}: {api: ExcalidrawImperativeAPI; id: string; zoom: number}) {
+  const drag = useRef<{x: number; y: number; layer: HTMLElement} | null>(null)
+  return (
+    <button
+      aria-label='Переместить модель'
+      style={{touchAction: 'none', cursor: 'move'}}
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        drag.current = {x: e.clientX, y: e.clientY, layer: e.currentTarget.closest('.' + s.live)!}
+      }}
+      onPointerMove={(e) => {
+        const start = drag.current
+        if (!start || !e.isPrimary) return
+        start.layer.style.translate = e.clientX - start.x + 'px ' + (e.clientY - start.y) + 'px'
+      }}
+      onPointerCancel={() => {
+        if (drag.current) drag.current.layer.style.translate = ''
+        drag.current = null
+      }}
+      onPointerUp={async (e) => {
+        const start = drag.current
+        if (!start || !e.isPrimary) return
+        drag.current = null
+        const dx = (e.clientX - start.x) / zoom,
+          dy = (e.clientY - start.y) / zoom
+        const {CaptureUpdateAction} = await import('@excalidraw/excalidraw')
+        start.layer.style.translate = ''
+        if (dx || dy)
+          api.updateScene({
+            elements: api
+              .getSceneElements()
+              .map((el) =>
+                el.id === id && !el.locked
+                  ? {
+                      ...el,
+                      x: el.x + dx,
+                      y: el.y + dy,
+                      version: el.version + 1,
+                      versionNonce: Math.floor(Math.random() * 2147483647),
+                      updated: Date.now()
+                    }
+                  : el
+              ),
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY
+          })
+      }}
+    >
+      <Move size={14} />
+    </button>
+  )
+}
+function Measurements({p}: {p: Params}) {
+  const {area, perimeter, type, round, cut} = geometry(p)
+  return (
+    <span>
+      {type} · S {round ? '≈' : '='} {fmt(area)}{' '}
+      {cut.length > 2 && ' · P ' + (round ? '≈' : '=') + ' ' + fmt(perimeter)}
+    </span>
+  )
+}
 function Editor({
+  live,
   api,
   initial,
   id,
   close
 }: {
   api: ExcalidrawImperativeAPI
+  live?: {view: ViewTransform; selected: ExcalidrawElement; edit: (current: Model) => void}
   initial?: Model
   id?: string
   close: () => void
 }) {
   const [kind, choose] = useState(initial?.kind)
-  const [p, set] = useState(initial?.p ?? defaults)
+  const [p, set] = useState<Params>(() => ({
+    ...defaults,
+    ...initial?.p,
+    body: initial?.p.body ?? (initial?.p.pyramid ? 'pyramid' : 'prism')
+  }))
+  const [mode, setMode] = useState<Mode>('rotate')
+  const [message, notify] = useState('')
+  const [details, show] = useState(false)
+  const [pending, flush] = useState(false)
   const [run, play] = useState(false),
     [speed, rate] = useState(1),
     [fit, resize] = useState(true)
@@ -383,10 +448,18 @@ function Editor({
   const width = grid ? p.cols * p.w : 640,
     height = grid ? p.rows * p.hCell : 430
   function change(patch: Partial<Params>) {
+    if (solid && ['r', 'n', 'h', 'depth', 'topRatio', 'body'].some((key) => key in patch)) {
+      patch = {...patch, strokes: [], anchors: []}
+      notify('')
+    }
+    if (solid && !patch.anchors && ['offset', 'tilt', 'turn'].some((key) => key in patch))
+      patch = {...patch, anchors: []}
+
     set((old) => ({...old, ...patch}))
   }
   useEffect(() => {
     if (!run) return
+    if (solid) change({anchors: []})
     const timer = setInterval(
       () =>
         set((old) =>
@@ -399,7 +472,7 @@ function Editor({
     return () => clearInterval(timer)
   }, [run, speed, solid])
   function field(key: keyof Params, label: string, min: number, max: number, step = 1) {
-    const value = Number(p[key])
+    const value = +Number(p[key]).toFixed(3)
     function update(x: number) {
       if (Number.isFinite(x)) change({[key]: +Math.max(min, Math.min(max, Math.round(x / step) * step)).toFixed(3)})
     }
@@ -411,6 +484,7 @@ function Editor({
             <input
               aria-label={label}
               type='range'
+              style={{'--progress': (100 * (value - min)) / (max - min) + '%'} as React.CSSProperties}
               {...{min, max, step, value}}
               onChange={(e) => update(+e.target.value)}
             />
@@ -422,7 +496,7 @@ function Editor({
             key={value}
             defaultValue={value}
             onBlur={(e) => {
-              update(+e.target.value)
+              if (+e.target.value !== value) update(+e.target.value)
               e.target.value = String(value)
             }}
             onKeyDown={(e) => {
@@ -441,15 +515,37 @@ function Editor({
       </label>
     )
   }
+  const revision = useRef(0)
+  const dirty = useRef(false)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const latest = useRef<() => void>(() => {})
+  const graphDrag = useRef('')
+  useEffect(() => () => clearTimeout(saveTimer.current), [])
+  useEffect(() => {
+    if (live && initial && !dirty.current && !busy)
+      set({...defaults, ...initial.p, body: initial.p.body ?? (initial.p.pyramid ? 'pyramid' : 'prism')})
+  }, [initial])
+  function persistCells() {
+    clearTimeout(saveTimer.current)
+    if (dirty.current) {
+      dirty.current = false
+      void commit()
+    }
+  }
+  latest.current = persistCells
   async function commit() {
     if (!svg.current || !kind) return
+    const turn = ++revision.current
     save(true)
     play(false)
     fail(false)
     try {
+      const snapshot = svg.current.cloneNode(true) as SVGSVGElement
+      snapshot.querySelectorAll('[data-orbit],[data-graph]').forEach((node) => node.remove())
+      snapshot.removeAttribute('style')
       const img = new Image()
       img.src =
-        'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg.current))
+        'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(snapshot))
       await img.decode()
       const canvas = document.createElement('canvas'),
         ratio = Math.min(2, 4096 / Math.max(width, height))
@@ -457,6 +553,7 @@ function Editor({
       canvas.height = Math.round(height * ratio)
       canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
       const {convertToExcalidrawElements, CaptureUpdateAction} = await import('@excalidraw/excalidraw')
+      if (turn !== revision.current) return
       const fileId = crypto.randomUUID() as FileId
       const current = api.getSceneElements(),
         old = current.find((e) => e.id === id)
@@ -483,8 +580,8 @@ function Editor({
                     ...e,
                     fileId,
                     customData: {...e.customData, ...el.customData},
-                    width: el.width,
-                    height: el.height,
+                    width: live ? e.width : el.width,
+                    height: live ? e.height : el.height,
                     version: e.version + 1,
                     versionNonce: el.versionNonce,
                     updated: Date.now()
@@ -492,15 +589,215 @@ function Editor({
                 : e
             )
           : [...current, el],
-        appState: {selectedElementIds: {[id ?? el.id]: true}},
+        ...(live ? {} : {appState: {selectedElementIds: {[id ?? el.id]: true}}}),
         captureUpdate: CaptureUpdateAction.IMMEDIATELY
       })
-      api.setActiveTool({type: 'selection'})
+      if (!live) api.setActiveTool({type: 'selection'})
+      if (live) save(false)
       close()
     } catch {
+      if (turn !== revision.current) return
       fail(true)
       save(false)
     }
+  }
+
+  const tools = {
+    mode,
+    change,
+    notify,
+    finish: () => {
+      if (live) flush(true)
+      if (mode === 'cut') {
+        show(true)
+        setMode('rotate')
+      }
+    }
+  }
+  useEffect(() => {
+    if (pending) {
+      flush(false)
+      void commit()
+    }
+  }, [pending])
+  const cells = grid && (
+    <div
+      className={s.cells}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      onKeyUp={(e) => e.stopPropagation()}
+      style={{gridTemplateColumns: 'repeat(' + p.cols + ',1fr)'}}
+    >
+      {Array.from({length: p.rows * p.cols}, (_, i) => {
+        const key = Math.floor(i / p.cols) + '-' + (i % p.cols)
+        return (
+          <input
+            key={key}
+            aria-label={'Ячейка ' + (i + 1)}
+            value={p.cells[key] ?? ''}
+            maxLength={200}
+            onBlur={live ? persistCells : undefined}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              change({text: true, cells: {...p.cells, [key]: e.target.value}})
+              if (live) {
+                dirty.current = true
+                clearTimeout(saveTimer.current)
+                saveTimer.current = setTimeout(() => latest.current(), 600)
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') e.currentTarget.blur()
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                const next = e.currentTarget.parentElement?.children[i + p.cols] as HTMLInputElement
+                if (next) next.focus()
+                else e.currentTarget.blur()
+              }
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+  function dragGraph(e: React.PointerEvent<SVGRectElement>) {
+    if (!graphDrag.current || !e.isPrimary) return
+    const {x, y} = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM()!.inverse())
+    const clamp = (v: number) => Math.max(-5, Math.min(5, Math.round(v)))
+    const gx = (x - 320) / 32,
+      gy = (190 - y) / 32
+    if (kind === 'wave') {
+      if (graphDrag.current === 'circle') {
+        const theta = Math.atan2(204 - y, x - 118) / rad
+        const base = (theta - p.phase) / p.freq
+        const turns = Math.round(((p.angle - base) * p.freq) / 360)
+        const val = base + (360 * turns) / p.freq
+        change({angle: Math.round(p.freq === 1 ? (val + 360) % 360 : Math.min(360, Math.max(0, val)))})
+      } else change({angle: Math.round(Math.max(0, Math.min(360, (x - 242) / 56 / rad)))})
+    } else if (kind === 'coords') {
+      if (graphDrag.current === 'nearest')
+        graphDrag.current = Math.hypot(gx - p.a, gy - p.b) < Math.hypot(gx - p.c, gy - p.d) ? 'A' : 'B'
+      change(graphDrag.current === 'A' ? {a: clamp(gx), b: clamp(gy)} : {c: clamp(gx), d: clamp(gy)})
+    } else if (kind === 'graph') change({c: clamp(gy - p.a * gx * gx - p.b * gx)})
+  }
+  if (live && kind) {
+    const {view, selected, edit} = live
+    const zoom = view.zoom.value
+    const flip = selected.type === 'image' ? 'scale(' + selected.scale.join(',') + ')' : undefined
+    const wave = kind === 'wave'
+    return (
+      <div
+        className={s.live}
+        style={{
+          left: (selected.x + view.scrollX) * zoom,
+          top: (selected.y + view.scrollY) * zoom,
+          width: selected.width * zoom,
+          height: selected.height * zoom,
+          transform: 'rotate(' + selected.angle + 'rad)'
+        }}
+      >
+        <div className={s.liveBar} onPointerDown={(e) => e.stopPropagation()}>
+          <button onClick={() => edit({kind, p})}>
+            <Pencil size={14} />
+            {error ? 'Ошибка сохранения' : 'Изменить'}
+          </button>
+          <MoveModel api={api} id={selected.id} zoom={zoom} />
+          {wave && (
+            <button
+              onClick={() => {
+                if (run) flush(true)
+                play(!run)
+              }}
+            >
+              {run ? <Pause size={14} /> : <Play size={14} />}
+              {run ? 'Пауза' : 'Запустить'}
+            </button>
+          )}
+          {solid &&
+            (['rotate', 'cut', 'line', 'draw'] as Mode[]).map((m, i) => (
+              <button
+                key={m}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  notify('')
+                  setMode(m)
+                }}
+              >
+                {['Вращать', 'По 3 точкам', 'Отрезок', 'Перо'][i]}
+              </button>
+            ))}
+        </div>
+        <div style={{position: 'absolute', inset: 0, transform: flip}}>
+          <svg
+            ref={svg}
+            width={width}
+            height={height}
+            viewBox={'0 0 ' + width + ' ' + height}
+            preserveAspectRatio='none'
+            fontFamily='Arial'
+            fontSize='16'
+            fill={ink}
+            style={{width: '100%', height: '100%'}}
+          >
+            {!grid && <rect width='100%' height='100%' fill='white' />}
+            {solid ? <Solid p={p} tools={tools} /> : <Drawing kind={kind} p={p} />}
+            {(wave || kind === 'graph' || kind === 'coords') && (
+              <rect
+                data-graph=''
+                x={wave ? 12 : 145}
+                y={wave ? 60 : 15}
+                width={wave ? 610 : 350}
+                height={wave ? 290 : 350}
+                fill='transparent'
+                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0) return
+                  e.stopPropagation()
+                  play(false)
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  const local = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+                    e.currentTarget.getScreenCTM()!.inverse()
+                  )
+                  graphDrag.current = wave && local.x < 225 ? 'circle' : 'nearest'
+                  dragGraph(e)
+                }}
+                onPointerMove={dragGraph}
+                onLostPointerCapture={() => {
+                  graphDrag.current = ''
+                  flush(true)
+                }}
+              />
+            )}
+          </svg>
+          {cells}
+        </div>
+        {solid && (details || message || mode === 'cut') && (
+          <div className={s.liveInfo}>
+            {message || (mode === 'cut' ? 'Укажите точку ' + ('ABC'[p.anchors.length] || 'A') : <Measurements p={p} />)}
+            <button onClick={() => edit({kind, p})}>Параметры</button>
+          </div>
+        )}
+        {kind === 'graph' && (
+          <div className={s.liveInfo}>
+            {keys.slice(0, 3).map((k, i) => (
+              <label key={k}>
+                {k} = {p[k]}
+                <input
+                  aria-label={k}
+                  type='range'
+                  min={i ? -5 : -3}
+                  max={i ? 5 : 3}
+                  step={i ? 1 : 0.1}
+                  value={p[k]}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => change({[k]: +e.target.value})}
+                  onPointerUp={() => flush(true)}
+                  onKeyUp={() => flush(true)}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    )
   }
   return (
     <>
@@ -513,6 +810,9 @@ function Editor({
       {!kind ? (
         <Library
           select={(k) => {
+            setMode('rotate')
+            notify('')
+            show(false)
             set(preset(k))
             choose(k)
           }}
@@ -523,7 +823,13 @@ function Editor({
             <section>
               {(solid || kind === 'wave') && (
                 <div className={s.row}>
-                  <button className={s.primary} onClick={() => play(!run)}>
+                  <button
+                    className={s.primary}
+                    onClick={() => {
+                      setMode('rotate')
+                      play(!run)
+                    }}
+                  >
                     {run ? <Pause size={15} /> : <Play size={15} />}
                     {run ? 'Пауза' : 'Запустить'}
                   </button>
@@ -558,13 +864,41 @@ function Editor({
                 </>
               ) : solid ? (
                 <>
-                  <select aria-label='Тело' value={+p.pyramid} onChange={(e) => change({pyramid: !!+e.target.value})}>
-                    <option value='0'>Призма</option>
-                    <option value='1'>Пирамида</option>
+                  <select
+                    aria-label='Тело'
+                    value={p.body}
+                    onChange={(e) => {
+                      change({body: e.target.value as Body})
+                      setMode('rotate')
+                    }}
+                  >
+                    {Object.entries(bodies).map(([id, title]) => (
+                      <option key={id} value={id}>
+                        {title}
+                      </option>
+                    ))}
                   </select>
-                  {field('h', 'Высота', 0.5, 10, 0.1)}
-                  {field('r', 'Радиус основания', 0.5, 10, 0.1)}
-                  {field('n', 'Сторон основания', 3, 12)}
+                  {!['sphere', 'cube', 'tetra', 'octa'].includes(p.body) && field('h', 'Высота', 0.5, 10, 0.1)}
+                  {field(
+                    'r',
+                    p.body === 'box'
+                      ? 'Ширина'
+                      : p.body === 'cube'
+                        ? 'Ребро'
+                        : p.body === 'sphere' || p.body === 'octa'
+                          ? 'Радиус'
+                          : 'Радиус основания',
+                    0.5,
+                    10,
+                    0.1
+                  )}
+                  {p.body === 'box' && field('depth', 'Глубина', 0.5, 10, 0.1)}
+                  {['prism', 'pyramid', 'truncated'].includes(p.body) && field('n', 'Сторон основания', 3, 12)}
+                  {['truncated', 'frustum'].includes(p.body) &&
+                    field('topRatio', 'Отношение радиусов', 0.1, 0.95, 0.05)}
+                  {(p.strokes.length > 0 || p.anchors.length > 0) && (
+                    <small>Смена тела или его размеров удалит построения.</small>
+                  )}
                   {field('tilt', 'Наклон нормали, °', 0, 180)}
                   {field('turn', 'Поворот нормали, °', 0, 360)}
                   {field('offset', 'Положение сечения, %', -100, 100, 0.5)}
@@ -629,6 +963,21 @@ function Editor({
               )}
             </section>
             <article>
+              {solid && (
+                <SectionTools
+                  p={p}
+                  mode={mode}
+                  switchMode={(next) => {
+                    play(false)
+                    setMode(next)
+                    notify('')
+                  }}
+                  change={change}
+                  message={message}
+                  details={details}
+                  show={show}
+                />
+              )}
               {grid && (
                 <div className={s.row}>
                   {width} × {height}
@@ -651,30 +1000,11 @@ function Editor({
                     ) : (
                       <>
                         <rect width='100%' height='100%' fill='white' />
-                        <Drawing kind={kind} p={p} />
+                        {solid ? <Solid p={p} tools={tools} /> : <Drawing kind={kind} p={p} />}
                       </>
                     )}
                   </svg>
-                  {grid && p.text && (
-                    <div className={s.cells} style={{gridTemplateColumns: 'repeat(' + p.cols + ',1fr)'}}>
-                      {Array.from({length: p.rows * p.cols}, (_, i) => {
-                        const key = Math.floor(i / p.cols) + '-' + (i % p.cols)
-                        return (
-                          <input
-                            key={key}
-                            aria-label={'Ячейка ' + (i + 1)}
-                            value={p.cells[key] ?? ''}
-                            maxLength={200}
-                            onChange={(e) => change({cells: {...p.cells, [key]: e.target.value}})}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter')
-                                (e.currentTarget.parentElement?.children[i + p.cols] as HTMLInputElement)?.focus()
-                            }}
-                          />
-                        )
-                      })}
-                    </div>
-                  )}
+                  {grid && p.text && cells}
                 </div>
               </div>
               {grid && p.text && (

@@ -891,7 +891,19 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                 >
                   <Sparkles size={20} />
                 </button>
-                <BoardModels onOpen={() => { setActivePopover(null); setAngleMode(false); setConstructionMode(false) }} api={apiRef.current} selected={Object.keys(selectedElementIds).length === 1 ? sceneElements.find(el => !el.isDeleted && selectedElementIds[el.id]) : undefined} />
+              </>
+            )}
+            <BoardModels
+              collapsed={toolbarCollapsed}
+              view={activeToolType === 'selection' && !constructionMode && !angleMode ? viewTransform : undefined}
+              onOpen={() => { setActivePopover(null); setAngleMode(false); setConstructionMode(false) }}
+              api={apiRef.current}
+              selected={Object.keys(selectedElementIds).length === 1
+                ? sceneElements.find(el => !el.isDeleted && selectedElementIds[el.id])
+                : undefined}
+            />
+            {!toolbarCollapsed && (
+              <>
                 <button
                   type="button"
                   className={`${styles.formulaButton} ${activePopover === 'grid' ? styles.formulaButtonActive : ''}`}
