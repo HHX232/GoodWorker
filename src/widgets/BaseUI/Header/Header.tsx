@@ -1,4 +1,6 @@
 'use client'
+import { SlidersHorizontal } from 'lucide-react'
+import { useState } from 'react'
 import { LangSwitcher } from '../LangSwitcher/LangSwitcher'
 import { ProfilePreview } from '@/widgets/ProfilePreview/ProfilePreview'
 import { DevLogoPreview } from './DevLogoPreview'
@@ -31,6 +33,8 @@ function Header() {
   const pathname = usePathname()
   const { isDark, toggleTheme } = useThemeCtx()
 
+  const [utilitiesOpen, setUtilitiesOpen] = useState(false)
+  const isHome = pathname === '/'
   const isProfilePage = pathname.startsWith('/profile')
 
   // PDF → Test landing owns its own site-nav and a tall pinned-scroll hero; the global header
@@ -41,7 +45,7 @@ function Header() {
   return (
     <header className={styles.wrapper}>
       <NavProgress />
-      <div className={`${styles.inner} container`}>
+      <div className={`${styles.inner} ${isHome ? styles.home_inner : ''} container`}>
         {process.env.NODE_ENV === 'development' ? <DevLogoPreview /> : (
           <Link href='/'>
             <Image className={styles.logo_big} width={190} height={50} alt='GoodWorker' src={LogoBigUrl} />
@@ -69,7 +73,13 @@ function Header() {
           <HeaderSearch />
         )}
 
-        <div className={styles.right_group}>
+        {isHome && <button type="button" className={styles.utility_toggle} aria-label="Settings and account shortcuts"
+          aria-expanded={utilitiesOpen} aria-controls="header-utilities" onClick={() => setUtilitiesOpen(open => !open)}>
+          <SlidersHorizontal size={19} aria-hidden />
+        </button>}
+        <div id={isHome ? 'header-utilities' : undefined} className={styles.right_group}
+          data-utility-open={isHome && utilitiesOpen ? '' : undefined}
+          onKeyDown={event => { if (event.key === 'Escape') setUtilitiesOpen(false) }}>
           <button
             className={`${styles.theme_btn} ${isDark ? styles.theme_btn_active : ''}`}
             onClick={toggleTheme}
@@ -94,7 +104,7 @@ function Header() {
           <WalletBadge />
         </div>
         <div className={styles.profile_slot}>
-          <ProfilePreview />
+          <ProfilePreview compact={isHome} />
         </div>
       </div>
     </header>

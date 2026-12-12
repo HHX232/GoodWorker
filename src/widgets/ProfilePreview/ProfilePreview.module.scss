@@ -156,3 +156,14 @@
     background: rgba(255,255,255,0.08);
   }
 }
+.compact {
+  min-width: 0;
+  justify-content: flex-end;
+  .info { min-width: 0; }
+  .skeletonText { overflow: hidden; }
+
+  @media (max-width: 500px) {
+    padding-inline: 0;
+    .info, .skeletonText { display: none; }
+  }
+}

@@ -15,7 +15,7 @@ import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { ExcalidrawImperativeAPI, Zoom } from '@excalidraw/excalidraw/types'
 import s from './LandingPage.module.scss'
 import TypingText from './TypingText'
-import { VIDEOS } from './PromoVideo'
+import { HERO_VIDEOS } from './PromoVideo'
 import { GraduationCap, Presentation, Play } from 'lucide-react'
 import { LecturePromo } from './LecturePromo/LecturePromo'
 import { FilesPromo } from './FilesPromo/FilesPromo'
@@ -264,7 +264,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
   }, [reducedVideoMotion, videoRole])
   const playerDialog = useRef<HTMLDialogElement>(null)
   const fullVideo = useRef<HTMLVideoElement>(null)
-  const video = VIDEOS[videoRole]
+  const video = HERO_VIDEOS[videoRole]
 
   const [h1Override, setH1Override] = useState<{ main: string; hl: string } | null>(null)
   // правка заголовка из dev-панели хранится отдельно для каждой аудитории, иначе перебивает заголовок из квери
@@ -393,7 +393,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
       <div className={s.hero_film}>
         <button className={s.film_cover} type="button" aria-label={t('promo_watch_aria', { who:t(videoRole === 'students' ? 'promo_word_student':'promo_word_teacher'), time:'0:'+video.sec })}
           onClick={() => { previewVideo.current?.pause(); playerDialog.current?.showModal(); void fullVideo.current?.play().catch(() => {}) }}>
-          <video ref={previewVideo} key={videoRole} aria-hidden muted loop playsInline preload="none" poster={video.poster} src={video.preview} />
+          <video ref={previewVideo} key={videoRole} aria-hidden muted loop playsInline preload="none" poster={video.poster} src={video.src} />
           <span><Play size={23} fill="currentColor" aria-hidden /></span>
         </button>
         <dialog ref={playerDialog} className={s.film_dialog} onClose={() => {
@@ -401,7 +401,7 @@ function HeroSection({ audience }: { audience: Audience | null }) {
           if (!reducedVideoMotion) void previewVideo.current?.play().catch(() => {})
         }} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
           <button type="button" aria-label={t('promo_close')} onClick={()=>playerDialog.current?.close()}>×</button>
-          <video ref={fullVideo} controls playsInline preload="none" poster={video.poster} src={video.player} />
+          <video ref={fullVideo} controls playsInline preload="none" poster={video.poster} src={video.src} />
         </dialog>
         <div className={s.film_roles} role="group" aria-label={t('promo_roles_aria')}>
           {(['teachers', 'students'] as const).map(role => (
@@ -1840,7 +1840,7 @@ export default function LandingPage({ audience = null, fontClass }: { audience?:
     <TeacherAppointmentBar />
     <div className={`${s.page} ${fontClass}`}>
       <div className={s.container}>
-        <HeroSection audience={audience} />
+        <HeroSection key={audience ?? 'default'} audience={audience} />
         {SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo').map(id => (
           <Fragment key={id}>
             <Divider />

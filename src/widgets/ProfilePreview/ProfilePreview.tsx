@@ -7,13 +7,15 @@ import Link from 'next/link'
 import {useTranslations} from 'next-intl'
 import styles from './ProfilePreview.module.scss'
 
-export function ProfilePreview() {
+export function ProfilePreview({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('Header')
   const {data: user, isLoading} = useMe()
 
+  const compactClass = compact ? ' ' + styles.compact : ''
+
   if (isLoading) {
     return (
-      <div className={styles.skeleton}>
+      <div className={styles.skeleton + compactClass}>
         <div className={styles.skeletonText}>
           <div className={styles.skeletonLine} />
           <div className={styles.skeletonLineSm} />
@@ -25,7 +27,7 @@ export function ProfilePreview() {
 
   if (!user) {
     return (
-      <Link href='/login' className={styles.wrapper}>
+      <Link href='/login' aria-label={t('loginTitle')} className={styles.wrapper + compactClass}>
         <div className={styles.info}>
           <p className={styles.name}>{t('loginTitle')}</p>
           <p style={{whiteSpace: 'nowrap'}} className={styles.username}>
@@ -43,7 +45,7 @@ export function ProfilePreview() {
   const email = profileEmail(user.email)
 
   return (
-    <Link href={href} className={styles.wrapper}>
+    <Link href={href} aria-label={user.name || t('profile')} className={styles.wrapper + compactClass}>
       <div className={styles.info}>
         <p className={styles.name}>{user.name}</p>
         <p className={styles.username}>{email ?? t('profile')}</p>
