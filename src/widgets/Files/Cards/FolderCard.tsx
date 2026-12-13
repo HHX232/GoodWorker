@@ -36,7 +36,7 @@ export function FolderCard({ folder, onOpen, onShare, onCover, onRename, onDelet
   return (
     <div className={styles.folderCard}>
       <FolderShape folderId={folder.id} cover={folder.cover}>
-        <button type="button" className={styles.hit} onClick={onOpen} aria-label={`${t('open')}: ${folder.name}`} />
+        <button type="button" data-library-hit className={styles.hit} onClick={onOpen} aria-label={`${t('open')}: ${folder.name}`} />
         <div className={styles.folderTop}>
           <span className={styles.badges}>
             {personal && <span className={styles.badge}>{t('badgePersonal')}</span>}

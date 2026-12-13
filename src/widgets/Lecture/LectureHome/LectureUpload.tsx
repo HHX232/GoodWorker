@@ -1,5 +1,7 @@
 'use client'
 
+import { Wallet } from 'lucide-react'
+
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { authLink } from '@/shared/lib/authReturn'
@@ -55,9 +57,12 @@ export function LectureUpload({ signedIn, guestFileUsed }: { signedIn: boolean; 
   return <>
     <input hidden ref={picker} type="file" accept={['.pdf','audio/*','.m4a','.mp3','.wav',...documentTypes.map(type=>'.'+type.ext)].join(',')} onChange={e=>void processFile(e.target.files?.[0])}/>
     <button className={s.drop} disabled={busy || (!signedIn && used)} onClick={()=>picker.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{ e.preventDefault(); void processFile(e.dataTransfer.files[0]) }}>
-      <strong>{busy ? 'Готовим конспект…' : 'Загрузить файл'}</strong><small>PDF, Word (.docx), TXT, MD, CSV, PPTX и аудио</small>
+      <strong>{busy ? 'Готовим конспект…' : 'Загрузить файл'}</strong><small>PDF, DOCX, TXT, MD, CSV, PPTX или аудио</small>
     </button>
-    <small>{signedIn ? 'Стоимость обработки списывается из кошелька.' : 'Один файл бесплатно. До 10 страниц PDF, 20 000 знаков документа или 10 минут аудио.'}</small>
+    <small className={s.uploadNote}>
+      {signedIn ? <><Wallet size={15} aria-hidden />Оплата из кошелька после создания конспекта</> :
+        'Первый конспект бесплатно. До 10 страниц PDF, 20 000 знаков текста или 10 минут аудио.'}
+    </small>
     {!signedIn && used && <p><Link href={authLink('/login','/lecture')}>Войти</Link> или <Link href={authLink('/register','/lecture')}>зарегистрироваться</Link> для следующей загрузки.</p>}
     {charge !== null && <small>Списано: ${(charge / 100).toFixed(2)}</small>}
     {error && <p role="alert">{error}</p>}

@@ -39,6 +39,7 @@ import { StorageMeter } from '../StorageMeter/StorageMeter'
 import { StudentDrive } from '../StudentDrive/StudentDrive'
 import { StorageOverageWarningModal } from '../StorageOverageWarningModal/StorageOverageWarningModal'
 import ui from '../ui.module.scss'
+import { useSelection } from './useSelection'
 import styles from './FilesShell.module.scss'
 
 export interface FilesShellProps {
@@ -314,7 +315,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
     setDragOver(false)
-    if (data?.canUpload) uploadFiles(Array.from(e.dataTransfer.files))
+    if (data?.canUpload && e.dataTransfer.files.length) uploadFiles(Array.from(e.dataTransfer.files))
   }
 
   // ── Open / download ───────────────────────────────────────
@@ -371,6 +372,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
   const canUpload = !!data?.canUpload
   const myId = session?.user?.id
   const searching = debouncedQuery.length > 0 || !!subject
+  const selection = useSelection(data, canManage && !searching && !library.isPlaceholderData, refresh)
 
   const folderActions = (f: LibraryFolder) => canManage
     ? {
@@ -405,7 +407,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
           <h2 className={styles.sectionTitle}>{t('foldersSection')} <span className={styles.count}>{folders.length}</span></h2>
           <div className={styles.folderGrid}>
             {folders.map(f => (
-              <FolderCard key={f.id} folder={f} onOpen={() => navigate(f.id)} hint={opts.hints ? pathOf(f.parentId, treeById) || t('rootCrumb') : undefined} {...folderActions(f)} />
+              selection.wrap(f.id, <FolderCard key={f.id} folder={f} onOpen={() => navigate(f.id)} hint={opts.hints ? pathOf(f.parentId, treeById) || t('rootCrumb') : undefined} {...folderActions(f)} />)
             ))}
             {opts.newFolder && <NewFolderCard onCreate={openCreate} />}
           </div>
@@ -427,7 +429,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
           <h2 className={styles.sectionTitle}>{t('filesSection')} <span className={styles.count}>{files.length}</span></h2>
           <div className={styles.fileGrid}>
             {files.map(f => (
-              <FileCard key={f.id} file={f} lecture={isTeacher && !admin && f.lectureNoteId && !f.mimeType.startsWith('audio/') ? { onOpen: () => router.push(`/lecture/${f.lectureNoteId}`) } : undefined} onPreview={() => openPreview(f)} onDownload={() => downloadFile(f)} hint={opts.hints ? pathOf(f.folderId, treeById) || t('rootCrumb') : undefined} contentMatch={f.contentMatch} query={debouncedQuery} {...fileActions(f)} />
+              selection.wrap(f.id, <FileCard key={f.id} file={f} lecture={isTeacher && !admin && f.lectureNoteId && !f.mimeType.startsWith('audio/') ? { onOpen: () => router.push(`/lecture/${f.lectureNoteId}`) } : undefined} onPreview={() => openPreview(f)} onDownload={() => downloadFile(f)} hint={opts.hints ? pathOf(f.folderId, treeById) || t('rootCrumb') : undefined} contentMatch={f.contentMatch} query={debouncedQuery} {...fileActions(f)} />)
             ))}
           </div>
         </section>
@@ -524,13 +526,13 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
   const title = searching ? (debouncedQuery ? t('searchResults') : subject) : data?.folder?.name ?? rootLabel
   const current = data?.folder
   const tree = data && (
-    <FolderTree nodes={data.tree} teachers={data.teachers} currentId={folderId} openPath={openPath} rootLabel={rootLabel} onSelect={navigate} />
+    <FolderTree dropTarget={selection.over} nodes={data.tree} teachers={data.teachers} currentId={folderId} openPath={openPath} rootLabel={rootLabel} onSelect={navigate} />
   )
   const quickBook = data?.books?.find(b => b.id === quickBookId) ?? null
   const showLibraryChrome = !!data && (!!admin || !(isTeacher && !isVip))
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} {...selection.events}>
       <div className={styles.layout}>
         <aside className={styles.sidebar}>
           <div className={styles.brand}>
@@ -567,7 +569,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
 
         <main
           className={`${styles.main} ${dragOver ? styles.dragOver : ''}`}
-          onDragOver={canUpload ? e => { e.preventDefault(); setDragOver(true) } : undefined}
+          onDragOver={canUpload ? e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragOver(true) } } : undefined}
           onDragLeave={canUpload ? e => { if (e.currentTarget === e.target) setDragOver(false) } : undefined}
           onDrop={canUpload ? onDrop : undefined}
         >
@@ -591,14 +593,15 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
             {usage.data && <div className={styles.meterSlot}><StorageMeter usage={usage.data} /></div>}
           </div>
 
-          <div className={styles.content}>
+          <div className={styles.content} {...selection.range}>
+            {selection.marquee}
             {showLibraryChrome && !searching && current && (
               <nav className={styles.crumbs} aria-label="breadcrumbs">
-                <button type="button" className={styles.crumb} onClick={() => navigate(null)}>{rootLabel}</button>
+                <button type="button" data-over={selection.over === ''} data-library-drop="" className={styles.crumb} onClick={() => navigate(null)}>{rootLabel}</button>
                 {data.breadcrumbs.map(b => (
                   <span key={b.id} className={styles.crumbItem}>
                     <FilesChevronIcon size={13} className={styles.crumbSep} />
-                    <button type="button" className={styles.crumb} onClick={() => navigate(b.id)}>{b.name}</button>
+                    <button type="button" data-over={selection.over === b.id} data-library-drop={b.id} className={styles.crumb} onClick={() => navigate(b.id)}>{b.name}</button>
                   </span>
                 ))}
               </nav>
@@ -606,6 +609,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
 
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>
+              {selection.touchSelect}
               {showLibraryChrome && !searching && (
                 <div className={styles.actions}>
                   {canManage && current && !current.restrictedToStudentId && (
@@ -657,6 +661,7 @@ export function FilesShell({ role, folderId, onNavigate, admin, drive }: FilesSh
 
             {body}
           </div>
+          {selection.controls}
         </main>
         )}
       </div>

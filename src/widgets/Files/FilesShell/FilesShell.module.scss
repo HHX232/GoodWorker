@@ -534,3 +534,10 @@
   .driveNavItem { color: rgba(255, 255, 255, 0.72); &:hover { background: rgba(255, 255, 255, 0.05); } }
   .driveNavActive { background: rgba(124, 116, 230, 0.18); color: #fff; }
 }
+
+.content { position: relative; }
+.shell nav [data-over=true] {
+  outline: 2px solid #8175ef;
+  background: #8175ef26;
+  border-radius: 8px;
+}

@@ -69,7 +69,7 @@ export function FileCard({ file, onPreview, onDownload, onShare, onDelete, hint,
     <div className={`${styles.fileCard} ${lecture ? styles.lectureCard : ''}`} style={{ '--kind': lecture ? '#7c3aed' : KIND_COLOR[kind] } as CSSProperties}>
       <button
         type="button"
-        className={styles.hit}
+        data-library-hit className={styles.hit}
         onClick={lecture ? lecture.onOpen : viewable ? onPreview : onDownload}
         aria-label={`${lecture ? t('lectureContinue') : viewable ? t('open') : t('download')}: ${file.name}`}
       />

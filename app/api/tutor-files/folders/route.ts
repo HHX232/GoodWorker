@@ -2,11 +2,11 @@ import { prisma } from '@/shared/prisma/prisma'
 import { isAllowedCover } from '@/shared/lib/tutorFiles/covers'
 import { NextRequest, NextResponse } from 'next/server'
 import { getFilesSessionUser, hasStorageAccess, vipRequiredResponse } from '@/shared/lib/tutorFiles/access'
-import { assertFolderDepthAllowed, assertNotUnderRestrictedFolder, FolderDepthExceededError, RestrictedAncestorError } from '@/shared/lib/tutorFiles/storage'
+import { lockFolderPath, assertFolderDepthAllowed, assertNotUnderRestrictedFolder, FolderDepthExceededError, RestrictedAncestorError } from '@/shared/lib/tutorFiles/storage'
 
 // POST /api/tutor-files/folders {name, parentId?, cover?} — creates a TutorFolder for the
-// current teacher. `ancestorIds` is computed once from the parent
-// (`[...parent.ancestorIds, parent.id]`) and never recomputed later
+// current teacher. `ancestorIds` is computed from the parent
+// (`[...parent.ancestorIds, parent.id]`) and updated on moves
 // (interfaces.md "Правило видимости"). Root folders (no parentId) have
 // `ancestorIds: []`.
 export async function POST(req: NextRequest) {
@@ -43,9 +43,11 @@ export async function POST(req: NextRequest) {
       ancestorIds = [...parent.ancestorIds, parent.id]
     }
 
-    const folder = await prisma.tutorFolder.create({
-      data: { teacherId: user.id, name, parentId, ancestorIds, cover },
+    const folder = await prisma.$transaction(async tx => {
+      if (parentId && !await lockFolderPath(tx, parentId, ancestorIds.slice(0, -1))) return null
+      return tx.tutorFolder.create({ data: { teacherId: user.id, name, parentId, ancestorIds, cover } })
     })
+    if (!folder) return NextResponse.json({ error: 'PATH_CHANGED' }, { status: 409 })
 
     return NextResponse.json({ folder })
   } catch (e) {

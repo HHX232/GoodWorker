@@ -1,8 +1,15 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/shared/prisma/prisma'
 import { lectureStorageBytes } from '@/shared/lib/lecture/audio'
 import { ADMIN_QUOTA_GB, DEFAULT_MAX_FILE_MB, DEFAULT_QUOTA_GB, GB, MAX_FOLDER_DEPTH, MB } from './constants'
 
 export { MAX_FOLDER_DEPTH }
+
+// A concurrent move may have changed the path since the caller checked access.
+export async function lockFolderPath(tx: Prisma.TransactionClient, id: string, expected: string[]) {
+  const [row] = await tx.$queryRaw<{ ancestorIds: string[] }[]>`SELECT "ancestorIds" FROM "TutorFolder" WHERE id = ${id} FOR SHARE`
+  return !!row && row.ancestorIds.length === expected.length && row.ancestorIds.every((key, i) => key === expected[i])
+}
 
 export interface StorageLimits {
   quotaGb: number
@@ -154,7 +161,8 @@ export async function ensureStudentSubfolder(
   }
 
   const student = await prisma.student.findUnique({ where: { id: studentId }, select: { name: true } })
-  await prisma.$transaction(async tx => {
+  return prisma.$transaction(async tx => {
+    if (!await lockFolderPath(tx, folder.id, folder.ancestorIds)) return false
     const child = await tx.tutorFolder.create({
       data: {
         teacherId: folder.teacherId,
@@ -165,8 +173,8 @@ export async function ensureStudentSubfolder(
       },
     })
     await tx.tutorFolderGrant.create({ data: { folderId: child.id, studentId, ...window } })
+    return true
   })
-  return true
 }
 
 type DropboxFolder = { id: string; teacherId: string; ancestorIds: string[]; restrictedToStudentId: string | null }

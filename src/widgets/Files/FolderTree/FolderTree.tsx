@@ -7,6 +7,7 @@ import { FilesChevronIcon, FilesHomeIcon } from '../icons'
 import styles from './FolderTree.module.scss'
 
 interface FolderTreeProps {
+  dropTarget?: string | null
   nodes: TreeNode[]
   /** Student view: label the roots by tutor when there's more than one. */
   teachers: FilesPerson[]
@@ -18,7 +19,7 @@ interface FolderTreeProps {
 }
 
 /** Sidebar quick-nav: the whole visible folder tree, expandable per branch. */
-export function FolderTree({ nodes, teachers, currentId, openPath, rootLabel, onSelect }: FolderTreeProps) {
+export function FolderTree({ dropTarget, nodes, teachers, currentId, openPath, rootLabel, onSelect }: FolderTreeProps) {
   const children = useMemo(() => {
     const map = new Map<string | null, TreeNode[]>()
     for (const n of nodes) {
@@ -49,7 +50,7 @@ export function FolderTree({ nodes, teachers, currentId, openPath, rootLabel, on
     const swatch = cover.kind === 'image' ? `center / cover no-repeat url("${cover.url}")` : cover.preset.background
     return (
       <li key={node.id}>
-        <div className={`${styles.row} ${active ? styles.active : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
+        <div data-over={dropTarget === node.id} data-library-drop={node.id} className={`${styles.row} ${active ? styles.active : ''}`} style={{ paddingLeft: 6 + depth * 14 }}>
           {kids.length > 0
             ? (
               <button type="button" className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`} onClick={() => toggle(node.id)} aria-label={node.name} aria-expanded={isOpen}>
@@ -72,7 +73,7 @@ export function FolderTree({ nodes, teachers, currentId, openPath, rootLabel, on
 
   return (
     <nav className={styles.tree}>
-      <button type="button" className={`${styles.row} ${styles.rootRow} ${currentId === null ? styles.active : ''}`} onClick={() => onSelect(null)}>
+      <button data-over={dropTarget === ''} data-library-drop="" type="button" className={`${styles.row} ${styles.rootRow} ${currentId === null ? styles.active : ''}`} onClick={() => onSelect(null)}>
         <FilesHomeIcon size={16} strokeWidth={1.8} className={styles.icon} />
         <span className={styles.name}>{rootLabel}</span>
       </button>
