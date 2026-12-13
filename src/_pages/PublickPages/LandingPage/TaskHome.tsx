@@ -145,29 +145,25 @@ const noteCopy = {
   ru: {
     busy: 'Готовим конспект…',
     file: 'Из файла',
-    hint: 'До 10 документов или живая аудиозапись',
-    guest: 'Один конспект из файла бесплатно без регистрации',
+    hint: 'До 10 файлов или живое конспектирование',
     login: 'Войти для новой загрузки'
   },
   en: {
     busy: 'Creating notes…',
     file: 'Upload documents',
     hint: 'Up to 10 documents or record live',
-    guest: 'One free file summary without signing up',
     login: 'Sign in to upload again'
   },
   zh: {
     busy: '生成中…',
     file: '上传文件',
     hint: '最多10份文档或实时录音',
-    guest: '无需注册，免费生成一次文件摘要',
     login: '登录后继续上传'
   },
   hi: {
     busy: 'नोट्स बन रहे हैं…',
     file: 'फ़ाइलें अपलोड करें',
     hint: '10 दस्तावेज़ या लाइव रिकॉर्डिंग',
-    guest: 'बिना पंजीकरण एक फ़ाइल का सारांश मुफ़्त',
     login: 'अपलोड करने के लिए लॉग इन करें'
   }
 }
@@ -222,7 +218,7 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
           {starting ? startingLabel : labels.record}
         </button>
       </section>
-      <small className={s.noteHint}>{signedIn || blocked ? t.hint : <strong>{t.guest}</strong>}</small>
+      <small className={s.noteHint}>{t.hint}</small>
       {error && <p role='alert'>{error}</p>}
     </article>
   )
@@ -297,6 +293,7 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
         {labels.start} <span>{labels.end}</span>
       </h1>
       <div className={s.cards}>
+        <NotesCard labels={labels} access={access} />
         <article>
           <div className={s.tutor} />
           <h2>{labels.find}</h2>
@@ -315,7 +312,6 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
             {labels.show}
           </Link>
         </article>
-        <NotesCard labels={labels} access={access} />
         <QuizCard labels={labels} />
       </div>
       {locale === 'ru' && (

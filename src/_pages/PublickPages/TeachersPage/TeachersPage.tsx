@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import TeacherService, {ITeacherListItem, ITeachersQuery, ITeachersResponse} from '@/features/services/TeacherService.service'
 import {CategorySelect} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
@@ -28,11 +27,10 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 2, delay = 2000): Pr
 
 interface Props {
   subject?: {slug: string; title: string}
-  links: {slug: string; title: string}[]
   initialData: ITeachersResponse
 }
 
-function TeachersPage({initialData, subject, links}: Props) {
+function TeachersPage({initialData, subject}: Props) {
   const t = useTranslations('TeachersPage')
   const searchParams = useSearchParams()
   const [teachers, setTeachers] = useState<ITeacherListItem[]>(initialData.teachers)
@@ -129,14 +127,6 @@ function TeachersPage({initialData, subject, links}: Props) {
           <div className={styles.decor_line} />
         </div>
 
-        {(subject || links.length > 0) && (
-          <nav className={styles.subjectLinks} aria-label={t('subjectFieldLabel')}>
-            {subject && <Link href="/teachers">{t('title')}</Link>}
-            {links.filter(item => item.slug !== subject?.slug).map(item =>
-              <Link key={item.slug} href={'/teachers/' + item.slug}>{item.title}</Link>
-            )}
-          </nav>
-        )}
         <section className={styles.filters} aria-label={t('filtersTitle')}>
           <div className={styles.filters_head}>
             <p className={styles.filters_title}>{t('filtersTitle')}</p>

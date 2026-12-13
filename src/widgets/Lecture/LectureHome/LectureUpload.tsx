@@ -2,6 +2,9 @@
 
 import {useEffect, useRef, useState} from 'react'
 import Link from 'next/link'
+import Select from '@mui/material/Select'
+import MenuItem from '@mui/material/MenuItem'
+import {Check, ChevronDown} from 'lucide-react'
 import {latestDraft, requestClaim, writeDraft} from '../Draft/storage'
 import {useRouter} from 'next/navigation'
 import {authLink} from '@/shared/lib/authReturn'
@@ -111,6 +114,8 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
   return {picker, used, busy, error, compression, setCompression, processFiles}
 }
 
+const detailLabels = {strong: 'Краткий', medium: 'С основными идеями', none: 'Подробный'}
+
 export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; guestFileUsed: boolean}) {
   const {picker, used, busy, error, compression, setCompression, processFiles} = useLectureUpload(
     signedIn,
@@ -119,13 +124,24 @@ export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; gue
   return (
     <>
       {signedIn && (
-        <label className={s.detailLevel}>
-          <select aria-label="Подробность конспекта" value={compression} disabled={busy} onChange={(e) => setCompression(e.target.value)}>
-            <option value='strong'>Краткий</option>
-            <option value='medium'>С основными идеями</option>
-            <option value='none'>Подробный</option>
-          </select>
-        </label>
+        <Select
+          className={s.detailLevel}
+          inputProps={{'aria-label': 'Подробность конспекта'}}
+          renderValue={(value) => detailLabels[value as keyof typeof detailLabels]}
+          fullWidth
+          value={compression}
+          disabled={busy}
+          onChange={(event) => setCompression(event.target.value)}
+          IconComponent={ChevronDown}
+          MenuProps={{slotProps: {paper: {className: s.detailMenu}}}}
+        >
+          {Object.entries(detailLabels).map(([value, label]) => (
+            <MenuItem key={value} value={value}>
+              {label}
+              {compression === value && <Check size={18} aria-hidden />}
+            </MenuItem>
+          ))}
+        </Select>
       )}
       <input
         multiple

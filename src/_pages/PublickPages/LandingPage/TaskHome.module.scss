@@ -42,7 +42,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
+  grid-auto-rows: 1fr;
   article {
     padding: 18px;
     border: 1px solid var(--line);
@@ -126,6 +127,7 @@
     color: inherit;
   }
   .primary {
+    margin-top: auto;
     background: #60308e;
     color: white;
     display: flex;
@@ -216,9 +218,7 @@
     aspect-ratio: 2.45;
     background-position-y: 42%;
   }
-  .cards select {
-    min-height: 48px;
-  }
+
 
   .showcase {
     gap: 20px;
@@ -314,6 +314,7 @@
 }
 
 .cards .noteChoices {
+  flex: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -351,6 +352,7 @@
 }
 
 .cards .noteHint {
+  font-weight: 400;
   line-height: 18px;
   text-wrap: balance;
 }

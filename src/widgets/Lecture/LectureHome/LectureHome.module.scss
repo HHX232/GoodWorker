@@ -258,19 +258,55 @@ $ai: #7c3aed;
   text-wrap:balance;
   svg { flex:none; }
 }
-.detailLevel {
-  display:grid;
-  gap:6px;
-  margin-bottom:14px;
-  font:500 14px/1.5 system-ui,sans-serif;
-  select {
-    width:100%;
-    padding:10px 12px;
-    background:white;
-    border:1px solid #d9d6df;
-    border-radius:10px;
-    font:inherit;
-    color:#312c3c;
+.actions .detailLevel,
+.detailMenu:global(.MuiPaper-root) {
+  background: #fff;
+  color: #312c3c;
+  border-radius: 14px;
+  font: 500 15px/1.5 system-ui, sans-serif;
+  --detail-border: #d9d6df;
+  --detail-accent: #6939c9;
+  --detail-highlight: #f1ebff;
+  :global(html.theme-dark) &, :global(html.pomodoro-dark) & {
+    background: #232331;
+    color: #f4f3fc;
+    --detail-border: #494859;
+    --detail-accent: #c5aaff;
+    --detail-highlight: #3a3051;
+  }
+}
+.actions .detailLevel {
+  margin-bottom: 14px;
+  :global(.MuiSelect-select) { padding: 13px 48px 13px 16px; }
+  :global(.MuiSelect-icon) {
+    right: 16px;
+    width: 19px;
+    height: 19px;
+    top: calc(50% - 9.5px);
+    color: var(--detail-accent);
+  }
+  fieldset { border-color: var(--detail-border); }
+  &:hover fieldset, &:global(.Mui-focused) fieldset { border-color: var(--detail-accent); }
+}
+.detailMenu:global(.MuiPaper-root) {
+  margin-top: 6px;
+  max-height: min(220px, 60dvh);
+  border: 1px solid var(--detail-border);
+  box-shadow: 0 10px 32px #21143621;
+  ul { padding: 5px; }
+  li {
+    display: flex;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    font: inherit;
+    &:hover, &:global(.Mui-focusVisible) { background: var(--detail-highlight); }
+    &[aria-selected='true'] {
+      color: var(--detail-accent);
+      background: var(--detail-highlight);
+      font-weight: 650;
+    }
   }
 }
 .actions details { margin:9px 2px 14px; }
