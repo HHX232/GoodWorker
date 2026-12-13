@@ -7,7 +7,20 @@
   a, summary, .measureLink { display: inline-flex; gap: 6px; align-items: center; min-height: 30px; border: 1px solid transparent; white-space: nowrap; padding: 4px 9px; color: inherit; text-decoration: none; border-radius: 8px; }
   .tools a, summary, .measureLink { min-height: 38px; }
 }
-.tools a:first-child { font-weight: 720; color: #6934a8; }
+.tools a:first-child { font-weight: 720; color: var(--home-accent, #6934a8); }
+:global(html.theme-dark) .nav[data-home-nav] {
+  --color-text-primary: #f1f2f7;
+  --color-background-primary: #1a1c22;
+  --color-border-secondary: #444854;
+  --home-accent: #d3afff;
+  --quiet-line: #585e6d;
+  --chip-ink: #f6f5fb;
+  --tone-1: #21433b;
+  --tone-2: #42325e;
+  --tone-3: #263d5e;
+  --tone-4: #523e21;
+}
+
 .more {
   position: relative;
   summary { cursor: pointer; list-style: none; }
@@ -111,11 +124,6 @@
     backdrop-filter: blur(14px);
   }
 
-  &[data-radius='soft'] { --chip-radius: 6px; }
-  &[data-radius='round'] { --chip-radius: 12px; }
-  &[data-palette='sorbet'] { --tone-1: #f9dbc2; --tone-2: #f3d9e8; --tone-3: #f4edc8; --tone-4: #e3dcf9; }
-  &[data-palette='sky'] { --tone-1: #d7e9fd; --tone-2: #dedffc; --tone-3: #d4efef; --tone-4: #cdd8f5; }
-
   &[data-style='outline'], &[data-style='clear'][data-floating='false'] {
     .tools a, summary { border-color: var(--quiet-line); }
     .tools a:first-child { border-color: color-mix(in srgb, currentColor 40%, transparent); }
@@ -142,34 +150,6 @@
   .more[open] summary { background: #684096; color: #fff; }
 }
 
-.preview {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  z-index: 4;
-  transform: translateX(-50%);
-  font: 12px/1.3 system-ui, sans-serif;
-  white-space: nowrap;
-  summary { cursor: pointer; color: var(--color-text-secondary, #61596d); }
-}
-.previewPanel {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(390px, 90vw);
-  width: max-content;
-  padding: 9px;
-  display: grid;
-  gap: 7px;
-  border: 1px solid #dcd7e7;
-  border-radius: 12px;
-  background: var(--color-background-primary, #fff);
-  box-shadow: 0 8px 25px #24183325;
-  div { display: flex; gap: 4px; flex-wrap: wrap; }
-  button { padding: 4px 7px; border: 1px solid #c8c0d5; border-radius: 5px; cursor: pointer; }
-  button[aria-pressed='true'] { background: #684096; color: #fff; border-color: #684096; }
-}
 @media (max-width: 850px) {
   .nav[data-home-nav] { margin-inline: 0; }
   .nav[data-floating='true'] .more { position: relative; }

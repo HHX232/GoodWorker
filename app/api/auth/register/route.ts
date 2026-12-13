@@ -1,3 +1,4 @@
+import { trackHome } from '@/shared/lib/homeMetrics'
 import { registrationCredit } from '@/shared/lib/registrationCredit'
 import { langFromRequest } from '@/features/helpers/langCodeFromHeader'
 import { applyPromoCode } from '@/lib/applyPromoCode'
@@ -215,6 +216,7 @@ function emailAlreadyRegistered(lang: string) {
       referralResult = await applyReferralCode(user.id, userRole, referralCode).catch(() => null)
     }
 
+    await trackHome(body.userType === 'Teacher' ? 'teacher' : 'student')
     return NextResponse.json({ ...user, promoResult, referralResult }, { status: 201 })
 
   } catch (e) {

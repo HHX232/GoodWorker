@@ -282,19 +282,23 @@ export function LectureEditor({ lectureId, initialDoc, editable, canUseAi, onRea
           shouldShow={({ editor: e, state: s }) => !s.selection.empty && e.isEditable && !ask && !e.isActive('mathInline') && !e.isActive('mathBlock') && !e.isActive('lecturePhoto') && !e.isActive('boardBlock')}
         >
           <div className={styles.menuSection}>{t('menuActions')}</div>
+          {canUseAi && <>
           <MenuItem icon={<SparklesIcon size={15} />} label={t('askTitle')} onClick={() => openAsk()} ai />
           <MenuItem icon={<ImagePlusIcon size={15} />} label={t('insertFromPhoto')} onClick={() => startInsertPhoto()} ai />
           <MenuItem icon={<CameraIcon size={15} />} label={t('photoFix')} onClick={() => startPhotoFix()} ai />
+          </>}
           <MenuItem icon={<MessageSquarePlusIcon size={15} />} label={state?.noteId ? t('noteEdit') : t('noteAdd')} onClick={openNote} />
           <MenuItem icon={<SigmaIcon size={15} />} label={t('toFormula')} onClick={toFormula} />
           <MenuItem icon={<CopyIcon size={15} />} label={t('copy')} onClick={() => { navigator.clipboard?.writeText(selectionText()).then(() => toast.success(t('copied'))).catch(() => {}) }} />
 
+          {canUseAi && <>
           <div className={styles.menuSection}>{t('menuRewrite')} <span className={styles.aiTag}>AI</span></div>
           <MenuItem icon={<SpellCheckIcon size={15} />} label={t('askChipFix')} onClick={() => openAsk(t('askChipFix'))} />
           <MenuItem icon={<MinimizeIcon size={15} />} label={t('askChipShorter')} onClick={() => openAsk(t('askChipShorter'))} />
           <MenuItem icon={<WandSparklesIcon size={15} />} label={t('askChipFormulas')} onClick={() => openAsk(t('askChipFormulas'))} />
           <MenuItem icon={<ListIcon size={15} />} label={t('askChipList')} onClick={() => openAsk(t('askChipList'))} />
 
+          </>}
           <div className={styles.menuSection}>{t('menuStyle')}</div>
           <div className={styles.swatchRow}>
             {Object.entries(TEXT_COLORS).map(([name, hex]) => (

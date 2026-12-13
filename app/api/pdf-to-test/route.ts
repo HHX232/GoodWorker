@@ -1,3 +1,4 @@
+import { trackHome } from '@/shared/lib/homeMetrics'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../auth'
 import { callAIResult, parseJSON, type BilledUsage } from '@/lib/openrouter'
@@ -218,6 +219,7 @@ ${truncated}`
 
   console.log(`[pdf-to-test] "${fileName}": done — ${(parsed.questions ?? []).length} question(s) generated`)
 
+  if (parsed.questions?.length) await trackHome('quiz')
   return NextResponse.json({
     title: parsed.title ?? 'Тест из документа',
     questions: (parsed.questions ?? []).slice(0, maxQ),

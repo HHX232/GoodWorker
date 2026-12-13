@@ -1,5 +1,6 @@
 'use client'
 
+import lectureMotion from '../editor/LectureEditor.module.scss'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { BinaryFiles } from '@excalidraw/excalidraw/types'
 import { CheckIcon, Loader2Icon, Maximize2Icon, PresentationIcon, XIcon } from 'lucide-react'
@@ -82,7 +83,7 @@ export function BoardEditorDialog({ initial, isVip, isAdmin, saving, onDone, onC
           <button type="button" className={`${styles.barBtn} ${styles.barIcon}`} onClick={() => inline.onExpand(current())} disabled={saving} aria-label={t('boardFullscreen')} title={t('boardFullscreen')}><Maximize2Icon size={15} /></button>
           <button type="button" className={`${styles.barBtn} ${styles.barIcon}`} onClick={onCancel} disabled={saving} aria-label={t('cancel')} title={t('cancel')}><XIcon size={15} /></button>
           <button type="button" className={`${styles.barBtn} ${styles.barPrimary}`} onClick={finish} disabled={saving}>
-            {saving ? <Loader2Icon size={14} className="lecture-spin" /> : <CheckIcon size={14} />} {t('boardDoneShort')}
+            {saving ? <Loader2Icon size={14} className={lectureMotion.lectureSpin} /> : <CheckIcon size={14} />} {t('boardDoneShort')}
           </button>
         </div>
         <div className={styles.inlineBody} style={{ height: inline.height }}>{board}</div>
@@ -98,7 +99,7 @@ export function BoardEditorDialog({ initial, isVip, isAdmin, saving, onDone, onC
         <span className={styles.spacer} />
         <button type="button" className={styles.barBtn} onClick={onCancel} disabled={saving}><XIcon size={15} /> {t('cancel')}</button>
         <button type="button" className={`${styles.barBtn} ${styles.barPrimary}`} onClick={finish} disabled={saving}>
-          {saving ? <Loader2Icon size={15} className="lecture-spin" /> : <CheckIcon size={15} />} {t('boardDone')}
+          {saving ? <Loader2Icon size={15} className={lectureMotion.lectureSpin} /> : <CheckIcon size={15} />} {t('boardDone')}
         </button>
       </div>
       <div className={styles.editorBody}>

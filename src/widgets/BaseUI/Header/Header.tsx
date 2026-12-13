@@ -46,7 +46,7 @@ function Header() {
     <header className={styles.wrapper}>
       <NavProgress />
       <div className={`${styles.inner} ${isHome ? styles.home_inner : ''} container`}>
-        {process.env.NODE_ENV === 'development' ? <DevLogoPreview /> : (
+        {process.env.NODE_ENV === 'development' && !isHome ? <DevLogoPreview /> : (
           <Link href='/'>
             <Image className={styles.logo_big} width={190} height={50} alt='GoodWorker' src={LogoBigUrl} />
           </Link>

@@ -1800,7 +1800,9 @@ function Divider() {
   return <div className={s.divider} />
 }
 
-export default function LandingPage({ audience = null, fontClass }: { audience?: Audience | null; fontClass: string }) {
+const TaskHome = dynamic(() => import('./TaskHome'))
+
+export default function LandingPage({ audience = null, fontClass, taskHome }: { taskHome?: {signedIn:boolean; guestFileUsed:boolean}; audience?: Audience | null; fontClass: string }) {
   const sections: Record<SectionId, React.ReactNode> = {
     promo: null,
     video: <VideoSection />,
@@ -1818,8 +1820,8 @@ export default function LandingPage({ audience = null, fontClass }: { audience?:
     <TeacherAppointmentBar />
     <div className={`${s.page} ${fontClass}`}>
       <div className={s.container}>
-        <HeroSection key={audience ?? 'default'} audience={audience} />
-        {SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo').map(id => (
+        {taskHome ? <TaskHome sections={sections} access={taskHome} /> : <HeroSection key={audience ?? 'default'} audience={audience} />}
+        {(taskHome ? (['teachers', 'posts'] as const) : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo')).map(id => (
           <Fragment key={id}>
             <Divider />
             {sections[id]}

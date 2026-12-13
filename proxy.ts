@@ -1,3 +1,4 @@
+import { HOME_COOKIE, assignHome, homeGroup, homePercent } from '@/shared/lib/homeExperiment'
 import { authLink, returnPath } from '@/shared/lib/authReturn'
 import { ONLY_TEACHERS_PAGES, PUBLICK_PAGES } from "@/shared/constants/pages/pages.constants"
 import { NextResponse } from "next/server"
@@ -24,6 +25,21 @@ export default auth((req) => {
 
   const isLoggedIn = !!session
   const role = session?.user?.role
+
+  if (path === '/' && !isLoggedIn && req.method === 'GET' && homePercent() &&
+      !req.headers.has('next-router-prefetch') && req.headers.get('purpose') !== 'prefetch' &&
+      !/bot|crawler|spider|preview|lighthouse/i.test(req.headers.get('user-agent') ?? '') &&
+      !homeGroup(req.cookies.get(HOME_COOKIE)?.value)) {
+    const assignment = assignHome()
+    req.cookies.set(HOME_COOKIE, assignment)
+    const response = NextResponse.next({ request: { headers: req.headers } })
+    response.cookies.set(HOME_COOKIE, assignment, {
+      path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 86400,
+    })
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
+  }
 
   const usersMatch = path.match(/^\/users\/([^/]+)/)
   if (usersMatch && isLoggedIn) {

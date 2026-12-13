@@ -1,5 +1,6 @@
 'use client'
 
+import lectureMotion from '../editor/LectureEditor.module.scss'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { CropIcon, Loader2Icon, MaximizeIcon, MinimizeIcon, ScanTextIcon, Trash2Icon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -63,7 +64,7 @@ export function PhotoView({ node, updateAttributes, deleteNode, editor, selected
     <NodeViewWrapper className={`lecture-photo ${size === 'half' ? 'is-half' : ''} ${selected ? 'is-selected' : ''}`} data-drag-handle>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" width={width} height={height} loading="lazy" draggable={false} />
-      {busy && <span className="lecture-photo-busy"><Loader2Icon size={18} className="lecture-spin" /> {busy === 'crop' ? t('cropping') : t('reading')}</span>}
+      {busy && <span className="lecture-photo-busy"><Loader2Icon size={18} className={lectureMotion.lectureSpin} /> {busy === 'crop' ? t('cropping') : t('reading')}</span>}
       {selected && editor.isEditable && !busy && (
         <div className="lecture-photo-bar" contentEditable={false}>
           <button type="button" className="is-primary" onClick={crop}><CropIcon size={14} /> {t('cropSheet')}</button>

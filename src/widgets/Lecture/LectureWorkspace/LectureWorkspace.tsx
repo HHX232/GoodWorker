@@ -7,6 +7,8 @@ import {
   PrinterIcon, ScrollTextIcon, Share2Icon, SparklesIcon, SquareIcon, WandSparklesIcon,
 } from 'lucide-react'
 import Link from 'next/link'
+import { authLink } from '@/shared/lib/authReturn'
+import { requestClaim, importDraft } from '../Draft/storage'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -36,9 +38,14 @@ const MAX_BOARD_PHOTOS = 6
  *   right  — recording stats and price, export (files / Word / PDF / audio), text tools, notes.
  * Below 1100px the columns stack: a compact recording bar, the document, then the panels.
  */
-export function LectureWorkspace({ lectureId }: { lectureId: string }) {
+export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { lectureId: string; guest?:boolean; signedIn?:boolean }) {
   const t = useTranslations('lecture')
-  const s = useLectureSession(lectureId, t as unknown as (k: string, v?: Record<string, string | number>) => string)
+  const s = useLectureSession(lectureId, t as unknown as (k: string, v?: Record<string, string | number>) => string,guest)
+  const gate = useRef<HTMLDialogElement>(null)
+  const openGate = () => {
+    if(signedIn) {requestClaim(lectureId);void importDraft(lectureId).then(()=>location.reload()).catch(()=>toast.error('Сохранить не удалось. Попробуйте ещё раз.'));return}
+    gate.current?.showModal()
+  }
   const [editor, setEditor] = useState<Editor | null>(null)
   const [transcriptOpen, setTranscriptOpen] = useState(false)
   const [exporting, setExporting] = useState<null | 'files' | 'word'>(null)
@@ -123,6 +130,7 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
   const pending = s.pendingRange()
 
   const exportDocx = async (save: boolean) => {
+    if(guest){openGate();return}
     setExporting(save ? 'files' : 'word')
     try {
       await s.flushSave()
@@ -172,7 +180,9 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
   const cost = '$' + ((lecture.chargedCents ?? 0) / 100).toFixed(2)
   const liveChunks = s.chunks.slice(-5)
 
-  const recordButton = recording
+  const recordButton = guest
+    ? <button className={styles.recBtn} onClick={openGate}><MicIcon size={17}/> {t('start')}</button>
+    : recording
     ? <button type="button" className={`${styles.recBtn} ${styles.recStop}`} onClick={s.stopRecording} disabled={s.stopping}><SquareIcon size={16} fill="currentColor" /> {t('stop')}</button>
     : <button type="button" className={styles.recBtn} onClick={s.startRecording} disabled={!s.access || !s.sttConfigured || s.stopping || lecture.status === 'FINALIZING'}>
         <MicIcon size={17} /> {lecture.recordedMs > 0 ? t('resume') : t('start')}
@@ -187,6 +197,11 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
 
   return (
     <div ref={pageRef} className={`${styles.page} ${drawerOpen ? styles.drawerIsOpen : ''}`}>
+      {guest && <dialog ref={gate} className={styles.guestModal} aria-labelledby="guest-login-title">
+        <h2 id="guest-login-title">Сохранить конспект</h2><p>После входа конспект со всеми правками появится в ваших лекциях.</p>
+        <div>{(['/register','/login'] as const).map(href=><Link key={href} href={authLink(href,'/lecture/'+lectureId)} onClick={()=>requestClaim(lectureId)}>{href==='/login'?'Войти':'Зарегистрироваться'}</Link>)}</div>
+        <form method="dialog"><button>Продолжить редактирование</button></form>
+      </dialog>}
       {shortfall && <LectureBalanceModal giftCents={shortfall.giftCents} wasRecording={shortfall.wasRecording} onContinue={() => void s.startRecording()} onClose={() => setShortfall(null)} />}
       {/* ≤1100px: the edge tab that slides the rails in, and the dimmed page behind them */}
       <button
@@ -225,11 +240,11 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
 
           <div className={styles.controls}>
             {recordButton}
-            {!s.access && <Link href="/vip" className={styles.vipNote}><CrownIcon size={14} /> {t('vipRequired')}</Link>}
+            {!guest && !s.access && <Link href="/vip" className={styles.vipNote}><CrownIcon size={14} /> {t('vipRequired')}</Link>}
             {s.access && !s.sttConfigured && <p className={styles.warn}><AlertTriangleIcon size={14} /> {t('sttNotConfigured')}</p>}
           </div>
 
-          <div className={styles.aiControls}>
+          {!guest && <div className={styles.aiControls}>
             <div className={styles.railLabel}><SparklesIcon size={13} /> {t('aiControls')}</div>
             <button type="button" className={styles.photoBtn} disabled={!canUseAi || !editor} onClick={() => boardInput.current?.click()}>
               <span className={styles.photoBtnIcon}><CameraIcon size={18} /></span>
@@ -290,6 +305,7 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
             </label>
           </div>
 
+          }
           <div className={styles.feed}>
             <div className={styles.railLabel}><ScrollTextIcon size={13} /> {t('liveTranscript')}</div>
             {liveChunks.length === 0
@@ -328,11 +344,12 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
                 onBlur={e => { if (e.target.value.trim() !== lecture.title) s.setTitle(e.target.value.trim()) }}
                 aria-label={t('titleLabel')}
               />
+              {guest && <button className={styles.guestSave} onClick={openGate}>Сохранить</button>}
               <span className={`${styles.saveState} ${s.saveState === 'error' ? styles.saveError : ''}`}>
-                {s.saveState === 'saving' ? t('saving') : s.saveState === 'dirty' ? t('unsaved') : s.saveState === 'error' ? t('saveError') : t('saved')}
+                {s.saveState === 'saving' ? t('saving') : s.saveState === 'dirty' ? t('unsaved') : s.saveState === 'error' ? t('saveError') : guest ? 'Черновик в браузере' : t('saved')}
               </span>
             </div>
-            <ContextBar raw={lecture.context} onSave={s.setContext} editable />
+            {!guest && <ContextBar raw={lecture.context} onSave={s.setContext} editable />}
             <h1 className={styles.printTitle}>{lecture.title || t('untitled')}</h1>
             <LectureEditor lectureId={lectureId} initialDoc={s.initialDoc as never} editable canUseAi={canUseAi} onReady={onReady} onChange={s.onDocChange} />
           </div>
@@ -369,7 +386,7 @@ export function LectureWorkspace({ lectureId }: { lectureId: string }) {
 
           <section className={styles.panel}>
             <div className={styles.panelTitle}><Share2Icon size={14} /> {t('share')}</div>
-            <ShareLinks lectureId={lectureId} viewToken={lecture.shareViewToken} editToken={lecture.shareEditToken} onChange={s.setShareToken} />
+            {guest ? <button className={styles.railBtn} onClick={openGate}>Сохранить конспект</button> : <ShareLinks lectureId={lectureId} viewToken={lecture.shareViewToken} editToken={lecture.shareEditToken} onChange={s.setShareToken} />}
           </section>
 
           <section className={styles.panel}>

@@ -1,4 +1,5 @@
 'use client'
+import { takeTestFile } from '@/shared/lib/testFileTransfer'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -2022,6 +2023,11 @@ export default function PdfInfoPage() {
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null)
 
   const openModal = useCallback((files?: File[]) => { setPendingFiles(files ?? null); setModalOpen(true) }, [])
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('from') !== 'tasks') return
+    const file = takeTestFile()
+    if (file) openModal([file])
+  }, [openModal])
   const closeModal = useCallback(() => setModalOpen(false), [])
   const handleGlobalDrop = useCallback((files: File[]) => { openModal(files) }, [openModal])
 

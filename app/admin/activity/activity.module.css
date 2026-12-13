@@ -14,3 +14,10 @@
 .panel time {font:12px/1.55 ui-monospace,monospace;color:#646578}.panel a,.panel small,.metric small {display:block;overflow-wrap:anywhere}.panel strong {font-weight:600}.empty {padding:24px 0;color:#626379}
 .summary {background:#302747;color:white}.summary b {display:block;font-size:48px;line-height:1.18;margin-top:12px}.summary small {color:#dbd4ec}.metric {display:flex;justify-content:space-between;gap:12px;border-top:1px solid #5b506b;margin-top:12px;padding-top:10px;font-size:14px}
 @media(max-width:720px){.grid {grid-template-columns:minmax(0,1fr)}.filters {display:grid}.filters button {justify-content:center}.panel,.summary,.filters {padding:16px}.page {margin-top:16px}}
+
+.experiment { margin: 0 0 24px; padding: 20px; overflow-x: auto; border: 1px solid #dedde7; border-radius: 16px; }
+.experiment p { margin: 6px 0 16px; line-height: 1.5; }
+.experiment table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.experiment th, .experiment td { text-align: right; padding: 10px 6px; border-bottom: 1px solid #dedde7; white-space: nowrap; }
+.experiment th:first-child { text-align: left; white-space: normal; }
+.experiment tbody th { font-weight: 500; }

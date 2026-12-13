@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 import { auth } from '../../../auth'
@@ -11,7 +10,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function LectureWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
-  if (!session) redirect('/login')
   const { id } = await params
-  return <LectureWorkspaceLoader lectureId={id} />
+  return <LectureWorkspaceLoader lectureId={id} signedIn={!!session?.user?.id} />
 }

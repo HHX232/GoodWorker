@@ -1,5 +1,6 @@
 'use client'
 
+import lectureMotion from '../editor/LectureEditor.module.scss'
 import { boardSummary, parseBoardSpec } from '@/shared/lib/lecture/boardSpec'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { Loader2Icon, Maximize2Icon, Move3dIcon, PresentationIcon, Trash2Icon } from 'lucide-react'
@@ -131,9 +132,9 @@ export function BoardView({ node, updateAttributes, deleteNode, editor, selected
             : <div className="lecture-board-empty">
                 {!editable && parseBoardSpec(spec)
                   ? boardSummary(parseBoardSpec(spec))
-                  : busy || parseBoardSpec(spec) ? <><Loader2Icon size={18} className="lecture-spin" /> {t('boardBuilding')}</> : t('boardEmpty')}
+                  : busy || parseBoardSpec(spec) ? <><Loader2Icon size={18} className={lectureMotion.lectureSpin} /> {t('boardBuilding')}</> : t('boardEmpty')}
               </div>}
-          {busy && photoId && <span className="lecture-board-busy"><Loader2Icon size={18} className="lecture-spin" /></span>}
+          {busy && photoId && <span className="lecture-board-busy"><Loader2Icon size={18} className={lectureMotion.lectureSpin} /></span>}
         </div>
       )}
 

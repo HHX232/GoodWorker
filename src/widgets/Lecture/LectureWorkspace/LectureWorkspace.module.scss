@@ -805,3 +805,13 @@ $rec: #e11d48;
   .ctxBtn { border-color: rgba(255, 255, 255, 0.1); background: transparent; color: #e8eaf0; }
   .ctxBtnPrimary { border-color: #e8eaf0; background: #e8eaf0; color: #14151c; }
 }
+
+.guestSave,.guestModal a {background:#6036bd;color:#fff;border:0;border-radius:9px;padding:8px 13px;font:600 14px/1.35 system-ui;cursor:pointer}
+.guestModal {width:min(440px,92vw);margin:auto;padding:30px;border:1px solid #e4dff0;border-radius:20px;box-shadow:0 20px 72px #20153526}
+.guestModal::backdrop {background:#20192a66}
+.guestModal h2 {font:700 26px/1.2 system-ui;margin:0 0 12px}
+.guestModal p {font:400 16px/1.5 system-ui;color:#635f69;margin:0 0 20px}
+.guestModal div {display:flex;flex-wrap:wrap;gap:8px}
+.guestModal a {display:inline-block;text-decoration:none}
+.guestModal a + a {background:#eee7fc;color:#53359b}
+.guestModal button {color:#625e67;border:0;background:transparent;padding:16px 0 0;font:inherit;cursor:pointer}

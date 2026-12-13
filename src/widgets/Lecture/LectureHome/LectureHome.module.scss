@@ -224,7 +224,7 @@ $ai: #7c3aed;
 .drop { display:grid;justify-items:center;gap:5px;border:1.5px dashed #9274db;cursor:pointer;background:#f1edff;color:#603ac1;
   strong {font:inherit} small {color:#655c75;font:400 smaller/1.5 system-ui,sans-serif} &:disabled {opacity:.65}
 }
-.paper,.result,.dialog { padding:clamp(20px,3vw,42px);border:1px solid #e3e1e9;border-radius:20px;background:white;color:#1c1b22 }
+.paper,.dialog { padding:clamp(20px,3vw,42px);border:1px solid #e3e1e9;border-radius:20px;background:white;color:#1c1b22 }
 .paper { font:400 16px/1.5 system-ui,sans-serif; min-width:0;box-shadow:6px 7px 0 -2px #fdfcff,6px 7px 0 -1px #e2dfe9,0 16px 50px #24203112;
   small {display:block;color:#6541bc;font:620 13px/1.5 system-ui,sans-serif}
   h2 {font:700 clamp(23px,2.4vw,36px)/1.15 system-ui,sans-serif;letter-spacing:-.04em;margin:20px 0 10px}
@@ -242,7 +242,6 @@ $ai: #7c3aed;
 @keyframes drawLecture {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.curve{animation:none}}
 .sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
-.result { margin-top:16px;overflow-wrap:anywhere; p { white-space:pre-wrap } }
 .dialog { margin:auto;width:min(92vw,420px); &::backdrop {background:#15102378} h2 {margin-top:0}
   a { display:inline-block;color:#6035c0;margin:0 12px 16px 0 } button {cursor:pointer}
 }
@@ -258,6 +257,21 @@ $ai: #7c3aed;
   text-align:center;
   text-wrap:balance;
   svg { flex:none; }
+}
+.detailLevel {
+  display:grid;
+  gap:6px;
+  margin-bottom:14px;
+  font:500 14px/1.5 system-ui,sans-serif;
+  select {
+    width:100%;
+    padding:10px 12px;
+    background:white;
+    border:1px solid #d9d6df;
+    border-radius:10px;
+    font:inherit;
+    color:#312c3c;
+  }
 }
 .actions details { margin:9px 2px 14px; }
 .actions summary {

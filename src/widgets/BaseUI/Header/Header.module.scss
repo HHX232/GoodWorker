@@ -341,3 +341,11 @@
     }
   }
 }
+
+:global(html.theme-dark) .home_inner {
+  .utility_toggle, .right_group[data-utility-open] {
+    color: #f1f2f7;
+    border-color: #444854;
+    background: #1a1c22;
+  }
+}

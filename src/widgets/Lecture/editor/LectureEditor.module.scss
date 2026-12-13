@@ -22,6 +22,8 @@ $aiSoft: #f5f0ff;
 
 @keyframes shimmer { to { background-position: -200% 0; } }
 
+.lectureSpin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .spacer { flex: 1; }
 

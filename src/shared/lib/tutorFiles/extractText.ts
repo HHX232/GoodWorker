@@ -22,9 +22,16 @@ function decodeXmlText(xml: string, paragraphTag: RegExp): string {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
 }
 
-export async function fromPdf(buf: Buffer, maxPages = MAX_PDF_PAGES): Promise<string> {
+export async function fromPdf(buf: Buffer, maxPages = MAX_PDF_PAGES, budget?: { pages: number }): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise
+  if (budget) {
+    budget.pages -= doc.numPages
+    if (budget.pages < 0) {
+      await doc.destroy()
+      throw new RangeError('PDF_PAGE_LIMIT')
+    }
+  }
   const parts: string[] = []
   for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
     const page = await doc.getPage(i)

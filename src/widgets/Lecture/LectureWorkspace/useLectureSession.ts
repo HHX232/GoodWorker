@@ -2,6 +2,7 @@
 
 import type { Editor, JSONContent } from '@tiptap/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { readDraft, writeDraft } from '../Draft/storage'
 import { toast } from 'sonner'
 import { appendAiSection, coveredSeqs, refreshableSections, replaceSection, sectionInsertPos, sectionTitles, stripPending, textBefore } from '../editor/docOps'
 import { deleteChunk, pendingChunks } from '../recorder/chunkQueue'
@@ -24,7 +25,7 @@ const localKey = (id: string) => `gw-lecture-doc:${id}`
 
 interface SeqRange { from: number; to: number; ms: number }
 
-export function useLectureSession(lectureId: string, t: (key: string, values?: Record<string, string | number>) => string) {
+export function useLectureSession(lectureId: string, t: (key: string, values?: Record<string, string | number>) => string, guest = false) {
   const [lecture, setLecture] = useState<LectureDto | null>(null)
   const [chunks, setChunks] = useState<ChunkDto[]>([])
   const [tariff, setTariff] = useState<TariffDto | null>(null)
@@ -89,6 +90,14 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
   }, [lectureId])
 
   useEffect(() => {
+    if (guest) {
+      const draft = readDraft(lectureId)
+      if (!draft) {setLoadError(true);return}
+      const now = new Date().toISOString()
+      setLecture({id:lectureId,title:draft.title,status:'READY',docJson:draft.doc,processedSeq:-1,keepAudio:false,language:'ru',context:null,recordedMs:0,chargedCents:0,costKopecks:0,fileId:null,shareViewToken:null,shareEditToken:null,docVersion:0,createdAt:now,updatedAt:now})
+      setInitialDoc(draft.doc)
+      return
+    }
     let cancelled = false
     load().then(data => {
       if (cancelled) return
@@ -106,7 +115,7 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
       setInitialDoc(stripPending(doc))
     }).catch(() => { if (!cancelled) setLoadError(true) })
     return () => { cancelled = true }
-  }, [load, lectureId])
+  }, [load, lectureId, guest])
 
   // ── Autosave ────────────────────────────────────────────
   /** Someone on the edit link saved a newer doc — show it (without echoing it back as a save). */
@@ -150,12 +159,17 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
   }, [applyRemoteDoc, lectureId, t])
 
   const onDocChange = useCallback((doc: JSONContent) => {
+    if (guest) {
+      try {const draft=readDraft(lectureId);if(!draft)throw Error();writeDraft(lectureId,{...draft,doc});setSaveState('saved')}
+      catch {setSaveState('error')}
+      return
+    }
     latestDoc.current = doc
     setSaveState('dirty')
     try { localStorage.setItem(localKey(lectureId), JSON.stringify({ at: Date.now(), doc })) } catch { /* full / private */ }
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => { flushSave() }, AUTOSAVE_MS)
-  }, [flushSave, lectureId])
+  }, [flushSave, lectureId, guest])
 
   useEffect(() => {
     const onHide = () => { if (document.visibilityState === 'hidden' && latestDoc.current) flushSave(true) }
@@ -448,9 +462,11 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
   }, [lectureId, t])
 
   const setTitle = useCallback(async (title: string) => {
+    if (guest) {const draft=readDraft(lectureId);if(draft)writeDraft(lectureId,{...draft,title})}
     setLecture(l => l && { ...l, title })
+    if (guest) return
     await fetch(`/api/lecture/${lectureId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) }).catch(() => {})
-  }, [lectureId])
+  }, [lectureId,guest])
 
   // While an edit link is out, pull what others saved (only when nothing of ours is unsaved).
   const editLink = !!lecture?.shareEditToken
@@ -471,8 +487,8 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
 
   const onEditorReady = useCallback((editor: Editor) => {
     editorRef.current = editor
-    if (lecture?.status === 'READY' && !refinedFor.current) { refinedFor.current = true; refineSections() }
-  }, [lecture?.status, refineSections])
+    if (!guest && lecture?.status === 'READY' && !refinedFor.current) { refinedFor.current = true; refineSections() }
+  }, [lecture?.status, refineSections,guest])
 
   return {
     lecture, chunks, tariff, access, isAdmin, sttConfigured, initialDoc, loadError,

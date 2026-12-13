@@ -1,11 +1,12 @@
 'use client'
 
-import { Wallet } from 'lucide-react'
-
-import { useRef, useState } from 'react'
+import {Wallet} from 'lucide-react'
+import {useEffect, useRef, useState} from 'react'
 import Link from 'next/link'
-import { authLink } from '@/shared/lib/authReturn'
-import { documentTypes } from '@/shared/lib/lecture/documentTypes'
+import {latestDraft, requestClaim, writeDraft} from '../Draft/storage'
+import {useRouter} from 'next/navigation'
+import {authLink} from '@/shared/lib/authReturn'
+import {documentTypes} from '@/shared/lib/lecture/documentTypes'
 import s from './LectureHome.module.scss'
 
 // Downmix and resample before uploading. The server independently bounds the PCM payload.
@@ -21,54 +22,157 @@ async function audioPreview(file: File) {
   const samples = (await mix.startRendering()).getChannelData(0)
   const pcm = new Int16Array(samples.length)
   for (let i = 0; i < samples.length; i++) pcm[i] = Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767)
-  return new Blob([pcm.buffer], { type: 'application/octet-stream' })
+  return new Blob([pcm.buffer], {type: 'application/octet-stream'})
 }
 
-export function LectureUpload({ signedIn, guestFileUsed }: { signedIn: boolean; guestFileUsed: boolean }) {
+export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
+  const [resumeId, setResumeId] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      setResumeId(latestDraft())
+    } catch {}
+  }, [])
   const picker = useRef<HTMLInputElement>(null)
   const lock = useRef(false)
   const [used, setUsed] = useState(guestFileUsed)
-  const [charge, setCharge] = useState<number | null>(null)
+  const router = useRouter()
+  const [compression, setCompression] = useState('medium')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [result, setResult] = useState<{title: string; text: string} | null>(null)
-  async function processFile(file?: File) {
+
+  async function processFiles(selection: FileList | null) {
+    if (!selection?.length) return
+    const file = selection[0]
     if (!file || lock.current || (!signedIn && used)) return
     lock.current = true
-    setBusy(true); setError('')
+    setBusy(true)
+    setError('')
     try {
-      const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-      const ext = file.name.split('.').pop()?.toLowerCase()
-      const doc = documentTypes.find(type => type.ext === ext)
-      const document = pdf || !!doc
-      if (!document && !file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|ogg|webm|flac|aac)$/i.test(file.name)) throw Error('Выберите PDF, DOCX, TXT, MD, CSV, PPTX или аудиофайл.')
-      if (file.size > (document ? 20 : 64) * 1024 * 1024) throw Error(document ? 'Выберите документ до 20 МБ.' : 'Выберите аудиофайл до 64 МБ.')
-      const body = document ? file : await audioPreview(file).catch(() => { throw Error('Не удалось прочитать аудиофайл. Попробуйте MP3, WAV или M4A.') })
-      const res = await fetch('/api/lecture/preview', { method:'POST', headers:{ 'Content-Type': pdf ? 'application/pdf' : doc?.mime ?? 'application/octet-stream' }, body })
-      const data = await res.json()
+      const files = Array.from(selection)
+      let body: BodyInit
+      const headers = new Headers({'X-Lecture-Compression': compression})
+      if (files.length > 1) {
+        if (files.length > 10 || files.reduce((total, f) => total + f.size, 0) > 20 * 1024 * 1024)
+          throw Error('Выберите до 10 документов общим размером до 20 МБ.')
+        const form = new FormData()
+        for (const item of files) {
+          if (!/\.(pdf|docx|txt|md|csv|pptx)$/i.test(item.name))
+            throw Error('Аудиозапись загружается отдельно от документов.')
+          form.append('files', item)
+        }
+        body = form
+      } else {
+        const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+        const ext = file.name.split('.').pop()?.toLowerCase()
+        const doc = documentTypes.find((type) => type.ext === ext)
+        const document = pdf || !!doc
+        if (!document && !file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|ogg|webm|flac|aac)$/i.test(file.name))
+          throw Error('Выберите PDF, DOCX, TXT, MD, CSV, PPTX или аудиофайл.')
+        if (file.size > (document ? 20 : 64) * 1024 * 1024)
+          throw Error(document ? 'Выберите документ до 20 МБ.' : 'Выберите аудиофайл до 64 МБ.')
+        body = document
+          ? file
+          : await audioPreview(file).catch(() => {
+              throw Error('Не удалось прочитать аудиофайл. Попробуйте MP3, WAV или M4A.')
+            })
+        headers.set('Content-Type', pdf ? 'application/pdf' : (doc?.mime ?? 'application/octet-stream'))
+      }
+      // Both guest editing and account import need a writable draft before processing.
+      const id = crypto.randomUUID()
+      const probe = 'gw:lecture-check:' + id
+      try {
+        localStorage.setItem(probe, '1')
+        localStorage.removeItem(probe)
+      } catch {
+        throw Error('Разрешите хранение данных сайта или освободите место в браузере для черновика.')
+      }
+      const res = await fetch('/api/lecture/preview', {method: 'POST', headers, body})
+      const data = await res.json().catch(() => null)
+      if (!data) throw Error('Сервис конспектов временно недоступен. Попробуйте позже.')
       if (data.code === 'GUEST_LIMIT') setUsed(true)
       if (!res.ok) throw Error(data.message || data.error || 'Не удалось обработать файл.')
-      if (!signedIn) setUsed(true)
-      setCharge(signedIn ? data.chargedCents : null)
-      setResult({ title:file.name, text:data.text })
-    } catch (e) { setError(e instanceof Error ? e.message : 'Не удалось обработать файл.') }
-    finally { lock.current = false; setBusy(false); if (picker.current) picker.current.value='' }
+      if (data.doc?.type !== 'doc' || !Array.isArray(data.doc.content)) throw Error('Не удалось открыть документ. Обновите страницу.')
+      writeDraft(id, {
+        title: files
+          .map((item) => item.name)
+          .join(' · ')
+          .slice(0, 200),
+        doc: data.doc,
+        chargedCents: data.chargedCents
+      })
+      if (signedIn) requestClaim(id)
+      else setUsed(true)
+      router.push('/lecture/' + id)
+    } catch (e) {
+      lock.current = false
+      setBusy(false)
+      if (picker.current) picker.current.value = ''
+      setError(e instanceof Error ? e.message : 'Не удалось обработать файл.')
+    }
   }
-  return <>
-    <input hidden ref={picker} type="file" accept={['.pdf','audio/*','.m4a','.mp3','.wav',...documentTypes.map(type=>'.'+type.ext)].join(',')} onChange={e=>void processFile(e.target.files?.[0])}/>
-    <button className={s.drop} disabled={busy || (!signedIn && used)} onClick={()=>picker.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{ e.preventDefault(); void processFile(e.dataTransfer.files[0]) }}>
-      <strong>{busy ? 'Готовим конспект…' : 'Загрузить файл'}</strong><small>PDF, DOCX, TXT, MD, CSV, PPTX или аудио</small>
-    </button>
-    <small className={s.uploadNote}>
-      {signedIn ? <><Wallet size={15} aria-hidden />Оплата из кошелька после создания конспекта</> :
-        'Первый конспект бесплатно. До 10 страниц PDF, 20 000 знаков текста или 10 минут аудио.'}
-    </small>
-    {!signedIn && used && <p><Link href={authLink('/login','/lecture')}>Войти</Link> или <Link href={authLink('/register','/lecture')}>зарегистрироваться</Link> для следующей загрузки.</p>}
-    {charge !== null && <small>Списано: ${(charge / 100).toFixed(2)}</small>}
-    {error && <p role="alert">{error}</p>}
-    {result && <section aria-live="polite" className={s.result}><h2>{result.title}</h2><p>{result.text}</p><button onClick={()=>{
-      const url = URL.createObjectURL(new Blob([result.text], {type:'text/plain;charset=utf-8'}))
-      const a = document.createElement('a'); a.href=url; a.download=result.title+'.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000)
-    }}>Скачать конспект</button></section>}
-  </>
+  return {picker, used, busy, error, resumeId, compression, setCompression, processFiles}
+}
+
+export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; guestFileUsed: boolean}) {
+  const {picker, used, busy, error, resumeId, compression, setCompression, processFiles} = useLectureUpload(
+    signedIn,
+    guestFileUsed
+  )
+  return (
+    <>
+      {signedIn && (
+        <label className={s.detailLevel}>
+          Какой конспект сделать?
+          <select value={compression} disabled={busy} onChange={(e) => setCompression(e.target.value)}>
+            <option value='strong'>Краткий</option>
+            <option value='medium'>С основными идеями</option>
+            <option value='none'>Подробный</option>
+          </select>
+        </label>
+      )}
+      <input
+        multiple
+        hidden
+        ref={picker}
+        type='file'
+        accept={['.pdf', 'audio/*', '.m4a', '.mp3', '.wav', ...documentTypes.map((type) => '.' + type.ext)].join(',')}
+        onChange={(e) => void processFiles(e.target.files)}
+      />
+      <button
+        className={s.drop}
+        disabled={busy || (!signedIn && used)}
+        onClick={() => picker.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          void processFiles(e.dataTransfer.files)
+        }}
+      >
+        <strong>{busy ? 'Готовим конспект…' : 'Загрузить файлы'}</strong>
+        <small>До 10 документов (PDF, DOCX, TXT, MD, CSV, PPTX) или одна аудиозапись</small>
+      </button>
+      <small className={s.uploadNote}>
+        {signedIn ? (
+          <>
+            <Wallet size={15} aria-hidden />
+            Оплата из кошелька после создания конспекта
+          </>
+        ) : (
+          'Первый конспект бесплатно. До 10 страниц PDF, 20 000 знаков текста или 10 минут аудио.'
+        )}
+      </small>
+      {!signedIn && used && (
+        <p>
+          <Link href={authLink('/login', '/lecture')}>Войти</Link> или{' '}
+          <Link href={authLink('/register', '/lecture')}>зарегистрироваться</Link> для следующей загрузки.
+        </p>
+      )}
+      {resumeId && (
+        <p>
+          <Link href={'/lecture/' + resumeId}>Продолжить редактирование черновика</Link>
+        </p>
+      )}
+      {error && <p role='alert'>{error}</p>}
+    </>
+  )
 }

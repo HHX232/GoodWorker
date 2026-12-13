@@ -1,14 +1,11 @@
 'use client'
 
+import { positionMenu } from '../positionMenu'
 import Link from 'next/link'
 import { AudioLines, ChevronDown, Cloud, FileCheck2, Users } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import s from './HomeNavigation.module.scss'
-
-const styles = [['outline', 'Обводка'], ['color', 'Цветные'], ['morph', 'Подчёркнутые → цветные'], ['clear', 'Обводка → цветные']] as const
-const palettes = [['garden', 'Мята и сирень'], ['sorbet', 'Персик и роза'], ['sky', 'Голубой и индиго']] as const
-const radii = [['soft', '6'], ['round', '12'], ['pill', 'Капсула']] as const
 
 export function HomeNavigation() {
   const t = useTranslations('LandingPage')
@@ -18,9 +15,6 @@ export function HomeNavigation() {
   const wasFloating = useRef(false)
   const measure = useRef<HTMLDivElement>(null)
   const [visibleCount, setVisibleCount] = useState(0)
-  const [style, setStyle] = useState<(typeof styles)[number][0]>('clear')
-  const [palette, setPalette] = useState<(typeof palettes)[number][0]>('garden')
-  const [radius, setRadius] = useState<(typeof radii)[number][0]>('pill')
   const [floating, setFloating] = useState(false)
   useEffect(() => {
     const readScroll = () => {
@@ -57,9 +51,26 @@ export function HomeNavigation() {
   }, [floating])
 
   const more = useRef<HTMLDetailsElement>(null)
+  useLayoutEffect(() => {
+    const details = more.current
+    const trigger = details?.querySelector('summary')
+    const menu = details?.querySelector('div')
+    if (!details || !trigger || !menu) return
+    let cleanup: (() => void) | undefined
+    function update() {
+      cleanup?.()
+      if (details?.open && trigger && menu) cleanup = positionMenu(trigger, menu)
+    }
+    details.addEventListener('toggle', update)
+    return () => {
+      cleanup?.()
+      details.removeEventListener('toggle', update)
+    }
+  }, [])
+
   const tools = [
     ['/teachers', ru ? 'Репетиторы' : t('sub_teachers'), Users],
-    ['/lecture', ru ? 'Автоконспект лекции' : t('sub_lecture'), AudioLines],
+    ['/lecture', ru ? 'Автоконспект лекции' : t('btn_lecture_notes'), AudioLines],
     ['/files', ru ? 'Облачный диск' : t('sub_more_storage'), Cloud],
     ['/info-pdf-to-test', t('sub_pdf_from') + ' → ' + t('sub_pdf_to'), FileCheck2],
   ] as const
@@ -91,7 +102,7 @@ export function HomeNavigation() {
       {tools.map(([href, label, Icon]) => <span className={s.measureLink} key={href}><Icon size={16} />{label}</span>)}
       </div>
     </div>
-    <nav ref={nav} className={s.nav} data-home-nav data-style={style} data-floating={floating} data-palette={palette} data-radius={radius} aria-label={ru ? 'Разделы GoodWorker' : 'GoodWorker navigation'}>
+    <nav ref={nav} className={s.nav} data-home-nav data-style="clear" data-floating={floating}  aria-label={ru ? 'Разделы GoodWorker' : 'GoodWorker navigation'}>
       <div className={s.tools}>
         {tools.slice(0, visibleCount).map(([href, label, Icon]) => <Link key={href} href={href} prefetch={false}><Icon size={16} aria-hidden />{label}</Link>)}
       </div>
@@ -113,21 +124,5 @@ export function HomeNavigation() {
         </div>
       </details>
     </nav>
-    {process.env.NODE_ENV === 'development' && (
-      <details className={s.preview}>
-        <summary>Варианты шапки</summary>
-        <div className={s.previewPanel}>
-          <div role="group" aria-label="Стиль ссылок">
-            {styles.map(([id, label]) => <button key={id} type="button" aria-pressed={style === id} onClick={() => setStyle(id)}>{label}</button>)}
-          </div>
-          <div role="group" aria-label="Палитра">
-            {palettes.map(([id, label]) => <button key={id} type="button" aria-pressed={palette === id} onClick={() => setPalette(id)}>{label}</button>)}
-          </div>
-          <div role="group" aria-label="Скругление">
-            {radii.map(([id, label]) => <button key={id} type="button" aria-pressed={radius === id} onClick={() => setRadius(id)}>{label}</button>)}
-          </div>
-        </div>
-      </details>
-    )}
   </div>
 }

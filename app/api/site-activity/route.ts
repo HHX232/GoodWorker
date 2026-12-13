@@ -1,3 +1,4 @@
+import { trackHome } from '@/shared/lib/homeMetrics'
 import { activityLabels } from '@/shared/lib/activityLabels'
 import { auth } from '../../../auth'
 import { recordSiteActivity } from '@/shared/lib/siteActivity'
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
   const session = await auth()
   const audience = ['student', 'teacher'].includes(body.audience) ? body.audience : ''
   const campaign = typeof body.campaign === 'string' && /^\d{1,15}$/.test(body.campaign) ? body.campaign : ''
+  if (!session?.user && body.action === 'landing') await trackHome('view', campaign)
+  if (body.action === 'catalog') await trackHome('catalog')
   const recorded = await recordSiteActivity(body.action, session?.user?.id ?? null, audience, campaign)
   return new Response(null, {status: recorded ? 204 : 503})
 }

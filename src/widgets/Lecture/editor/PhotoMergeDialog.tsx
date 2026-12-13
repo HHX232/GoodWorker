@@ -1,5 +1,6 @@
 'use client'
 
+import lectureMotion from '../editor/LectureEditor.module.scss'
 import type { Editor, JSONContent } from '@tiptap/core'
 import { AlertTriangleIcon, BoxIcon, CheckIcon, CopyCheckIcon, CornerDownRightIcon, ImageIcon, LineChartIcon, Loader2Icon, PlusIcon, RotateCcwIcon, SigmaIcon, SparklesIcon, TypeIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -227,7 +228,7 @@ export function PhotoMergeDialog({ lectureId, editor, files, onClose }: { lectur
                     {err
                       ? <span className={styles.shotErr}><AlertTriangleIcon size={13} /> {photoError(err)}</span>
                       : shot.status === 'preparing'
-                        ? <span className={styles.shotOk}><Loader2Icon size={13} className="lecture-spin" /> {t('cropping')}</span>
+                        ? <span className={styles.shotOk}><Loader2Icon size={13} className={lectureMotion.lectureSpin} /> {t('cropping')}</span>
                         : <span className={styles.shotOk}><CheckIcon size={13} /> {t('photoReady')}</span>}
                   </div>
                   {err && (
@@ -248,7 +249,7 @@ export function PhotoMergeDialog({ lectureId, editor, files, onClose }: { lectur
 
         {(stage === 'preparing' || stage === 'thinking') && (
           <div className={styles.mergeProgress}>
-            <Loader2Icon size={22} className="lecture-spin" />
+            <Loader2Icon size={22} className={lectureMotion.lectureSpin} />
             <div>
               <div className={styles.mergeStep}>{stage === 'preparing' ? t('cropping') : t('mergeThinking')}</div>
               <div className={styles.mergeHint}>{t('mergeHint')}</div>
@@ -310,7 +311,7 @@ export function PhotoMergeDialog({ lectureId, editor, files, onClose }: { lectur
           )}
           {stage === 'review' && (
             <button type="button" className={`${styles.btn} ${styles.primary}`} onClick={apply} disabled={applying || (!picked.some(Boolean) && !attachPhoto)}>
-              {applying ? <Loader2Icon size={15} className="lecture-spin" /> : <CheckIcon size={15} />} {t('mergeApply')}
+              {applying ? <Loader2Icon size={15} className={lectureMotion.lectureSpin} /> : <CheckIcon size={15} />} {t('mergeApply')}
             </button>
           )}
         </div>

@@ -1,9 +1,10 @@
 'use client'
 
+import {positionMenu} from '../positionMenu'
 import {useLocale} from 'next-intl'
 import Image from 'next/image'
 import {useRouter} from 'next/navigation'
-import {useEffect, useRef, useState, useTransition} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState, useTransition} from 'react'
 import styles from './LangSwitcher.module.scss'
 import {FlagIcon} from '@/shared/ui/FlagIcon/FlagIcon'
 
@@ -28,6 +29,12 @@ export function LangSwitcher({extraClass = ''}:{extraClass?:string}) {
   const [isOpen, setIsOpen] = useState(false)
   const [pendingLang, setPendingLang] = useState<string | null>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const trigger = wrapperRef.current?.querySelector('button')
+    const menu = wrapperRef.current?.querySelector('ul')
+    if (isOpen && trigger && menu) return positionMenu(trigger, menu)
+  }, [isOpen])
 
   const active = LANGS.find((l) => l.code === locale) ?? LANGS[0]
 
@@ -57,11 +64,13 @@ export function LangSwitcher({extraClass = ''}:{extraClass?:string}) {
   }
 
   return (
-    <div className={`${styles.wrapper} ${isPending ? styles.pending : ''} ${extraClass}`} ref={wrapperRef}>
+    <div className={`${styles.wrapper} ${isPending ? styles.pending : ''} ${extraClass}`} ref={wrapperRef}
+      onKeyDown={event => { if (event.key === 'Escape') setIsOpen(false) }}>
       <button
         type='button'
         className={styles.trigger}
         onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
         aria-label='Сменить язык'
         disabled={isPending}
       >

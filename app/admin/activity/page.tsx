@@ -1,3 +1,4 @@
+import { HomeResults } from './HomeResults'
 import { auth } from '../../../auth'
 import { prisma } from '@/shared/prisma/prisma'
 import styles from './activity.module.css'
@@ -19,6 +20,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
     prisma.$queryRaw<EventRow[]>`
       SELECT id, "createdAt", action, "userId" FROM "SiteActivity"
       WHERE (${user}::text IS NULL OR "userId" = ${user})
+      AND left(action,6) <> 'home1_'
       AND (${category ?? null}::text IS NULL OR action = ${category ?? null})
       ORDER BY id DESC LIMIT ${user ? 20 : 500}
     `,
@@ -26,6 +28,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
       SELECT action, audience, campaign, count(*) AS total FROM "SiteActivity"
       WHERE "createdAt" >= now() - interval '24 hours'
       AND (${user}::text IS NULL OR "userId" = ${user})
+      AND left(action,6) <> 'home1_'
       AND (${category ?? null}::text IS NULL OR action = ${category ?? null})
       GROUP BY action, audience, campaign ORDER BY action, total DESC
     `,
@@ -36,6 +39,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
     <header className={styles.header}><div><Activity size={26}/><h1>Журнал действий</h1></div>
       <p>Посещения, взаимодействия и записи на занятия</p>
     </header>
+    <HomeResults />
     <form className={styles.filters} key={JSON.stringify([user,category])}>
       <label>Пользователь<input name="user" placeholder="ID пользователя" defaultValue={user ?? ''}/></label>
       <label>Категория<select name="category" defaultValue={category ?? ''}><option value="">Все действия</option>{Object.entries(labels).map(([key,title]) => <option key={key} value={key}>{title}</option>)}</select></label>

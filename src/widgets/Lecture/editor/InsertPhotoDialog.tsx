@@ -1,5 +1,6 @@
 'use client'
 
+import lectureMotion from '../editor/LectureEditor.module.scss'
 import type { Editor } from '@tiptap/core'
 import { CropIcon, ImageIcon, Loader2Icon, ScanTextIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -87,7 +88,7 @@ export function InsertPhotoDialog({ lectureId, editor, file, at, onClose }: Prop
           {preview && prepared
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={preview} alt="" />
-            : <span className={styles.photoPreviewBusy}><Loader2Icon size={20} className="lecture-spin" /> {crop ? t('cropping') : t('preparing')}</span>}
+            : <span className={styles.photoPreviewBusy}><Loader2Icon size={20} className={lectureMotion.lectureSpin} /> {crop ? t('cropping') : t('preparing')}</span>}
           {prepared && crop && !prepared.cropped && <span className={styles.photoBadge}>{t('cropNotFound')}</span>}
           {prepared?.cropped && <span className={`${styles.photoBadge} ${styles.photoBadgeOk}`}><CropIcon size={12} /> {t('cropApplied')}</span>}
         </div>
@@ -100,7 +101,7 @@ export function InsertPhotoDialog({ lectureId, editor, file, at, onClose }: Prop
           <span className={styles.spacer} />
           <button type="button" className={styles.btn} onClick={onClose} disabled={busy}>{t('cancel')}</button>
           <button type="button" className={`${styles.btn} ${styles.primary}`} onClick={insert} disabled={busy || !prepared || (!insertImage && !recognise)}>
-            {busy ? <><Loader2Icon size={15} className="lecture-spin" /> {t('aiThinking')}</> : t('insert')}
+            {busy ? <><Loader2Icon size={15} className={lectureMotion.lectureSpin} /> {t('aiThinking')}</> : t('insert')}
           </button>
         </div>
       </div>

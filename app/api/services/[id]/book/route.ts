@@ -1,3 +1,4 @@
+import { trackHome } from '@/shared/lib/homeMetrics'
 import { prisma } from '@/shared/prisma/prisma'
 import { tplServiceBooking } from '@/shared/lib/notificationTemplates'
 import { enrichNotificationWithAI } from '@/lib/postAI'
@@ -120,6 +121,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     return booking
   })
+  await trackHome('booking')
   await recordSiteActivity('booking', studentId)
 
   if (notifIdRef) enrichNotificationWithAI(notifIdRef).catch(() => {})
