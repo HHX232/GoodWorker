@@ -1,4 +1,4 @@
-import { HOME_COOKIE, homeGroup } from '@/shared/lib/homeExperiment'
+import { HOME_COOKIE, homeGroup, homePreview } from '@/shared/lib/homeExperiment'
 import { auth } from '../auth'
 import { cookies } from 'next/headers'
 import { PageActivity } from './PageActivity'
@@ -25,17 +25,17 @@ export const metadata: Metadata = {
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
   const jar = await cookies()
-  const preview = process.env.NODE_ENV === 'development' && params.variant === 'b'
-  const assignedB = homeGroup(jar.get(HOME_COOKIE)?.value) === 'b'
-  const signedIn = (assignedB || preview) && !!(await auth())?.user?.id
-  const taskHome = preview || (assignedB && !signedIn) ? {
+  const preview = homePreview(params.variant)
+  const showB = (preview ?? homeGroup(jar.get(HOME_COOKIE)?.value)) === 'b'
+  const signedIn = showB && !!(await auth())?.user?.id
+  const taskHome = showB && (preview === 'b' || !signedIn) ? {
     signedIn,
     guestFileUsed: jar.get('lecture-preview-used')?.value === '1',
   } : undefined
   const audience = parseAudience(params)
   return (
     <>
-      <PageActivity action="landing" audience={audience} />
+      {!preview && <PageActivity action="landing" audience={audience} />}
       <LandingPage taskHome={taskHome} audience={audience} fontClass={landingDisplay.variable} />
       <Footer prefetch={false} />
     </>

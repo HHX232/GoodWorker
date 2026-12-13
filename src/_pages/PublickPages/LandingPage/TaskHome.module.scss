@@ -27,16 +27,13 @@
     margin-top: 72px;
     font-size: clamp(28px, 3vw, 44px);
   }
-  button,
-  select,
-  a {
+  :where(button, select, a) {
     font: inherit;
     color: inherit;
     cursor: pointer;
     text-decoration: none;
   }
-  button,
-  select {
+  :where(button, select) {
     background: transparent;
     border: 0;
   }
@@ -88,6 +85,8 @@
   }
   .drop {
     border: 1px dashed var(--purple);
+    line-height: 1.15;
+    padding-block: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -115,8 +114,9 @@
     color: var(--purple);
     margin: 0;
   }
-  .drop strong {
-    font-size: 16px;
+  .primary:disabled {
+    cursor: progress;
+    opacity: 0.7;
   }
   .drop:disabled {
     cursor: progress;
@@ -304,4 +304,53 @@
       }
     }
   }
+}
+
+.promo {
+  margin-top: 32px;
+  > [data-role] {
+    margin-top: 0;
+  }
+}
+
+.cards .noteChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 114px;
+
+  > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .recordNow {
+    background: var(--soft);
+    color: var(--purple);
+
+    &:hover,
+    &:focus-visible {
+      box-shadow: inset 0 0 0 1px var(--purple);
+    }
+
+    &:disabled {
+      cursor: progress;
+      opacity: 0.7;
+    }
+  }
+}
+
+.cards .noteHint {
+  line-height: 18px;
+  text-wrap: balance;
 }

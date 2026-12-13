@@ -1,4 +1,4 @@
-import { HOME_COOKIE, assignHome, homeGroup, homePercent } from '@/shared/lib/homeExperiment'
+import { HOME_COOKIE, assignHome, homeGroup, homePercent, homePreview } from '@/shared/lib/homeExperiment'
 import { authLink, returnPath } from '@/shared/lib/authReturn'
 import { ONLY_TEACHERS_PAGES, PUBLICK_PAGES } from "@/shared/constants/pages/pages.constants"
 import { NextResponse } from "next/server"
@@ -25,6 +25,13 @@ export default auth((req) => {
 
   const isLoggedIn = !!session
   const role = session?.user?.role
+
+  const variants = req.nextUrl.searchParams.getAll('variant')
+  if (path === '/' && variants.length === 1 && homePreview(variants[0])) {
+    const response = NextResponse.next()
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
+  }
 
   if (path === '/' && !isLoggedIn && req.method === 'GET' && homePercent() &&
       !req.headers.has('next-router-prefetch') && req.headers.get('purpose') !== 'prefetch' &&

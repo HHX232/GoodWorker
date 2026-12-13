@@ -1,5 +1,9 @@
 export const HOME_COOKIE = 'gw-home-v1'
 
+export function homePreview(value: string | string[] | undefined) {
+  return value === 'a' || value === 'b' ? value : undefined
+}
+
 export function homePercent() {
   const value = Number(process.env.HOME_B_PERCENT)
   return Number.isInteger(value) && value >= 0 && value <= 100 ? value : 0

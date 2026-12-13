@@ -3,12 +3,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { FileCheck2Icon, Trash2Icon } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { formatClock } from '../LectureWorkspace/format'
-import { lectureRecorder } from '../recorder/lectureRecorder'
+import { useStartLecture } from './useStartLecture'
 import { LectureExample } from './LectureExample'
 import { LectureUpload } from './LectureUpload'
 import { authLink } from '@/shared/lib/authReturn'
@@ -40,39 +39,16 @@ interface ListResponse {
 export function LectureHome({ userId, guestFileUsed }: { userId: string | null; guestFileUsed: boolean }) {
   const t = useTranslations('lecture')
   const locale = useLocale()
-  const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('')
   const [keepAudio, setKeepAudio] = useState(false)
-  const [starting, setStarting] = useState(false)
+  const { start, starting } = useStartLecture(!!userId, () => dialog.current?.showModal(), title, keepAudio)
   const list = useQuery({ queryKey: ['lectures', userId], enabled: !!userId, queryFn: async () => {
     const res = await fetch('/api/lecture')
     if (!res.ok) throw Error('LECTURE_LIST_FAILED')
     return res.json() as Promise<ListResponse>
   } })
   const data = list.data
-
-  const start = async () => {
-    if (!userId) { dialog.current?.showModal(); return }
-    if (starting) return
-    setStarting(true)
-    try {
-      const fallback = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date())
-      const res = await fetch('/api/lecture', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title.trim() || t('defaultTitle', { date: fallback }), keepAudio }) })
-      const body = await res.json().catch(() => ({}))
-      if (res.status === 401) { setStarting(false); dialog.current?.showModal(); return }
-      if (!res.ok) throw new Error(body.error ?? 'FAILED')
-      const ok = await lectureRecorder.start(body.lecture.id, 0, 0)
-      if (!ok) {
-        const err = lectureRecorder.getState().error
-        toast.error(err === 'MIC_DENIED' ? t('micDenied') : err === 'UNSUPPORTED' ? t('micUnsupported') : t('micFailed'))
-      }
-      router.push(`/lecture/${body.lecture.id}`)
-    } catch {
-      toast.error(t('createFailed'))
-      setStarting(false)
-    }
-  }
 
   const remove = async (id: string) => {
     if (!window.confirm(t('deleteConfirm'))) return

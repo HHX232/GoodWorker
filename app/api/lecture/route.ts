@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
     const user = await getLectureUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     if (!(await hasLectureAccess(user))) return vipRequired()
+    if (!isSttConfigured()) return NextResponse.json({ error: 'STT_UNAVAILABLE' }, { status: 503 })
     const body = await req.json().catch(() => ({}))
     const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim().slice(0, 200) : ''
     const lecture = await prisma.lectureNote.create({

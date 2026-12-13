@@ -1,6 +1,8 @@
 'use client'
 
 import {useState, useRef, type ReactNode} from 'react'
+import PromoVideo from './PromoVideo'
+import {useStartLecture} from '@/widgets/Lecture/LectureHome/useStartLecture'
 import {useLectureUpload} from '@/widgets/Lecture/LectureHome/LectureUpload'
 import {authLink} from '@/shared/lib/authReturn'
 import {useLocale} from 'next-intl'
@@ -141,34 +143,30 @@ const copy = {
 const noteCopy = {
   ru: {
     busy: 'Готовим конспект…',
-    file: 'Выбрать файлы',
-    hint: 'До 10 документов или одно аудио',
-    guest: 'До 10 документов · первый конспект бесплатно',
-    paid: 'После создания спишем оплату из кошелька',
+    file: 'Из файла',
+    hint: 'До 10 документов или живая аудиозапись',
+    guest: 'Один конспект из файла бесплатно без регистрации',
     login: 'Войти для новой загрузки'
   },
   en: {
     busy: 'Creating notes…',
     file: 'Upload documents',
-    hint: 'Up to 10 documents or one audio file',
-    guest: 'First summary free',
-    paid: 'Charged to your wallet after creation',
+    hint: 'Up to 10 documents or record live',
+    guest: 'One free file summary without signing up',
     login: 'Sign in to upload again'
   },
   zh: {
     busy: '生成中…',
     file: '上传文件',
-    hint: '最多10份文档或一段录音',
-    guest: '首次免费',
-    paid: '生成后从钱包扣费',
+    hint: '最多10份文档或实时录音',
+    guest: '无需注册，免费生成一次文件摘要',
     login: '登录后继续上传'
   },
   hi: {
     busy: 'नोट्स बन रहे हैं…',
     file: 'फ़ाइलें अपलोड करें',
-    hint: '10 दस्तावेज़ या एक ऑडियो',
-    guest: 'पहला सारांश मुफ़्त',
-    paid: 'बनने पर वॉलेट से भुगतान',
+    hint: '10 दस्तावेज़ या लाइव रिकॉर्डिंग',
+    guest: 'बिना पंजीकरण एक फ़ाइल का सारांश मुफ़्त',
     login: 'अपलोड करने के लिए लॉग इन करें'
   }
 }
@@ -180,14 +178,16 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
   const t = noteCopy[locale as keyof typeof noteCopy] ?? noteCopy.en
   const {signedIn, guestFileUsed} = access
   const {picker, used, busy, error, processFiles} = useLectureUpload(signedIn, guestFileUsed)
+  const router = useRouter()
+  const {start, starting, startingLabel} = useStartLecture(signedIn, () => router.push(authLink('/login', '/lecture')))
   const blocked = !signedIn && used
   return (
     <article
-      aria-busy={busy}
+      aria-busy={busy || starting}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault()
-        void processFiles(event.dataTransfer.files)
+        if (!starting) void processFiles(event.dataTransfer.files)
       }}
     >
       <div className={s.notes}>
@@ -205,21 +205,23 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
         accept='.pdf,.txt,.docx,.csv,.pptx,.md,audio/*,.m4a,.mp3,.wav'
         onChange={(event) => void processFiles(event.target.files)}
       />
-      {blocked ? (
-        <Link className={s.drop} href={authLink('/login', '/lecture')}>
-          {t.login}
-        </Link>
-      ) : (
-        <button className={s.drop} title={t.hint} disabled={busy} onClick={() => picker.current?.click()}>
-          <Upload size={19} />
-          <strong aria-live='polite'>{busy ? t.busy : t.file}</strong>
-          <small>{signedIn ? t.paid : t.guest}</small>
+      <section className={s.noteChoices}>
+        {blocked ? (
+          <Link className={s.drop} href={authLink('/login', '/lecture')}>
+            {t.login}
+          </Link>
+        ) : (
+          <button className={s.drop} title={t.hint} disabled={busy || starting} onClick={() => picker.current?.click()}>
+            <Upload size={23} />
+            <span aria-live='polite'>{busy ? t.busy : t.file}</span>
+          </button>
+        )}
+        <button className={s.recordNow} disabled={busy || starting} onClick={start}>
+          <Mic size={23} />
+          {starting ? startingLabel : labels.record}
         </button>
-      )}
-      <Link className={s.primary} href='/lecture'>
-        <Mic size={18} />
-        {labels.record}
-      </Link>
+      </section>
+      <small className={s.noteHint}>{signedIn || blocked ? t.hint : <strong>{t.guest}</strong>}</small>
       {error && <p role='alert'>{error}</p>}
     </article>
   )
@@ -300,7 +302,7 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
           <label className={s.subject}>
             <select aria-label={labels.subject} value={subject} onChange={(e) => setSubject(e.target.value)}>
               <option value=''>{labels.subject}</option>
-              {subjects.map((slug, i) => (
+              {subjects.map((slug) => (
                 <option key={slug} value={slug}>
                   {labels[slug]}
                 </option>
@@ -314,6 +316,9 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
         </article>
         <NotesCard labels={labels} access={access} />
         <QuizCard labels={labels} />
+      </div>
+      <div className={s.promo}>
+        <PromoVideo />
       </div>
       <h2>{labels.tools}</h2>
       <div className={s.showcase}>
