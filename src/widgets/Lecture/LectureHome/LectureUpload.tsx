@@ -1,6 +1,5 @@
 'use client'
 
-import {Wallet} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
 import Link from 'next/link'
 import {latestDraft, requestClaim, writeDraft} from '../Draft/storage'
@@ -26,10 +25,9 @@ async function audioPreview(file: File) {
 }
 
 export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
-  const [resumeId, setResumeId] = useState<string | null>(null)
   useEffect(() => {
     try {
-      setResumeId(latestDraft())
+      latestDraft() // Clean up expired drafts on return.
     } catch {}
   }, [])
   const picker = useRef<HTMLInputElement>(null)
@@ -110,11 +108,11 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       setError(e instanceof Error ? e.message : 'Не удалось обработать файл.')
     }
   }
-  return {picker, used, busy, error, resumeId, compression, setCompression, processFiles}
+  return {picker, used, busy, error, compression, setCompression, processFiles}
 }
 
 export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; guestFileUsed: boolean}) {
-  const {picker, used, busy, error, resumeId, compression, setCompression, processFiles} = useLectureUpload(
+  const {picker, used, busy, error, compression, setCompression, processFiles} = useLectureUpload(
     signedIn,
     guestFileUsed
   )
@@ -122,8 +120,7 @@ export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; gue
     <>
       {signedIn && (
         <label className={s.detailLevel}>
-          Какой конспект сделать?
-          <select value={compression} disabled={busy} onChange={(e) => setCompression(e.target.value)}>
+          <select aria-label="Подробность конспекта" value={compression} disabled={busy} onChange={(e) => setCompression(e.target.value)}>
             <option value='strong'>Краткий</option>
             <option value='medium'>С основными идеями</option>
             <option value='none'>Подробный</option>
@@ -151,25 +148,15 @@ export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; gue
         <strong>{busy ? 'Готовим конспект…' : 'Загрузить файлы'}</strong>
         <small>До 10 документов (PDF, DOCX, TXT, MD, CSV, PPTX) или одна аудиозапись</small>
       </button>
-      <small className={s.uploadNote}>
-        {signedIn ? (
-          <>
-            <Wallet size={15} aria-hidden />
-            Оплата из кошелька после создания конспекта
-          </>
-        ) : (
-          'Первый конспект бесплатно. До 10 страниц PDF, 20 000 знаков текста или 10 минут аудио.'
-        )}
-      </small>
+      {!signedIn && !used && (
+        <small className={s.uploadNote}>
+          Первый конспект бесплатно. До 10 страниц PDF, 20 000 знаков текста или 10 минут аудио.
+        </small>
+      )}
       {!signedIn && used && (
         <p>
           <Link href={authLink('/login', '/lecture')}>Войти</Link> или{' '}
           <Link href={authLink('/register', '/lecture')}>зарегистрироваться</Link> для следующей загрузки.
-        </p>
-      )}
-      {resumeId && (
-        <p>
-          <Link href={'/lecture/' + resumeId}>Продолжить редактирование черновика</Link>
         </p>
       )}
       {error && <p role='alert'>{error}</p>}

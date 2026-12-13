@@ -9,6 +9,7 @@ import {useLocale} from 'next-intl'
 import {useRouter} from 'next/navigation'
 import Link from 'next/link'
 import {
+  ArrowUpRight,
   CalendarDays,
   Video,
   Mic,
@@ -317,6 +318,23 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
         <NotesCard labels={labels} access={access} />
         <QuizCard labels={labels} />
       </div>
+      {locale === 'ru' && (
+        <nav className={s.exams} aria-label='Подготовка к ЦЭ и ЦТ'>
+          <h2>Нужен репетитор для <span>ЦЭ или ЦТ?</span></h2>
+          <div>
+            {(['math', 'russian', 'english', 'physics'] as const).map((slug) => (
+              <Link key={slug} href={'/teachers/' + slug}>
+                {slug === 'russian' ? 'Русский' : slug === 'english' ? 'Английский' : labels[slug]}
+                <ArrowUpRight size={16} aria-hidden />
+              </Link>
+            ))}
+            <Link href='/teachers' aria-label='Другое — все репетиторы'>
+              Другое
+              <ArrowUpRight size={16} aria-hidden />
+            </Link>
+          </div>
+        </nav>
+      )}
       <div className={s.promo}>
         <PromoVideo />
       </div>
