@@ -1,4 +1,6 @@
 import { HOME_COOKIE, homeGroup, homePreview } from '@/shared/lib/homeExperiment'
+import { getLocale } from 'next-intl/server'
+import { homeSubjects } from '@/shared/lib/seo/teacherSubjects'
 import { auth } from '../auth'
 import { cookies } from 'next/headers'
 import { PageActivity } from './PageActivity'
@@ -26,9 +28,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const params = await searchParams
   const jar = await cookies()
   const preview = homePreview(params.variant)
-  const showB = (preview ?? homeGroup(jar.get(HOME_COOKIE)?.value)) === 'b'
-  const signedIn = showB && !!(await auth())?.user?.id
-  const taskHome = showB && (preview === 'b' || !signedIn) ? {
+  const variant = preview ?? homeGroup(jar.get(HOME_COOKIE)?.value)
+  const showTasks = variant === 'b' || variant === 'c'
+  const signedIn = showTasks && !!(await auth())?.user?.id
+  const taskHome = showTasks && (preview || !signedIn) ? {
+    subjects: variant === 'c' ? await homeSubjects(await getLocale()).catch(() => []) : undefined,
     signedIn,
     guestFileUsed: jar.get('lecture-preview-used')?.value === '1',
   } : undefined

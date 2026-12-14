@@ -1697,3 +1697,24 @@ model SiteActivity {
   @@index([userId, id(sort: Desc)], map: "SiteActivity_userId_id_idx")
   @@index([createdAt], map: "SiteActivity_createdAt_idx")
 }
+
+/// Three-pass curriculum quiz. Guest access is bound to an HttpOnly cookie.
+/// For filed quizzes the associated LectureNote editor uses this same UUID.
+model TopicQuiz {
+  id        String   @id @default(uuid())
+  ownerId   String?
+  ownerRole Role?
+  guestHash String?
+  topic     String
+  level     String
+  count     Int
+  language  String
+  stage     String   @default("plan")
+  subject   String?
+  questions Json?
+  saveState String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}

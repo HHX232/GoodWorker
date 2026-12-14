@@ -1,4 +1,4 @@
-import { HOME_COOKIE, assignHome, homeGroup, homePercent, homePreview } from '@/shared/lib/homeExperiment'
+import { HOME_COOKIE, assignHome, homeGroup, homeEnabled, homePreview } from '@/shared/lib/homeExperiment'
 import { authLink, returnPath } from '@/shared/lib/authReturn'
 import { ONLY_TEACHERS_PAGES, PUBLICK_PAGES } from "@/shared/constants/pages/pages.constants"
 import { NextResponse } from "next/server"
@@ -33,7 +33,7 @@ export default auth((req) => {
     return response
   }
 
-  if (path === '/' && !isLoggedIn && req.method === 'GET' && homePercent() &&
+  if (path === '/' && !isLoggedIn && req.method === 'GET' && homeEnabled() &&
       !req.headers.has('next-router-prefetch') && req.headers.get('purpose') !== 'prefetch' &&
       !/bot|crawler|spider|preview|lighthouse/i.test(req.headers.get('user-agent') ?? '') &&
       !homeGroup(req.cookies.get(HOME_COOKIE)?.value)) {

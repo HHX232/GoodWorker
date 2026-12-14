@@ -1801,8 +1801,11 @@ function Divider() {
 }
 
 const TaskHome = dynamic(() => import('./TaskHome'))
+const StudyHome = dynamic(() => import('./StudyHome'))
 
-export default function LandingPage({ audience = null, fontClass, taskHome }: { taskHome?: {signedIn:boolean; guestFileUsed:boolean}; audience?: Audience | null; fontClass: string }) {
+export default function LandingPage({ audience = null, fontClass, taskHome }: { taskHome?: {signedIn: boolean; guestFileUsed: boolean; subjects?: {slug: string; name: string}[]}; audience?: Audience | null; fontClass: string }) {
+  const following = taskHome?.subjects ? (['posts'] as const) : taskHome ? (['teachers', 'posts'] as const)
+    : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo')
   const sections: Record<SectionId, React.ReactNode> = {
     promo: null,
     video: <VideoSection />,
@@ -1820,8 +1823,10 @@ export default function LandingPage({ audience = null, fontClass, taskHome }: { 
     <TeacherAppointmentBar />
     <div className={`${s.page} ${fontClass}`}>
       <div className={s.container}>
-        {taskHome ? <TaskHome sections={sections} access={taskHome} /> : <HeroSection key={audience ?? 'default'} audience={audience} />}
-        {(taskHome ? (['teachers', 'posts'] as const) : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo')).map(id => (
+        {taskHome?.subjects ? (
+          <StudyHome sections={sections} access={taskHome} subjects={taskHome.subjects} audience={audience} />
+        ) : taskHome ? <TaskHome sections={sections} access={taskHome} /> : <HeroSection key={audience ?? 'default'} audience={audience} />}
+        {following.map(id => (
           <Fragment key={id}>
             <Divider />
             {sections[id]}

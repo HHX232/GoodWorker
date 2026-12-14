@@ -168,9 +168,14 @@ const noteCopy = {
   }
 }
 
-type Access = {signedIn: boolean; guestFileUsed: boolean}
+export type Access = {signedIn: boolean; guestFileUsed: boolean}
 
-function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
+export function useTaskLabels() {
+  const locale = useLocale()
+  return copy[locale as keyof typeof copy] ?? copy.en
+}
+
+export function useNoteActions(access: Access) {
   const locale = useLocale()
   const t = noteCopy[locale as keyof typeof noteCopy] ?? noteCopy.en
   const {signedIn, guestFileUsed} = access
@@ -178,6 +183,11 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
   const router = useRouter()
   const {start, starting, startingLabel} = useStartLecture(signedIn, () => router.push(authLink('/login', '/lecture')))
   const blocked = !signedIn && used
+  return {picker, busy, error, processFiles, blocked, signedIn, start, starting, startingLabel, t}
+}
+
+function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
+  const {picker, busy, error, processFiles, blocked, start, starting, startingLabel, t} = useNoteActions(access)
   return (
     <article
       aria-busy={busy || starting}
@@ -224,7 +234,7 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
   )
 }
 
-function QuizCard({labels}: {labels: typeof copy.ru}) {
+export function useQuizFile(labels: typeof copy.ru) {
   const input = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const [file, setFile] = useState<File>()
@@ -241,6 +251,17 @@ function QuizCard({labels}: {labels: typeof copy.ru}) {
     setFile(valid ? next : undefined)
     setError(valid ? '' : labels.invalid)
   }
+  function open() {
+    if (!file) return input.current?.click()
+    stageTestFile(file)
+    router.push('/info-pdf-to-test?from=tasks')
+  }
+
+  return {input, file, error, accept, select, open, clear: () => setFile(undefined)}
+}
+
+function QuizCard({labels}: {labels: typeof copy.ru}) {
+  const {input, file, error, accept, select, open} = useQuizFile(labels)
   return (
     <article
       onDragOver={(e) => e.preventDefault()}
@@ -268,11 +289,7 @@ function QuizCard({labels}: {labels: typeof copy.ru}) {
       </button>
       <button
         className={s.primary}
-        onClick={() => {
-          if (!file) return input.current?.click()
-          stageTestFile(file)
-          router.push('/info-pdf-to-test?from=tasks')
-        }}
+        onClick={open}
       >
         {file ? labels.test : labels.choose}
       </button>
@@ -283,10 +300,8 @@ function QuizCard({labels}: {labels: typeof copy.ru}) {
 
 export default function TaskHome({sections, access}: {access: Access; sections: Record<SectionId, ReactNode>}) {
   const locale = useLocale()
-  const labels = copy[locale as keyof typeof copy] ?? copy.en
+  const labels = useTaskLabels()
   const [subject, setSubject] = useState('')
-  const [active, setActive] = useState(0)
-  const [id, , href] = tools[active]
   return (
     <div className={s.home}>
       <h1>
@@ -335,19 +350,27 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
         <PromoVideo />
       </div>
       <h2>{labels.tools}</h2>
-      <div className={s.showcase}>
-        <div className={s.tabs}>
-          {tools.map(([key, Icon], i) => (
-            <button key={key} aria-pressed={i === active} onClick={() => setActive(i)}>
-              <Icon size={21} />
-              {labels[key === 'pdf' ? 'quiz' : key]}
-            </button>
-          ))}
-        </div>
-        <div className={s.preview} data-tool={id} key={id}>
-          {sections[id]}
-          <Link href={href}>{labels.open} →</Link>
-        </div>
+      <ToolShowcase sections={sections} labels={labels} />
+    </div>
+  )
+}
+
+export function ToolShowcase({sections, labels}: {sections: Record<SectionId, ReactNode>; labels: typeof copy.ru}) {
+  const [active, setActive] = useState(0)
+  const [id, , href] = tools[active]
+  return (
+    <div className={s.showcase}>
+      <div className={s.tabs}>
+        {tools.map(([key, Icon], i) => (
+          <button key={key} aria-pressed={i === active} onClick={() => setActive(i)}>
+            <Icon size={21} />
+            {labels[key === 'pdf' ? 'quiz' : key]}
+          </button>
+        ))}
+      </div>
+      <div className={s.preview} data-tool={id} key={id}>
+        {sections[id]}
+        <Link href={href}>{labels.open} →</Link>
       </div>
     </div>
   )

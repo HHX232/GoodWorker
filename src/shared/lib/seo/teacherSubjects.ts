@@ -46,3 +46,21 @@ export const activeSubjects = cache(async () => {
   const visible = new Set(used.map(c => c.id))
   return subjects.filter(s => s.ids.some(id => visible.has(id))).map(({slug, title}) => ({slug, title}))
 })
+
+// Short labels for the homepage picker. Keep the same slugs and public listing
+// rules as the catalog, including the alias for mathematics.
+export async function homeSubjects(locale: string) {
+  const subjects = await activeSubjects()
+  const categories = await prisma.category.findMany({
+    where: {slug: {in: [...subjects.map(s => s.slug), 'mathematics']}},
+    select: {slug: true, translations: {where: {langCode: {in: [locale, 'ru']}}, select: {langCode: true, name: true}}},
+  })
+  const names = new Map(categories.map(c => [
+    c.slug === 'mathematics' ? 'math' : c.slug,
+    c.translations.find(t => t.langCode === locale)?.name || c.translations[0]?.name,
+  ]))
+  return subjects.flatMap(({slug}) => {
+    const name = names.get(slug)
+    return name ? [{slug, name}] : []
+  })
+}

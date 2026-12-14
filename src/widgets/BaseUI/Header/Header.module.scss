@@ -349,3 +349,13 @@
     background: #1a1c22;
   }
 }
+
+:global(body:has([data-study-home])) .home_inner {
+  max-width: 1264px;
+  > a:has(img:only-child) { line-height: 0; }
+  @media (min-width: 851px) {
+    padding-inline: 20px;
+    .logo_big { width: 172px; height: auto; }
+  }
+  .theme_btn { border-radius: 50%; }
+}

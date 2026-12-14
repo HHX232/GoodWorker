@@ -34,7 +34,7 @@ function Header() {
   const { isDark, toggleTheme } = useThemeCtx()
 
   const [utilitiesOpen, setUtilitiesOpen] = useState(false)
-  const isHome = pathname === '/'
+  const isHome = pathname === '/' || pathname === '/topic-quiz' || pathname.startsWith('/topic-quiz/')
   const isProfilePage = pathname.startsWith('/profile')
 
   // PDF → Test landing owns its own site-nav and a tall pinned-scroll hero; the global header
@@ -67,7 +67,7 @@ function Header() {
               </Link>
             ))}
           </nav>
-        ) : pathname === '/' ? (
+        ) : isHome ? (
           <HomeNavigation />
         ) : (
           <HeaderSearch />

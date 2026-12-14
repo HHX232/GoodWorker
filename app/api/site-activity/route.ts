@@ -1,7 +1,7 @@
 import { trackHome } from '@/shared/lib/homeMetrics'
 import { activityLabels } from '@/shared/lib/activityLabels'
 import { auth } from '../../../auth'
-import { recordSiteActivity } from '@/shared/lib/siteActivity'
+import { recordSiteActivity, SEED_EMAIL } from '@/shared/lib/siteActivity'
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   if (!body || typeof body.action !== 'string' || body.action === 'booking' || !Object.prototype.hasOwnProperty.call(activityLabels, body.action)) return new Response(null, {status: 400})
   const session = await auth()
+  if (session?.user?.email?.toLowerCase() === SEED_EMAIL) return new Response(null, {status: 204})
   const audience = ['student', 'teacher'].includes(body.audience) ? body.audience : ''
   const campaign = typeof body.campaign === 'string' && /^\d{1,15}$/.test(body.campaign) ? body.campaign : ''
   if (!session?.user && body.action === 'landing') await trackHome('view', campaign)

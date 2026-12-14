@@ -1,3 +1,4 @@
+import { withoutSeed } from '@/shared/lib/siteActivity'
 import { HomeResults } from './HomeResults'
 import { auth } from '../../../auth'
 import { prisma } from '@/shared/prisma/prisma'
@@ -20,6 +21,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
     prisma.$queryRaw<EventRow[]>`
       SELECT id, "createdAt", action, "userId" FROM "SiteActivity"
       WHERE (${user}::text IS NULL OR "userId" = ${user})
+      AND ${withoutSeed}
       AND left(action,6) <> 'home1_'
       AND (${category ?? null}::text IS NULL OR action = ${category ?? null})
       ORDER BY id DESC LIMIT ${user ? 20 : 500}
@@ -28,6 +30,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
       SELECT action, audience, campaign, count(*) AS total FROM "SiteActivity"
       WHERE "createdAt" >= now() - interval '24 hours'
       AND (${user}::text IS NULL OR "userId" = ${user})
+      AND ${withoutSeed}
       AND left(action,6) <> 'home1_'
       AND (${category ?? null}::text IS NULL OR action = ${category ?? null})
       GROUP BY action, audience, campaign ORDER BY action, total DESC

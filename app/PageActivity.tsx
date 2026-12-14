@@ -34,7 +34,7 @@ export function PageActivity({action, audience}: {action: 'landing' | 'catalog';
         kind = 'link'
         if (control.origin === location.origin) {
           const path = control.pathname.replace(/\/$/, '')
-          if (path === '/teachers') kind = 'tutors'
+          if (path === '/teachers' || path.startsWith('/teachers/')) kind = 'tutors'
           if (path === '/lecture') kind = 'lecture'
           if (path === '/files') kind = 'files'
           if (path === '/info-pdf-to-test') kind = 'pdf_test'

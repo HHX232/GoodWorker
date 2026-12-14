@@ -167,3 +167,19 @@
     .info, .skeletonText { display: none; }
   }
 }
+
+:global(body:has([data-study-home])) .compact[href='/login'] {
+  justify-content: center;
+  background: #221e31;
+  border-radius: 13px;
+  min-height: 42px;
+  padding: 8px 20px;
+  @media (max-width: 500px) { padding-inline: 12px; }
+  &:hover { background: #5c31ca; }
+  .info { display: block; min-width: max-content; }
+  .name { color: white; font-weight: 600; }
+  .avatarWrap, .username { display: none; }
+}
+:global(html.theme-dark body:has([data-study-home])) .compact[href='/login'] {
+  background: #7242db;
+}

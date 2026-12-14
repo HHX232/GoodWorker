@@ -287,3 +287,18 @@ $ease: cubic-bezier(.2, .8, .2, 1);
   .roles button[aria-pressed='true'] small { color: rgba(14, 14, 18, .55); }
   .thumb       { background: #e8eaf0; box-shadow: none; }
 }
+
+:global([data-study-home]) .block {
+  .eyebrow { display: none; }
+  .title { margin: 0; font-weight: 700; white-space: normal; }
+  .roll_in span { color: var(--purple); }
+  .badge, .thumb::after { background: var(--action); }
+  .ring_bar { stroke: var(--purple); }
+  @media (max-width: 900px) {
+    .title { font-size: 18px; line-height: 1.3; }
+    .roles small { display: none; }
+  }
+  @media (max-width: 450px) {
+    .roles button { white-space: normal; font-size: 13px; padding: 0 6px; gap: 4px; }
+  }
+}
