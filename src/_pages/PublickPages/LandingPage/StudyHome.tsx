@@ -185,7 +185,6 @@ function Notes({access}: {access: Access}) {
           <button type='button' onClick={start} disabled={working}>
             <Mic size={18} aria-hidden />
             {starting ? startingLabel : labels.record}
-            <small>VIP</small>
           </button>
         </div>
       </div>
