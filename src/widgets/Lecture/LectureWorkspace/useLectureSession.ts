@@ -1,5 +1,6 @@
 'use client'
 
+import { reachGoal } from '@/shared/lib/analytics'
 import type { Editor, JSONContent } from '@tiptap/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readDraft, writeDraft } from '../Draft/storage'
@@ -71,6 +72,18 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
   /** docVersion the editor's content is based on (edit links can save in between). */
   const docVersion = useRef(0)
   const refinedFor = useRef(false)
+  // Only count a finalization requested here, never a READY document opened from history.
+  const finishing = useRef<string | null>(null)
+  const reported = useRef<string | null>(null)
+  useEffect(() => {
+    if (lecture?.id !== lectureId || lecture.status !== 'READY' || finishing.current !== lectureId) return
+    finishing.current = null
+    if (reported.current === lectureId || !editorRef.current) return
+    const covered = coveredSeqs(editorRef.current)
+    if (!chunks.some(c => covered.has(c.seq) && c.text.trim())) return
+    reported.current = lectureId
+    reachGoal('gw_notes_created')
+  }, [lecture, lectureId, chunks])
   const autoStructureRef = useRef(autoStructure)
   useEffect(() => { autoStructureRef.current = autoStructure }, [autoStructure])
 
@@ -414,7 +427,10 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
       await flushSave()
       const res = await fetch(`/api/lecture/${lectureId}/finish`, { method: 'POST' })
       const data = await res.json().catch(() => ({}))
-      if (res.ok) setLecture(l => l && { ...l, status: data.status })
+      if (res.ok) {
+        if (data.status === 'FINALIZING') finishing.current = lectureId
+        setLecture(l => l && { ...l, status: data.status })
+      }
     } finally {
       setStopping(false)
     }
@@ -423,8 +439,9 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
   const finalize = useCallback(async () => {
     const res = await fetch(`/api/lecture/${lectureId}/finish`, { method: 'POST' })
     const data = await res.json().catch(() => ({}))
+    if (res.ok && data.status === 'FINALIZING' && lecture?.status === 'RECORDING') finishing.current = lectureId
     if (res.ok) { refinedFor.current = false; setLecture(l => l && { ...l, status: data.status }) }
-  }, [lectureId])
+  }, [lectureId, lecture?.status])
 
   // ── Final pass → refresh untouched AI sections with the big-model text ──
   const refineSections = useCallback(async () => {
