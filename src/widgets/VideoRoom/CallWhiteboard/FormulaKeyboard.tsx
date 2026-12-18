@@ -46,7 +46,7 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
   const [ready, setReady] = useState(false)
   const [isEmpty, setIsEmpty] = useState(!initialLatex?.trim())
   const [inserting, setInserting] = useState(false)
-  const [aiOpen, setAiOpen] = useState(false)
+  const promptRef = useRef<HTMLTextAreaElement>(null)
   const [aiPrompt, setAiPrompt] = useState('')
   const [generating, setGenerating] = useState(false)
   const [color, setColor] = useState(initialColor ?? (isDark ? '#ececec' : '#1e1e1e'))
@@ -57,9 +57,8 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
   // to gate opening the AI panel/photo modal, only INSUFFICIENT_BALANCE from the API does.
 
   useEffect(() => {
-    if (!autoOpenAi) return
-    setAiOpen(true)
-  }, [autoOpenAi])
+    if (autoOpenAi || !initialLatex) promptRef.current?.focus()
+  }, [autoOpenAi, initialLatex])
 
   useEffect(() => {
     let field: HTMLElement & { value: string; focus: () => void }
@@ -78,8 +77,10 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
       field.addEventListener('keydown', (e) => e.stopPropagation())
       containerRef.current.appendChild(field)
       fieldRef.current = field
-      field.focus()
-      window.mathVirtualKeyboard?.show()
+      if (initialLatex && !autoOpenAi && document.activeElement !== promptRef.current) {
+        field.focus()
+        window.mathVirtualKeyboard?.show()
+      }
       setReady(true)
     })
 
@@ -88,7 +89,7 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
       window.mathVirtualKeyboard?.hide()
       field?.remove()
     }
-  }, [initialLatex])
+  }, [initialLatex, autoOpenAi])
 
   const handleInsert = useCallback(async () => {
     const latex = fieldRef.current?.value?.trim()
@@ -126,13 +127,9 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
     }
   }, [inserting, onInsert, color])
 
-  const handleAiToggle = useCallback(() => {
-    setAiOpen(v => !v)
-  }, [])
-
   const handleGenerate = useCallback(async () => {
     const description = aiPrompt.trim()
-    if (!description || generating) return
+    if (!description || generating || !fieldRef.current) return
     setGenerating(true)
     try {
       const res = await fetch('/api/whiteboard/formula-ai', {
@@ -155,7 +152,6 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
         fieldRef.current.value = data.latex
         setIsEmpty(!data.latex?.trim())
       }
-      setAiOpen(false)
       setAiPrompt('')
     } catch (err) {
       console.error('[FormulaKeyboard] AI generate failed:', err)
@@ -179,18 +175,38 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
 
   return (
     <div className={styles.panel}>
-      <div className={styles.field} ref={containerRef} />
-
-      <div className={styles.aiRow}>
-        <button type="button" className={styles.aiToggle} onClick={handleAiToggle}>
-          <SparklesIcon />
-          {t('createWithAi')}
-        </button>
-        <button type="button" className={styles.aiToggle} onClick={handlePhotoToggle}>
-          <Camera size={14} />
-          {t('photoToFormula')}
-        </button>
+      <div className={styles.aiPanel}>
+        <label className={styles.aiLabel}>
+          <span><SparklesIcon /> {t('createWithAi')}</span>
+          <textarea
+            ref={promptRef}
+            className={styles.aiInput}
+            rows={2}
+            value={aiPrompt}
+            disabled={generating}
+            onChange={e => setAiPrompt(e.target.value)}
+            onKeyDown={e => {
+              e.stopPropagation()
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                handleGenerate()
+              }
+            }}
+            placeholder={t('descriptionPlaceholder')}
+            maxLength={200}
+          />
+        </label>
+        <div className={styles.aiRow}>
+          <button type="button" className={styles.aiGenerate} onClick={handleGenerate} disabled={!ready || !aiPrompt.trim() || generating}>
+            {generating ? '…' : t('generate')}
+          </button>
+          <button type="button" className={styles.aiToggle} onClick={handlePhotoToggle} disabled={!ready || generating}>
+            <Camera size={14} /> {t('photoToFormula')}
+          </button>
+        </div>
       </div>
+      <span className={styles.manual}>{t('manualFormula')}</span>
+      <div className={styles.field} ref={containerRef} />
       {photoModalOpen && (
         <FormulaPhotoModal
           roomName={roomName}
@@ -205,31 +221,6 @@ export function FormulaKeyboard({ initialLatex, initialColor, onInsert, onClose,
           onClose={() => setInsufficientBalance(null)}
         />
       )}
-      {aiOpen && (
-        <div className={styles.aiPanel}>
-          <input
-            className={styles.aiInput}
-            value={aiPrompt}
-            onChange={e => setAiPrompt(e.target.value)}
-            onKeyDown={e => {
-              e.stopPropagation()
-              if (e.key === 'Enter') handleGenerate()
-            }}
-            placeholder={t('descriptionPlaceholder')}
-            maxLength={200}
-            autoFocus
-          />
-          <button
-            type="button"
-            className={styles.aiGenerate}
-            onClick={handleGenerate}
-            disabled={!aiPrompt.trim() || generating}
-          >
-            {generating ? '…' : t('generate')}
-          </button>
-        </div>
-      )}
-
       {!ready && <div className={styles.loading}>{t('loadingKeyboard')}</div>}
       <div className={styles.colorRow}>
         {INK_PALETTE.map(swatch => (

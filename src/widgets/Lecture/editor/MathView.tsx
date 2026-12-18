@@ -11,6 +11,7 @@ import 'mathlive/static.css'
 
 export interface MathEditRequest {
   latex: string
+  position?: () => number | undefined
   apply: (latex: string) => void
   /** Open straight on the AI panel (the ✦ button). */
   ai?: boolean
@@ -64,7 +65,7 @@ export function MathView({ node, updateAttributes, editor, selected, getPos }: N
       const pos = getPos()
       if (typeof pos === 'number') { openMatrix(editor, pos); return }
     }
-    mathEditBus.open?.({ latex, ai, apply: next => updateAttributes({ latex: next }) })
+    mathEditBus.open?.({ latex, ai, position: getPos, apply: next => updateAttributes({ latex: next }) })
   }
 
   if (inline) {

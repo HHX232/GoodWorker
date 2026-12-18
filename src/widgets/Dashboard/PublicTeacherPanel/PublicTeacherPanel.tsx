@@ -88,7 +88,7 @@ export function PublicTeacherPanel({
     return tr?.name ?? cat.slug
   })
 
-  const memberSince = new Date(createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })
+  const memberSince = new Date(createdAt).toLocaleDateString(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' })
 
   const infos = [
     {

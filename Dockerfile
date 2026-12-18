@@ -12,6 +12,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+ARG NEXT_PUBLIC_ANALYTICS_TEST_MODE=false
 ENV NEXT_PUBLIC_APP_URL=https://goodworker.up.railway.app
 ENV NEXT_PUBLIC_API_URL_SECOND=https://goodworker.up.railway.app
 # inlined into the client bundle at build (folder cover photos, covers.ts)

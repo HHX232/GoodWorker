@@ -69,8 +69,36 @@ export async function saveLectureDocx(opts: {
   // is itself already running after one, where it just goes in the background.
   const index = async () => {
     const text = await extractText(bytes, file.name, DOCX_MIME).catch(() => null)
-    await prisma.tutorFile.update({ where: { id: file.id }, data: { contentText: text } }).catch(() => {})
+    await prisma.tutorFile.update({ where: { id: file.id, key }, data: { contentText: text } }).catch(() => {})
   }
   try { after(index) } catch { void index() }
   return { fileId: file.id, folderId: file.folderId, name: file.name, created: !existing }
+}
+
+/** «Конспекты уроков / Математика» — for the notification. */
+export async function folderPath(person: { id: string; role: 'STUDENT' | 'TEACHER' }, folderId: string): Promise<string> {
+  const folder = person.role === 'STUDENT'
+    ? await prisma.studentFolder.findUnique({ where: { id: folderId, studentId: person.id }, select: { name: true, ancestorIds: true } })
+    : await prisma.tutorFolder.findUnique({ where: { id: folderId, teacherId: person.id }, select: { name: true, ancestorIds: true } })
+  if (!folder) return ''
+  const up = person.role === 'STUDENT'
+    ? await prisma.studentFolder.findMany({ where: { id: { in: folder.ancestorIds }, studentId: person.id }, select: { id: true, name: true } })
+    : await prisma.tutorFolder.findMany({ where: { id: { in: folder.ancestorIds }, teacherId: person.id }, select: { id: true, name: true } })
+  const names = new Map(up.map(f => [f.id, f.name]))
+  return [...folder.ancestorIds.map(a => names.get(a) ?? ''), folder.name].filter(Boolean).join(' / ')
+}
+
+export async function lectureFileLocation(owner: { id: string; role: 'STUDENT' | 'TEACHER' }, fileId: string | null) {
+  if (!fileId) return null
+  const select = { name: true, folderId: true }
+  const student = owner.role === 'STUDENT'
+  const file = student
+    ? await prisma.studentFile.findUnique({ where: { id: fileId, studentId: owner.id }, select })
+    : await prisma.tutorFile.findUnique({ where: { id: fileId, teacherId: owner.id }, select })
+  if (!file) return null
+  const path = file.folderId ? await folderPath(owner, file.folderId) : ''
+  const query = new URLSearchParams()
+  if (student) query.set('tab', 'mine')
+  if (file.folderId) query.set('folder', file.folderId)
+  return { path: [path, file.name].filter(Boolean).join(' / '), href: '/files?' + query }
 }

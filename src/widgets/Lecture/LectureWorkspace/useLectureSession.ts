@@ -117,15 +117,40 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
     return () => { cancelled = true }
   }, [load, lectureId, guest])
 
+  const [fileRevision, setFileRevision] = useState(0)
+  const refreshFile = useCallback(() => setFileRevision(n => n + 1), [])
+  const loadedTitle = lecture?.title
+  // Check the background copy only after a save/import. Never replace an in-progress edit.
+  useEffect(() => {
+    if (guest || loadedTitle === undefined || saveState !== 'saved') return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const check = async (attempt: number) => {
+      const data = await fetch(`/api/lecture/${lectureId}/doc?file=1`, { cache: 'no-store' })
+        .then(res => res.ok ? res.json() : null).catch(() => null)
+      if (cancelled || !data || data.docVersion !== docVersion.current) return
+      if (data.location) setLecture(l => l && { ...l, location: data.location, fileId: data.fileId })
+      if (data.failed) toast.warning(t('fileSyncError'), { id: 'lecture-file-' + lectureId })
+      else if (!data.synced && attempt < 3) {
+        timer = setTimeout(() => check(attempt + 1), 6000 * (attempt + 1))
+        return
+      }
+      setLecture(l => l && l.title === loadedTitle ? { ...l, title: data.title, context: data.context, location: data.location, fileId: data.fileId } : l)
+    }
+    timer = setTimeout(() => check(0), 5500)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [guest, lectureId, loadedTitle, fileRevision, saveState, t])
+
   // ── Autosave ────────────────────────────────────────────
   /** Someone on the edit link saved a newer doc — show it (without echoing it back as a save). */
   const applyRemoteDoc = useCallback((doc: JSONContent | null, version: number) => {
     docVersion.current = version
+    refreshFile()
     const editor = editorRef.current
     if (!editor || !doc) return
     editor.commands.setContent(stripPending(doc) ?? { type: 'doc', content: [] }, { emitUpdate: false })
     try { localStorage.removeItem(localKey(lectureId)) } catch { /* storage unavailable */ }
-  }, [lectureId])
+  }, [lectureId, refreshFile])
 
   const flushSave = useCallback(async (keepalive = false) => {
     if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null }
@@ -457,9 +482,12 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
   const setContext = useCallback(async (patch: { subject?: string; topic?: string; subtopics?: string[] }) => {
     const res = await fetch(`/api/lecture/${lectureId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context: patch }) }).catch(() => null)
     const data = res?.ok ? await res.json().catch(() => null) : null
-    if (data?.lecture?.context) setLecture(l => l && { ...l, context: data.lecture.context })
+    if (data?.lecture?.context) {
+      setLecture(l => l && { ...l, context: data.lecture.context })
+      refreshFile()
+    }
     else toast.error(t('saveError'))
-  }, [lectureId, t])
+  }, [lectureId, t, refreshFile])
 
   const setTitle = useCallback(async (title: string) => {
     if (guest) {const draft=readDraft(lectureId);if(draft)writeDraft(lectureId,{...draft,title})}
@@ -492,7 +520,7 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
 
   return {
     lecture, chunks, tariff, access, isAdmin, sttConfigured, initialDoc, loadError,
-    saveState, flushSave, onDocChange, onEditorReady, editorRef,
+    saveState, flushSave, refreshFile, onDocChange, onEditorReady, editorRef,
     queued, issue, structuring, autoStructure, setAutoStructure, compression, setCompression, structureNow: () => structure(true), pendingRange,
     recorder, isRecordingHere, startRecording, stopRecording, stopping, finalize, refining,
     setKeepAudio, setLanguage, setTitle, setContext, reload: load, setShareToken,

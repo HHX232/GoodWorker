@@ -1,4 +1,4 @@
-import { HOME_COOKIE, homeGroup, homePreview } from '@/shared/lib/homeExperiment'
+import { HOME_AUDIENCE_COOKIE, HOME_PREVIEW_COOKIE, HOME_COOKIE, homeGroup, homePreview } from '@/shared/lib/homeExperiment'
 import { getLocale } from 'next-intl/server'
 import { homeSubjects } from '@/shared/lib/seo/teacherSubjects'
 import { auth } from '../auth'
@@ -27,16 +27,18 @@ export const metadata: Metadata = {
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
   const jar = await cookies()
-  const preview = homePreview(params.variant)
+  const explicit = homePreview(params.variant)
+  const preview = explicit ?? homePreview(jar.get(HOME_PREVIEW_COOKIE)?.value)
   const variant = preview ?? homeGroup(jar.get(HOME_COOKIE)?.value)
   const showTasks = variant === 'b' || variant === 'c'
   const signedIn = showTasks && !!(await auth())?.user?.id
-  const taskHome = showTasks && (preview || !signedIn) ? {
+  const taskHome = showTasks ? {
     subjects: variant === 'c' ? await homeSubjects(await getLocale()).catch(() => []) : undefined,
     signedIn,
     guestFileUsed: jar.get('lecture-preview-used')?.value === '1',
   } : undefined
-  const audience = parseAudience(params)
+  const previous = explicit ? undefined : jar.get(HOME_AUDIENCE_COOKIE)?.value
+  const audience = parseAudience(params) ?? (previous === 'teacher' || previous === 'student' || previous === 'newUser' ? previous : null)
   return (
     <>
       {!preview && <PageActivity action="landing" audience={audience} />}

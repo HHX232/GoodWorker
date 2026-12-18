@@ -297,6 +297,21 @@ $rec: #e11d48;
 .saveState { color: $faint; font-size: 12px; white-space: nowrap; }
 .saveError { color: $rec; }
 
+.fileLocation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  color: #534ab7;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  svg { flex: none; }
+  &:hover { text-decoration: underline; }
+  :global(html.theme-dark) & { color: #c8baff; }
+  @media print { display: none; }
+}
+
 .printTitle { display: none; }
 
 // ── Lecture context bar (subject › topic · subtopics) ──

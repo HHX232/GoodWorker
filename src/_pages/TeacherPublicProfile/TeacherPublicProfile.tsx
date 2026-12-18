@@ -1,11 +1,13 @@
 'use client'
 
+import { reachGoal } from '@/shared/lib/analytics'
+
 import { DashboardCenter } from '@/widgets/Dashboard/DashboardCenter/DashboardCenter'
 import { PublicReviewsSidebar } from '@/widgets/Dashboard/PublicReviewsSidebar/PublicReviewsSidebar'
 import { PublicTeacherPanel } from '@/widgets/Dashboard/PublicTeacherPanel/PublicTeacherPanel'
 import { ChessTutorBlock } from '@/widgets/Chess/Tutor/ChessTutorBlock'
 import { ProfileSubNav } from '@/shared/ui/ProfileSubNav/ProfileSubNav'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from './TeacherPublicProfile.module.scss'
 
 interface CategoryTranslation {
@@ -44,6 +46,13 @@ export function TeacherPublicProfile({
   studentCount, postCount, callCount, totalHours, categories, locale,
   bio, coverPhotoUrl, socialLinks, experiences, serviceLabels, identityConfirmed,
 }: Props) {
+  const lastViewed = useRef<string | null>(null)
+  useEffect(() => {
+    if (lastViewed.current === teacherId) return
+    lastViewed.current = teacherId
+    reachGoal('gw_tutor_profile')
+  }, [teacherId])
+
   useEffect(() => {
     const header = document.querySelector('header') as HTMLElement | null
     if (!header) return

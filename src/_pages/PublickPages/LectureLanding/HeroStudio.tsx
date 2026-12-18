@@ -20,7 +20,7 @@ const START_SECONDS = 41 * 60 + 7
  * graph and the answer land in the notes as fresh blocks. If nobody clicks,
  * the board is photographed on its own once the spoken part is written.
  */
-export function HeroStudio() {
+export function HeroStudio({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations('lectureLanding.hero')
   const chalk = t.raw('chalk') as string[]
   const spoken = t.raw('notes') as Block[]
@@ -77,60 +77,67 @@ export function HeroStudio() {
   const clock = `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
   const aiState = board === 'scanning' ? t('scanning') : boardShown ? t('ready') : recording ? t('writing') : t('paused')
 
+  const studio = (
+    <div className={s.studio}>
+      <div className={s.studioLeft}>
+        <div className={s.recCard}>
+          <button
+            type="button"
+            className={`${s.orbBtn} ${s.orbBig} ${recording ? s.orbRec : s.orbIdle}`}
+            onClick={() => setRecording(r => !r)}
+            aria-pressed={recording}
+            aria-label={recording ? t('pause') : t('resume')}
+          >
+            <i /><i /><b>{recording ? <PauseIcon size={20} fill="currentColor" /> : <MicIcon size={22} />}</b>
+          </button>
+          <div className={s.clock}>
+            <strong>{clock}</strong>
+            <small><span className={`${s.recDot} ${recording ? '' : s.recDotOff}`} aria-hidden />{recording ? t('recording') : t('paused')}</small>
+          </div>
+          <div className={`${s.wave} ${s.waveWide} ${recording && !reduced ? s.waveOn : ''}`} aria-hidden>
+            {Array.from({ length: 22 }, (_, i) => <span key={i} style={{ animationDelay: `${(i * 0.17) % 0.9}s` }} />)}
+          </div>
+        </div>
+
+        <div className={`${s.photo} ${s.photoCompact}`} role="img" aria-label={chalk.join('. ')}>
+          <div className={s.chalk}>{chalk.map((c, i) => <span key={i}>{c}</span>)}</div>
+          {board === 'scanning' && <><div className={s.flash} /><div className={s.scan} /></>}
+          {boardShown && <span className={s.photoDone}><CheckIcon size={13} /> {t('added')}</span>}
+        </div>
+        {embedded ? <button type="button" className={s.photoBtn} onClick={boardShown ? replay : snap} disabled={board === 'scanning' || reduced}>
+          {boardShown ? <RotateCcwIcon size={16} /> : <CameraIcon size={18} />}
+          {boardShown ? t('replay') : board === 'scanning' ? t('scanning') : t('snap')}
+        </button> : <Link href={LECTURE_HREF} className={s.photoBtn}>
+          <CameraIcon size={18} /> {board === 'scanning' ? t('scanning') : t('snap')}
+        </Link>}
+
+        {/* What the microphone hears right now — junk struck out, the notes are made from the rest. */}
+        <div className={s.heardCard} aria-live="off">
+          <div className={s.paneLabel}><MicIcon size={12} /> {t('heardTitle')}</div>
+          {heard.slice(0, heardCount).slice(-5).map((l, i, shown) => (
+            <p key={heardCount - shown.length + i} className={`${s.heardLine} ${l.noise ? s.noise : ''}`}>{l.v}</p>
+          ))}
+        </div>
+      </div>
+
+      <div className={s.studioNotes}>
+        <div className={s.notesHead}>
+          <span className={s.studioTitle}>{t('notesTitle')}</span>
+          <span className={`${s.aiChip} ${recording || board === 'scanning' ? '' : s.aiChipIdle}`}><SparklesIcon size={12} /> {aiState}</span>
+        </div>
+        {blocks.length
+          ? <DocBlocks blocks={blocks} fresh={fresh} />
+          : <p className={s.empty}>{t('empty')}</p>}
+        {!embedded && boardShown && !reduced && <button type="button" className={s.replay} onClick={replay}><RotateCcwIcon size={13} /> {t('replay')}</button>}
+      </div>
+    </div>
+  )
+  if (embedded) return <div className={s.embedded}>{studio}</div>
   return (
     <section className={s.hero}>
       <div className={`${s.wrap} ${s.heroGrid} ${s.heroWide}`}>
         <HeroCopy hint={t('hint')} />
-        <div className={s.studio}>
-          <div className={s.studioLeft}>
-            <div className={s.recCard}>
-              <button
-                type="button"
-                className={`${s.orbBtn} ${s.orbBig} ${recording ? s.orbRec : s.orbIdle}`}
-                onClick={() => setRecording(r => !r)}
-                aria-pressed={recording}
-                aria-label={recording ? t('pause') : t('resume')}
-              >
-                <i /><i /><b>{recording ? <PauseIcon size={20} fill="currentColor" /> : <MicIcon size={22} />}</b>
-              </button>
-              <div className={s.clock}>
-                <strong>{clock}</strong>
-                <small><span className={`${s.recDot} ${recording ? '' : s.recDotOff}`} aria-hidden />{recording ? t('recording') : t('paused')}</small>
-              </div>
-              <div className={`${s.wave} ${s.waveWide} ${recording && !reduced ? s.waveOn : ''}`} aria-hidden>
-                {Array.from({ length: 22 }, (_, i) => <span key={i} style={{ animationDelay: `${(i * 0.17) % 0.9}s` }} />)}
-              </div>
-            </div>
-
-            <div className={`${s.photo} ${s.photoCompact}`} role="img" aria-label={chalk.join('. ')}>
-              <div className={s.chalk}>{chalk.map((c, i) => <span key={i}>{c}</span>)}</div>
-              {board === 'scanning' && <><div className={s.flash} /><div className={s.scan} /></>}
-              {boardShown && <span className={s.photoDone}><CheckIcon size={13} /> {t('added')}</span>}
-            </div>
-            <Link href={LECTURE_HREF} className={s.photoBtn}>
-              <CameraIcon size={18} /> {board === 'scanning' ? t('scanning') : t('snap')}
-            </Link>
-
-            {/* What the microphone hears right now — junk struck out, the notes are made from the rest. */}
-            <div className={s.heardCard} aria-live="off">
-              <div className={s.paneLabel}><MicIcon size={12} /> {t('heardTitle')}</div>
-              {heard.slice(0, heardCount).slice(-5).map((l, i, shown) => (
-                <p key={heardCount - shown.length + i} className={`${s.heardLine} ${l.noise ? s.noise : ''}`}>{l.v}</p>
-              ))}
-            </div>
-          </div>
-
-          <div className={s.studioNotes}>
-            <div className={s.notesHead}>
-              <span className={s.studioTitle}>{t('notesTitle')}</span>
-              <span className={`${s.aiChip} ${recording || board === 'scanning' ? '' : s.aiChipIdle}`}><SparklesIcon size={12} /> {aiState}</span>
-            </div>
-            {blocks.length
-              ? <DocBlocks blocks={blocks} fresh={fresh} />
-              : <p className={s.empty}>{t('empty')}</p>}
-            {boardShown && !reduced && <button type="button" className={s.replay} onClick={replay}><RotateCcwIcon size={13} /> {t('replay')}</button>}
-          </div>
-        </div>
+        {studio}
       </div>
     </section>
   )

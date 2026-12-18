@@ -8,7 +8,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { formatClock } from '../LectureWorkspace/format'
 import { useStartLecture } from './useStartLecture'
-import { LectureExample } from './LectureExample'
+import { HeroStudio } from '@/_pages/PublickPages/LectureLanding/HeroStudio'
 import { LectureUpload } from './LectureUpload'
 import { authLink } from '@/shared/lib/authReturn'
 import styles from './LectureHome.module.scss'
@@ -77,7 +77,7 @@ export function LectureHome({ userId, guestFileUsed }: { userId: string | null; 
             <label className={styles.toggle}><input type="checkbox" checked={keepAudio} onChange={e=>setKeepAudio(e.target.checked)}/>{t('keepAudio')}</label>
           </details>}
         </div>
-        <LectureExample/>
+        <HeroStudio embedded />
       </section>
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="lecture-login">
         <h2 id="lecture-login">Войдите, чтобы записать лекцию</h2>

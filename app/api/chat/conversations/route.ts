@@ -1,3 +1,4 @@
+import { listedTeacher } from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import {
@@ -33,8 +34,7 @@ export async function GET() {
 }
 
 // POST /api/chat/conversations {otherId} — get-or-create the dialog between the
-// current user and `otherId`. Only allowed when a TeacherStudent link already
-// connects them (R18i.1) — chat never creates that relationship, only rides it.
+// current user and `otherId`. A profile enquiry opens only chat, never a TeacherStudent link.
 export async function POST(req: NextRequest) {
   try {
     const user = await getChatSessionUser()
@@ -47,7 +47,14 @@ export async function POST(req: NextRequest) {
     const { teacherId, studentId } = conversationIdsForPair(user, otherId)
 
     if (!(await hasTeacherStudentLink(teacherId, studentId))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      const enquiry = user.role === 'STUDENT' && body?.profileEnquiry === true && teacherId !== studentId &&
+        await prisma.teacher.findFirst({
+          where: { id: teacherId, ...listedTeacher, isBanned: false, services: { none: {
+            OR: [{ isPersonal: false }, { targetStudentId: null }, { targetStudentId: studentId }],
+          } } },
+          select: { id: true },
+        })
+      if (!enquiry) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const conversation = await prisma.conversation.upsert({

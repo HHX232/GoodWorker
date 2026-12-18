@@ -364,3 +364,12 @@ button.fileRow { cursor: pointer; }
   .final { background: #16171e; .cta { background: #e8eaf0; } }
   .stepNum { background: #e8eaf0; color: #14151c; }
 }
+
+.embedded {
+  min-width: 0;
+  .studio { box-shadow: 0 12px 36px rgba(30, 30, 36, .08); }
+  .studioNotes { min-height: 490px; }
+  .photoBtn { width: 100%; }
+  .notesHead { flex-wrap: wrap; }
+  @media (max-width: 720px) { .studioNotes { min-height: 0; } }
+}

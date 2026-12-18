@@ -1,5 +1,7 @@
 'use client'
 
+import { reachGoal } from '@/shared/lib/analytics'
+
 import {useEffect, useRef, useState} from 'react'
 import Link from 'next/link'
 import Select from '@mui/material/Select'
@@ -94,15 +96,13 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       if (!res.ok) throw Error(data.message || data.error || 'Не удалось обработать файл.')
       if (data.doc?.type !== 'doc' || !Array.isArray(data.doc.content)) throw Error('Не удалось открыть документ. Обновите страницу.')
       writeDraft(id, {
-        title: files
-          .map((item) => item.name)
-          .join(' · ')
-          .slice(0, 200),
+        title: '',
         doc: data.doc,
         chargedCents: data.chargedCents
       })
       if (signedIn) requestClaim(id)
       else setUsed(true)
+      reachGoal('gw_notes_created')
       router.push('/lecture/' + id)
     } catch (e) {
       lock.current = false

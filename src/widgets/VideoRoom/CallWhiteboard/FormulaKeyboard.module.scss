@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 360px;
+  width: 394px;
   max-width: calc(100vw - 32px);
   padding: 14px;
   background: #fff;
@@ -37,65 +37,49 @@
   flex-wrap: wrap;
 }
 
+.aiPanel {
+  padding: 12px;
+  background: #f3f1ff;
+  border: 1px solid #d5cef9;
+  border-radius: 10px;
+}
+.aiLabel {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+  span { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #46399d; }
+}
+.manual { margin-top: 4px; font-size: 13px; font-weight: 600; color: #475569; }
 .aiToggle {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: none;
+  padding: 8px;
+  background: transparent;
+  color: #46399d;
+  border: 0;
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, #534AB7 0%, #7C3AED 100%);
-  transition: background 0.15s ease;
-
-  &:hover {
-    background: linear-gradient(135deg, #4338CA 0%, #6D28D9 100%);
-  }
+  font-size: 13px;
+  &:hover { text-decoration: underline; }
 }
-
-.vipBadge {
-  margin-left: 2px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.25);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #FFD23C;
-}
-
-.aiPanel {
-  display: flex;
-  gap: 6px;
-}
-
 .aiInput {
-  flex: 1;
+  width: 100%;
   min-width: 0;
-  padding: 8px 12px;
+  resize: vertical;
+  padding: 10px 12px;
   border-radius: 8px;
-  border: 0.5px solid rgba(0, 0, 0, 0.1);
-  background: #F8F8FB;
+  border: 1px solid #aaa1dc;
+  background: white;
   color: #141416;
-  font-size: 12px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
-
-  &::placeholder {
-    color: #9a9488;
-  }
-
-  &:focus {
-    border-color: #534AB7;
-    background: #fff;
-  }
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  &::placeholder { color: #62617a; }
+  &:focus { outline: 2px solid #534ab7; outline-offset: 1px; }
 }
 
 .aiGenerate {
+  min-height: 40px;
   padding: 8px 14px;
   border-radius: 8px;
   border: none;
@@ -104,7 +88,7 @@
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
-  background: linear-gradient(135deg, #534AB7 0%, #7C3AED 100%);
+  background: #534ab7;
   transition: opacity 0.15s ease, transform 0.1s ease;
 
   &:hover:not(:disabled) {
@@ -151,6 +135,7 @@
 }
 
 .cancel, .insert {
+  min-height: 40px;
   padding: 8px 14px;
   border-radius: 8px;
   font-size: 13px;

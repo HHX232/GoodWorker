@@ -2,6 +2,7 @@ import { requireWalletBalance, type WalletUser } from '@/shared/lib/wallet/walle
 import { prisma } from '@/shared/prisma/prisma'
 import { MAX_FOLDER_DEPTH } from '@/shared/lib/tutorFiles/constants'
 import { callAI, hasAIProvider, parseJSON } from '@/lib/openrouter'
+import { matchSubjectFolder, subjectKey } from './filing'
 import { parseContext } from './context'
 
 // Lecture notes are filed by subject: «Конспекты лекций/<Предмет>». The
@@ -14,7 +15,7 @@ export function subjectFolderName(subject: string): string {
   return s ? s[0].toLocaleUpperCase('ru') + s.slice(1) : ''
 }
 
-export const sameSubject = (a: string, b: string) => subjectFolderName(a).toLocaleLowerCase('ru') === subjectFolderName(b).toLocaleLowerCase('ru')
+export const sameSubject = (a: string, b: string) => subjectKey(a) === subjectKey(b)
 
 /** The owner's lectures with their subject (only those that have one). */
 export async function lectureSubjects(ownerId: string, role: 'STUDENT' | 'TEACHER'): Promise<{ id: string; subject: string }[]> {
@@ -26,14 +27,14 @@ export async function lectureSubjects(ownerId: string, role: 'STUDENT' | 'TEACHE
 export async function subjectList(ownerId: string, role: 'STUDENT' | 'TEACHER'): Promise<string[]> {
   const seen = new Map<string, string>()
   for (const { subject } of await lectureSubjects(ownerId, role)) {
-    const key = subject.toLocaleLowerCase('ru')
+    const key = subjectKey(subject)
     if (!seen.has(key)) seen.set(key, subject)
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, 'ru'))
 }
 
 const MATCH_SYSTEM = `Ты следишь, чтобы в папках конспектов не появлялись дубликаты одного предмета. Дано название предмета и список существующих папок (id, название).
-Если предмет — это ТА ЖЕ учебная дисциплина, что одна из папок (другая формулировка, порядок слов, сокращение, опечатка; например «Линейная алгебра и геометрия» = «Линейная алгебра и аналитическая геометрия», «Матан» = «Математический анализ»), верни id этой папки.
+Если предмет — это ТА ЖЕ учебная дисциплина, что одна из папок (другая формулировка, порядок слов, сокращение, опечатка; например «Линейная алгебра и геометрия» = «Линейная алгебра и аналитическая геометрия», «Матан» = «Математический анализ», «Матанализ» = «Матанализ и геометрия»), верни id этой папки.
 Если дисциплина другая, пусть и родственная («Алгебра» ≠ «Геометрия», «Математический анализ» ≠ «Линейная алгебра»), или сомневаешься — верни null.
 Ответ — только JSON: {"id": "<id папки>" | null}`
 
@@ -55,17 +56,19 @@ async function similarFolderId(user: WalletUser | null, name: string, folders: {
 /**
  * Student: the folder a lecture of this subject goes to. A folder of theirs
  * already named after the subject (anywhere in their drive) is reused;
- * otherwise the AI checks the lectures folder for the same subject under another
+ * otherwise the AI checks the drive for the same subject under another
  * name («Линейная алгебра и геометрия» ≈ «…и аналитическая геометрия»), and only
  * then one is made. No subject → the lectures folder.
  */
 export async function studentSubjectFolder(studentId: string, lecturesFolderId: string, subject: string, callAuto = false): Promise<string> {
   const name = subjectFolderName(subject)
   if (!name) return lecturesFolderId
-  const existing = await prisma.studentFolder.findMany({ where: { studentId, name: { equals: name, mode: 'insensitive' } }, select: { id: true, parentId: true }, orderBy: { createdAt: 'asc' } })
-  const pick = existing.find(f => f.parentId === lecturesFolderId) ?? existing[0]
+  const folders = await prisma.studentFolder.findMany({
+    where: { studentId }, select: { id: true, name: true, parentId: true }, orderBy: { createdAt: 'asc' },
+  })
+  const pick = matchSubjectFolder(name, folders)
   if (pick) return pick.id
-  const siblings = await prisma.studentFolder.findMany({ where: { studentId, parentId: lecturesFolderId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 100 })
+  const siblings = folders.filter(f => f.id !== lecturesFolderId).slice(0, 300)
   const similar = await similarFolderId(callAuto ? null : { id: studentId, role: 'STUDENT' }, name, siblings)
   if (similar) return similar
   return (await prisma.studentFolder.create({ data: { studentId, parentId: lecturesFolderId, name, ancestorIds: [lecturesFolderId] } })).id
@@ -79,10 +82,10 @@ export async function studentSubjectFolder(studentId: string, lecturesFolderId: 
 export async function tutorSubjectFolder(teacherId: string, lecturesFolderId: string, subject: string, callAuto = false): Promise<string> {
   const name = subjectFolderName(subject)
   if (!name) return lecturesFolderId
-  const existing = await prisma.tutorFolder.findFirst({ where: { teacherId, parentId: lecturesFolderId, name: { equals: name, mode: 'insensitive' } }, select: { id: true } })
+  const siblings = await prisma.tutorFolder.findMany({ where: { teacherId, parentId: lecturesFolderId }, select: { id: true, name: true }, orderBy: { name: 'asc' } })
+  const existing = matchSubjectFolder(name, siblings)
   if (existing) return existing.id
-  const siblings = await prisma.tutorFolder.findMany({ where: { teacherId, parentId: lecturesFolderId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 100 })
-  const similar = await similarFolderId(callAuto ? null : { id: teacherId, role: 'TEACHER' }, name, siblings)
+  const similar = await similarFolderId(callAuto ? null : { id: teacherId, role: 'TEACHER' }, name, siblings.slice(0, 100))
   if (similar) return similar
   if (MAX_FOLDER_DEPTH < 2) return lecturesFolderId
   return (await prisma.tutorFolder.create({ data: { teacherId, parentId: lecturesFolderId, name, ancestorIds: [lecturesFolderId] } })).id

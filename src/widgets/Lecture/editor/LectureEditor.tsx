@@ -1,7 +1,7 @@
 'use client'
 
 import { compressImageForUpload } from '@/shared/helpers/compressImageForUpload'
-import { HIGHLIGHT_COLORS, TEXT_COLORS } from '@/shared/lib/lecture/markdownToDoc'
+import { HIGHLIGHT_COLORS, TEXT_COLORS, markdownToBlocks } from '@/shared/lib/lecture/markdownToDoc'
 import type { Editor, JSONContent } from '@tiptap/core'
 import Highlight from '@tiptap/extension-highlight'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -122,7 +122,7 @@ export function LectureEditor({ lectureId, initialDoc, editable, canUseAi, onRea
   })
 
   useEffect(() => { if (editor) onReady(editor) }, [editor, onReady])
-  useEffect(() => { editor?.setEditable(editable) }, [editor, editable])
+  useEffect(() => { editor?.setEditable(editable, false) }, [editor, editable])
 
   const [matrixReq, setMatrixReq] = useState<MatrixEditRequest | null>(null)
   useEffect(() => {
@@ -177,6 +177,7 @@ export function LectureEditor({ lectureId, initialDoc, editable, canUseAi, onRea
 
   const openAsk = (preset?: string) => {
     if (!canUseAi) { toast.error(t('vipOnly')); return }
+    if (!selectionText().trim()) { toast.message(t('selectTextFirst')); return }
     const sel = window.getSelection()
     const rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null
     const { id, selection, context } = markSelection()
@@ -270,16 +271,19 @@ export function LectureEditor({ lectureId, initialDoc, editable, canUseAi, onRea
       {editable && (
         <BubbleMenu
           editor={editor}
+          appendTo={() => document.body}
           className={styles.menu}
           options={{
+            strategy: 'fixed',
+            scrollTarget: editor.view.dom.closest<HTMLElement>('[data-lecture-scroll]') ?? window,
             placement: 'bottom-start',
             offset: 8,
-            flip: true,
-            shift: { padding: 8 },
+            flip: { padding: 8 },
+            shift: { padding: 8, crossAxis: true },
             // Never taller than the room left on screen — the menu scrolls inside instead.
-            size: { padding: 8, apply: ({ availableHeight, elements }) => { elements.floating.style.maxHeight = `${Math.max(180, Math.min(520, availableHeight))}px` } },
+            size: { padding: 8, apply: ({ availableHeight, elements }) => { elements.floating.style.maxHeight = `${Math.max(0, Math.min(520, availableHeight))}px` } },
           }}
-          shouldShow={({ editor: e, state: s }) => !s.selection.empty && e.isEditable && !ask && !e.isActive('mathInline') && !e.isActive('mathBlock') && !e.isActive('lecturePhoto') && !e.isActive('boardBlock')}
+          shouldShow={({ editor: e, state: s }) => !s.selection.empty && !!docText(s.doc, s.selection.from, s.selection.to).trim() && e.isEditable && !ask && !e.isActive('mathInline') && !e.isActive('mathBlock') && !e.isActive('lecturePhoto') && !e.isActive('boardBlock')}
         >
           <div className={styles.menuSection}>{t('menuActions')}</div>
           {canUseAi && <>
@@ -347,7 +351,17 @@ export function LectureEditor({ lectureId, initialDoc, editable, canUseAi, onRea
           initial={formula.latex}
           startWithAi={formula.ai}
           context={docText(editor.state.doc, editor.state.selection.from - 1200, editor.state.selection.to + 600)}
-          onApply={formula.apply}
+          onApply={(latex, explanation) => {
+            const pos = formula.position?.()
+            if (formula.position && pos === undefined) { toast.message(t('photoTargetGone')); return }
+            formula.apply(latex)
+            if (!explanation) return
+            const node = pos === undefined ? null : editor.state.doc.nodeAt(pos)
+            const at = pos !== undefined && node?.isBlock
+              ? pos + node.nodeSize
+              : afterBlock(editor, pos ?? editor.state.selection.to)
+            editor.chain().focus().insertContentAt(at, markdownToBlocks(explanation)).run()
+          }}
           onClose={() => setFormula(null)}
         />
       )}

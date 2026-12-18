@@ -1,3 +1,6 @@
+// Explicit previews must survive navigation without changing the experiment cohort.
+export const HOME_PREVIEW_COOKIE = 'gw-home-preview'
+export const HOME_AUDIENCE_COOKIE = 'gw-home-audience'
 export const HOME_COOKIE = 'gw-home-v1'
 
 export function homePreview(value: string | string[] | undefined) {

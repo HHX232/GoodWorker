@@ -157,6 +157,18 @@ export default function VideoCallPage({ userName, autoJoinRoom, roomId, ownerIde
   const t = useTranslations('VideoCall')
   const tc = useTranslations('chess.call')
   const router = useRouter()
+  const pageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const page = pageRef.current
+    if (!page) return
+    const measure = () => page.style.setProperty('--call-top', `${Math.max(0, page.getBoundingClientRect().top + window.scrollY)}px`)
+    const header = document.querySelector('header')
+    const observer = new ResizeObserver(measure)
+    if (header) observer.observe(header)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
+  }, [])
   const [roomName] = useState(autoJoinRoom ?? '')
   const [layout, setLayout] = useState<Layout>('pip')
   const [mainSpeaker, setMainSpeaker] = useState<string>(ownerIdentity ?? userName)
@@ -1392,43 +1404,52 @@ useEffect(() => {
         {/* Center: media controls */}
         <div className={styles.cbGroupCenter}>
           {room.videoDevices.length > 1 && (
-            <button className={styles.cbRound} onClick={handleSwitchCamera} data-tip={t('switchCamTooltip')}>
+            <button className={`${styles.cbRound} ${styles.extraCamera}`} onClick={handleSwitchCamera} data-tip={t('switchCamTooltip')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
                 <path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
               </svg>
+              {t('short_flip')}
             </button>
           )}
           <button
             className={`${styles.cbRound} ${!room.micEnabled ? styles.cbRoundOff : ''}`}
             onClick={toggleMic}
+            aria-pressed={room.micEnabled}
             data-tip={room.micEnabled ? t('micTooltipOn') : t('micTooltipOff')}
           >
             {room.micEnabled ? <IconMicOn /> : <IconMicOff />}
+            {t('short_mic')}
           </button>
           <button
             className={`${styles.cbRound} ${!room.camEnabled ? styles.cbRoundOff : ''}`}
             onClick={toggleCam}
+            aria-pressed={room.camEnabled}
             data-tip={room.camEnabled ? t('camTooltipOn') : t('camTooltipOff')}
           >
             {room.camEnabled ? <IconCam /> : <IconCamOff />}
+            {t('short_cam')}
           </button>
-          <button className={styles.cbRound} onClick={handleReloadCamera} data-tip={t('reloadCamTooltip')}>
+          <button className={`${styles.cbRound} ${styles.extraCamera}`} onClick={handleReloadCamera} data-tip={t('reloadCamTooltip')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>
             </svg>
+            {t('short_resetCam')}
           </button>
           <button
             className={`${styles.cbRound} ${screenShareEnabled ? styles.cbRoundActive : ''}`}
             onClick={handleToggleScreenShare}
+            aria-pressed={screenShareEnabled}
             data-tip={screenShareEnabled ? t('screenShareStopTooltip') : t('screenShareTooltip')}
           >
             {screenShareEnabled ? <IconScreenShareOff /> : <IconScreenShare />}
+            {t('short_screen')}
           </button>
-          <button ref={moreBtnRef} className={styles.cbMore} onClick={() => setShowMore(true)} aria-label="Ещё">
+          <button ref={moreBtnRef} className={styles.cbMore} onClick={() => setShowMore(true)} aria-label={t('short_more')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
               <circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>
             </svg>
+            {t('short_more')}
           </button>
         </div>
 
@@ -1456,7 +1477,7 @@ useEffect(() => {
           </button>
           <button className={styles.cbEnd} onClick={leaveRoom} data-tip={t('leaveTooltip')}>
             <IconPhone />
-            {t('leave')}
+            {t('short_leave')}
           </button>
         </div>
       </div>
@@ -1466,7 +1487,10 @@ useEffect(() => {
         <div className={styles.moreSheetBackdrop} onClick={e => { if (e.target === e.currentTarget) setShowMore(false) }}>
           <div className={styles.moreSheet}>
             <div className={styles.moreGrip} />
-            <div className={styles.moreSheetTitle}>Ещё действия</div>
+            <div className={styles.moreSheetTitle}>{t('short_more')}</div>
+            <button className={styles.moreItem} onClick={() => { setShowMore(false); shareLink() }}><IconLink /> {t('linkTooltip')}</button>
+            {room.videoDevices.length > 1 && <button className={styles.moreItem} onClick={() => { setShowMore(false); handleSwitchCamera() }}>{t('switchCam')}</button>}
+            <button className={styles.moreItem} onClick={() => { setShowMore(false); handleReloadCamera() }}>{t('reloadCamTooltip')}</button>
             {isOwner && !callTest && (
               <>
                 <button className={styles.moreItem} onClick={() => { setShowMore(false); openTestPicker() }}>
@@ -1533,7 +1557,7 @@ useEffect(() => {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className={styles.page}>
+    <div ref={pageRef} className={styles.page}>
       {!room.connected ? (
         <div className={styles.lobby}>
           <div className={styles.lobbyCard}>

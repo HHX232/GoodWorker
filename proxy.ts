@@ -1,4 +1,5 @@
-import { HOME_COOKIE, assignHome, homeGroup, homeEnabled, homePreview } from '@/shared/lib/homeExperiment'
+import { parseAudience } from '@/_pages/PublickPages/LandingPage/audience'
+import { HOME_AUDIENCE_COOKIE, HOME_PREVIEW_COOKIE, HOME_COOKIE, assignHome, homeGroup, homeEnabled, homePreview } from '@/shared/lib/homeExperiment'
 import { authLink, returnPath } from '@/shared/lib/authReturn'
 import { ONLY_TEACHERS_PAGES, PUBLICK_PAGES } from "@/shared/constants/pages/pages.constants"
 import { NextResponse } from "next/server"
@@ -27,23 +28,21 @@ export default auth((req) => {
   const role = session?.user?.role
 
   const variants = req.nextUrl.searchParams.getAll('variant')
-  if (path === '/' && variants.length === 1 && homePreview(variants[0])) {
-    const response = NextResponse.next()
-    response.headers.set('Cache-Control', 'private, no-store')
-    return response
-  }
-
-  if (path === '/' && !isLoggedIn && req.method === 'GET' && homeEnabled() &&
-      !req.headers.has('next-router-prefetch') && req.headers.get('purpose') !== 'prefetch' &&
-      !/bot|crawler|spider|preview|lighthouse/i.test(req.headers.get('user-agent') ?? '') &&
-      !homeGroup(req.cookies.get(HOME_COOKIE)?.value)) {
-    const assignment = assignHome()
-    req.cookies.set(HOME_COOKIE, assignment)
+  if (path === '/' && req.method === 'GET' && !req.headers.has('next-router-prefetch') &&
+      req.headers.get('purpose') !== 'prefetch' &&
+      !/bot|crawler|spider|preview|lighthouse/i.test(req.headers.get('user-agent') ?? '')) {
+    const preview = variants.length === 1 ? homePreview(variants[0]) : undefined
+    const audience = parseAudience(Object.fromEntries(req.nextUrl.searchParams))
+    const assign = !isLoggedIn && !preview && !homePreview(req.cookies.get(HOME_PREVIEW_COOKIE)?.value) &&
+      homeEnabled() && !homeGroup(req.cookies.get(HOME_COOKIE)?.value)
+    const assignment = assign ? assignHome() : undefined
+    if (assignment) req.cookies.set(HOME_COOKIE, assignment)
     const response = NextResponse.next({ request: { headers: req.headers } })
-    response.cookies.set(HOME_COOKIE, assignment, {
-      path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production',
-      maxAge: 30 * 86400,
-    })
+    const options = { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } as const
+    if (assignment) response.cookies.set(HOME_COOKIE, assignment, { ...options, maxAge: 30 * 86400 })
+    if (preview) response.cookies.set(HOME_PREVIEW_COOKIE, preview, options)
+    if (audience) response.cookies.set(HOME_AUDIENCE_COOKIE, audience, options)
+    else if (preview) response.cookies.delete(HOME_AUDIENCE_COOKIE)
     response.headers.set('Cache-Control', 'private, no-store')
     return response
   }

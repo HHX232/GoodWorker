@@ -296,6 +296,9 @@ $aiSoft: #f5f0ff;
 
 // ── Selection actions menu (Scribe-style) ──
 .menu {
+  z-index: 1103;
+  overscroll-behavior: contain;
+  max-width: calc(100vw - 16px);
   width: 248px;
   max-height: 520px;
   overflow-y: auto;
@@ -359,7 +362,7 @@ $aiSoft: #f5f0ff;
 // ── Ask AI side-by-side panel (reference 2) ──
 .askPanel {
   position: fixed;
-  z-index: 1100;
+  z-index: 1104;
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   overflow-y: auto;
@@ -412,6 +415,13 @@ $aiSoft: #f5f0ff;
 
 .askForm { display: flex; gap: 8px; }
 
+.aiPanel > .aiInput {
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  &::placeholder { color: #67647a; }
+}
 .aiInput {
   flex: 1;
   min-width: 0;
@@ -528,7 +538,7 @@ $aiSoft: #f5f0ff;
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 1104;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -667,7 +677,7 @@ $aiSoft: #f5f0ff;
 }
 
 .aiResultMath { text-align: center; font-size: 1.2em; overflow-x: auto; }
-.aiExplain { margin: 8px 0 0; color: #4c1d95; font-size: 14px; line-height: 1.5; }
+.aiExplain { margin: 0 0 10px; color: #4c1d95; font-size: 14px; line-height: 1.5; }
 
 // ── Photo dialogs ──
 .photoDialog { width: min(560px, 100%); }

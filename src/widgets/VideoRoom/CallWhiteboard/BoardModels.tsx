@@ -1,3 +1,4 @@
+import {useTranslations} from 'next-intl'
 import React, {useEffect, useRef, useState} from 'react'
 import toolbar from './CallWhiteboard.module.scss'
 import {topics, Diagram, type Topic} from './MathTopics'
@@ -179,13 +180,14 @@ export function BoardModels({
     start(edit ? {model, id: selected?.id} : table ? {model: {kind: 'grid', p: defaults}} : {})
     dialog.current?.showModal()
   }
+  const t = useTranslations('whiteboard.toolbar')
   return (
     <>
       {!collapsed && (
         <>
           {' '}
           <button type='button' className={toolbar.formulaButton} aria-label='Математика' onClick={() => open()}>
-            <Compass size={20} />
+            <Compass size={20} /><span>{t('models')}</span>
           </button>
           <button
             type='button'
@@ -193,11 +195,11 @@ export function BoardModels({
             aria-label='Таблица'
             onClick={() => open(false, true)}
           >
-            <Table2 size={20} />
+            <Table2 size={20} /><span>{t('tableTool')}</span>
           </button>
           {model && !selected?.locked && (
             <button aria-label='Изменить модель' className={toolbar.formulaButton} onClick={() => open(true)}>
-              <Pencil size={16} />
+              <Pencil size={16} /><span>{t('editModel')}</span>
             </button>
           )}
         </>

@@ -141,6 +141,7 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
       }
       if (save) {
         const data = await res.json()
+        s.refreshFile()
         toast.success(t(data.audio === 'pending' ? 'savedToFilesAudio' : 'savedToFiles'), { action: { label: t('openFiles'), onClick: () => { window.location.href = data.where === 'drive' ? `/files?tab=mine&folder=${data.file.folderId ?? ''}` : `/files?folder=${data.file.folderId ?? ''}` } } })
       } else {
         const blob = await res.blob()
@@ -331,7 +332,7 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
         </aside>
 
         {/* ── Centre: the document ── */}
-        <main className={styles.center}>
+        <main data-lecture-scroll className={styles.center}>
           <div className={`${styles.docCard} ${styles.printArea}`}>
             <div className={styles.docHead}>
               <span className={styles.crumb}>{t('crumb')}</span>
@@ -349,6 +350,11 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
                 {s.saveState === 'saving' ? t('saving') : s.saveState === 'dirty' ? t('unsaved') : s.saveState === 'error' ? t('saveError') : guest ? 'Черновик в браузере' : t('saved')}
               </span>
             </div>
+            {lecture.location && (
+              <Link className={styles.fileLocation} href={lecture.location.href}>
+                <FolderInputIcon size={15} /> {t('inFiles')} / {lecture.location.path}
+              </Link>
+            )}
             {!guest && <ContextBar raw={lecture.context} onSave={s.setContext} editable />}
             <h1 className={styles.printTitle}>{lecture.title || t('untitled')}</h1>
             <LectureEditor lectureId={lectureId} initialDoc={s.initialDoc as never} editable canUseAi={canUseAi} onReady={onReady} onChange={s.onDocChange} />

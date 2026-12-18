@@ -60,9 +60,9 @@ export function AskAiPanel({ lectureId, target, onApply, onCancel }: Props) {
       const width = Math.min(640, vw - 32)
       const height = el.offsetHeight
       const left = Math.min(Math.max(16, target.rect.left), vw - width - 16)
-      const below = target.rect.bottom + 12
+      const below = Math.max(16, target.rect.bottom + 12)
       const above = target.rect.top - 12 - height
-      const top = below + height <= vh - 16 ? below : above >= 16 ? above : Math.max(16, vh - height - 16)
+      const top = below + height <= vh - 16 ? below : above >= 16 && above + height <= vh - 16 ? above : Math.max(16, vh - height - 16)
       setPos(p => (p && p.top === top && p.left === left ? p : { top, left }))
     }
     place()
@@ -75,6 +75,7 @@ export function AskAiPanel({ lectureId, target, onApply, onCancel }: Props) {
   const run = async (text: string, after = insertAfter) => {
     const instr = text.trim()
     if (!instr || busy) return
+    if (!target.selection.trim()) { toast.message(t('selectTextFirst')); return }
     lastInstruction.current = instr
     setBusy(true)
     try {

@@ -17,6 +17,7 @@ import type { Metadata } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages } from 'next-intl/server'
 import { Roboto } from 'next/font/google'
+import { analyticsTestMode } from '@/shared/lib/analyticsMode'
 import CookieConsent from './CookieConsent'
 
 
@@ -53,13 +54,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const testMode = analyticsTestMode()
   const locale = await getLocale()
   const messages = await getMessages()
   return (
-    <html lang={locale} translate="no">
+    <html data-analytics-test={testMode || undefined} lang={locale} translate="no">
       <body className={`${robotoSans.variable} `}>
         <NextIntlClientProvider messages={messages}>
-          <CookieConsent />
+          <CookieConsent testMode={testMode} />
           <SiteVisit />
           <DefaultProvider>
             <Header />

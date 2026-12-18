@@ -38,7 +38,7 @@ export function openMatrix(editor: Editor, pos: number | null): void {
     },
     onEditAsFormula: node && pos !== null
       ? () => mathEditBus.open?.({
-          latex,
+          latex, position: () => pos,
           apply: next => editor.chain().command(({ tr }) => { tr.setNodeMarkup(pos, undefined, { ...tr.doc.nodeAt(pos)?.attrs, latex: next }); return true }).run(),
         })
       : undefined,

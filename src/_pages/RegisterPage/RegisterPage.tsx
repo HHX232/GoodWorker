@@ -6,7 +6,7 @@ import { authLink } from '@/shared/lib/authReturn'
 import { InputOtp, TextInputUI } from '@/shared/ui/inputs'
 import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import { GradeSelect, type GradeValue } from '@/shared/ui/inputs/GradeSelect/GradeSelect'
-import { pushDataLayerEvent } from '@/shared/lib/analytics'
+import { pushDataLayerEvent, reachGoal } from '@/shared/lib/analytics'
 import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
 import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -161,6 +161,7 @@ export default function RegisterPage({ target, teacher }: { target: string; teac
         return
       }
 
+      reachGoal(role === 'Teacher' ? 'gw_teacher_registered' : 'gw_student_registered')
       pushDataLayerEvent('registration_complete', {user_type: role === 'Teacher' ? 'teacher' : 'student'})
 
       // sign in right after registration

@@ -14,6 +14,7 @@ export interface LectureDto {
   chargedCents: number
   costKopecks: number
   fileId: string | null
+  location?: { path: string; href: string } | null
   /** Public links (owner only sees these): /lecture/shared/<token>. */
   shareViewToken: string | null
   shareEditToken: string | null

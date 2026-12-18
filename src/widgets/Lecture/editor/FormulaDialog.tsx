@@ -20,7 +20,7 @@ interface Props {
   initial: string
   context: string
   startWithAi?: boolean
-  onApply: (latex: string) => void
+  onApply: (latex: string, explanation?: string) => void
   onClose: () => void
 }
 
@@ -52,6 +52,7 @@ export function FormulaDialog({ lectureId, canUseAi, initial, context, startWith
       el.value = initial
       el.setAttribute('style', 'width:100%;font-size:28px;border:none;background:transparent;outline:none;')
       el.addEventListener('input', () => setCurrent(el?.value ?? ''))
+      el.addEventListener('input', () => setResult(null))
       holder.current.appendChild(el)
       field.current = el
       if (!startWithAi) el.focus()
@@ -71,6 +72,7 @@ export function FormulaDialog({ lectureId, canUseAi, initial, context, startWith
   }, [onClose])
 
   const run = async (m: Mode, photo?: File) => {
+    if (busy) return
     if (!canUseAi) { toast.error(t('vipOnly')); return }
     const latex = field.current?.value ?? current
     if ((m === 'describe' || m === 'edit') && !instruction.trim()) { toast.message(t('formulaAiNeedText')); return }
@@ -87,6 +89,7 @@ export function FormulaDialog({ lectureId, canUseAi, initial, context, startWith
       const res = await fetch(`/api/lecture/${lectureId}/formula`, { method: 'POST', body: form })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error ?? 'AI_FAILED')
+      if (field.current && field.current.value !== latex) return
       setResult({ latex: data.latex, explanation: data.explanation ?? '' })
     } catch (e) {
       // No money on the balance: the page's InsufficientBalanceModal says so — nothing more here.
@@ -137,7 +140,7 @@ export function FormulaDialog({ lectureId, canUseAi, initial, context, startWith
           <div className={styles.aiPanel}>
             <div className={styles.modeRow} role="tablist">
               {modes.map(m => (
-                <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={`${styles.modeTab} ${mode === m.id ? styles.modeTabOn : ''}`} onClick={() => { setMode(m.id); setResult(null) }}>
+                <button key={m.id} disabled={busy} type="button" role="tab" aria-selected={mode === m.id} className={`${styles.modeTab} ${mode === m.id ? styles.modeTabOn : ''}`} onClick={() => { setMode(m.id); setResult(null) }}>
                   {m.icon} {m.label}
                 </button>
               ))}
@@ -145,6 +148,7 @@ export function FormulaDialog({ lectureId, canUseAi, initial, context, startWith
             {mode !== 'explain' && (
               <input
                 className={styles.aiInput}
+                aria-label={modes.find(m => m.id === mode)?.label}
                 value={instruction}
                 onChange={e => setInstruction(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && mode !== 'photo') run(mode) }}
@@ -154,12 +158,18 @@ export function FormulaDialog({ lectureId, canUseAi, initial, context, startWith
             <div className={styles.aiRow}>
               {mode === 'photo'
                 ? <button type="button" className={`${styles.btn} ${styles.aiBtn}`} disabled={busy} onClick={() => photoInput.current?.click()}><CameraIcon size={15} /> {busy ? t('aiThinking') : t('formulaTakePhoto')}</button>
-                : <button type="button" className={`${styles.btn} ${styles.aiBtn}`} disabled={busy} onClick={() => run(mode)}><SparklesIcon size={15} /> {busy ? t('aiThinking') : t('formulaRun')}</button>}
+                : <button type="button" className={`${styles.btn} ${styles.aiBtn}`} disabled={busy} onClick={() => run(mode)}><SparklesIcon size={15} /> {busy ? t('aiThinking') : mode === 'explain' ? t('formulaModeExplain') : t('formulaRun')}</button>}
             </div>
             {result && (
               <div className={styles.aiResult}>
                 {mode !== 'explain' && <div className={styles.aiResultMath}><MathMarkup latex={result.latex} inline={false} /></div>}
                 {result.explanation && <p className={styles.aiExplain}>{result.explanation}</p>}
+                {mode === 'explain' && result.explanation.trim() && (
+                  <button type="button" className={`${styles.btn} ${styles.primary}`} onClick={() => {
+                    onApply(current.trim(), result.explanation)
+                    onClose()
+                  }}>{t('insertExplanation')}</button>
+                )}
                 {mode !== 'explain' && (
                   <div className={styles.dialogActions}>
                     <span className={styles.spacer} />

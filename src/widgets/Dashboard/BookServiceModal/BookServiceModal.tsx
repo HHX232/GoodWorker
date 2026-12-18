@@ -1,5 +1,7 @@
 'use client'
 
+import { reachGoal } from '@/shared/lib/analytics'
+
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
@@ -171,6 +173,7 @@ export function BookServiceModal({ open, onClose, service }: Props) {
         return
       }
       toast.success(t('successTitle'), { id: tid })
+      reachGoal('gw_lesson_booked')
       setSuccess(true)
     } catch {
       setError(t('errorNetwork'))

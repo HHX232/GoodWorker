@@ -1,3 +1,4 @@
+import { lectureFileLocation } from '@/shared/lib/lecture/saveToFiles'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/shared/prisma/prisma'
 import { requireOwnLecture } from '@/shared/lib/lecture/access'
@@ -13,6 +14,15 @@ export async function GET(req: NextRequest, { params }: Params) {
     const { id } = await params
     const guard = await requireOwnLecture(id)
     if (guard.response) return guard.response
+    if (req.nextUrl.searchParams.has('file')) {
+      const { title, fileId, savedHash, docVersion, context } = guard.lecture
+      const location = await lectureFileLocation(guard.user, fileId)
+      return NextResponse.json({
+        title, fileId, location, context, docVersion,
+        failed: savedHash === 'failed:' + docVersion,
+        synced: !!guard.lecture.callRoomId || savedHash === 'doc:' + docVersion,
+      })
+    }
     const since = Number(req.nextUrl.searchParams.get('since'))
     const row = await prisma.lectureNote.findUnique({ where: { id }, select: { docVersion: true } })
     const version = row?.docVersion ?? 0

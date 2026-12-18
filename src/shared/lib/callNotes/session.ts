@@ -9,8 +9,9 @@ import { contextPrompt, mergeContext, parseContext, type LectureContext } from '
 import { markdownToBlocks, type PMNode } from '@/shared/lib/lecture/markdownToDoc'
 import { saveDoc } from '@/shared/lib/lecture/share'
 import { lectureToDocx } from '@/shared/lib/lecture/docx'
+import { matchSubjectFolder } from '@/shared/lib/lecture/filing'
 import { studentSubjectFolder, subjectFolderName, tutorSubjectFolder } from '@/shared/lib/lecture/subjects'
-import { CALL_NOTES_FOLDER, ensureTutorRootFolder, fileName, saveLectureDocx } from '@/shared/lib/lecture/saveToFiles'
+import { folderPath, CALL_NOTES_FOLDER, ensureTutorRootFolder, fileName, saveLectureDocx } from '@/shared/lib/lecture/saveToFiles'
 import type { LectureUser } from '@/shared/lib/lecture/access'
 import { DriveError, ensureLecturesFolder } from '@/shared/lib/studentDrive/drive'
 import { createNotification, NOTIFICATION_TYPES } from '@/shared/lib/notifications'
@@ -416,10 +417,13 @@ async function pickFolder(person: Person, lesson: Lesson): Promise<string> {
   const ai = hasAIProvider()
   const ask = { subject: lesson.subject, topic: lesson.topic, teacherName: lesson.teacherName }
   if (person.role === 'STUDENT') {
+    const rows = await prisma.studentFolder.findMany({ where: { studentId: person.id }, select: { id: true, name: true, ancestorIds: true } })
+    const existing = matchSubjectFolder(lesson.subject, rows)
+    if (existing) return existing.id
     if (ai) {
-      const rows = await prisma.studentFolder.findMany({ where: { studentId: person.id }, select: { id: true, name: true, ancestorIds: true }, take: 500 })
-      const pick = await chooseFolder({ role: 'STUDENT', ...ask, folders: withPaths(rows) })
-      const id = pick.folderId ?? (await ensurePath(person, null, [], pick.newPath))
+      const pick = await chooseFolder({ role: 'STUDENT', ...ask, folders: withPaths(rows.slice(0, 500)) })
+      const id = pick.folderId ?? matchSubjectFolder(pick.newPath.at(-1) ?? '', rows)?.id
+        ?? (await ensurePath(person, null, [], pick.newPath))
       if (id) return id
     }
     return studentSubjectFolder(person.id, await ensureLecturesFolder(person.id, CALL_NOTES_FOLDER), lesson.subject, true)
@@ -435,10 +439,13 @@ async function pickFolder(person: Person, lesson: Lesson): Promise<string> {
     const rows = await prisma.tutorFolder.findMany({ where: { teacherId: person.id, OR: [{ id: root }, { ancestorIds: { has: root } }] }, select: { id: true, name: true, ancestorIds: true }, take: 500 })
     const bad = await badFolderIds(rows.map(r => r.id), lesson.studentIds)
     const open = rows.filter(r => ![r.id, ...r.ancestorIds].some(a => bad.has(a)))
+    const existing = matchSubjectFolder(lesson.subject, open)
+    if (existing) return existing.id
     const rule = `Можно только папки внутри «${CALL_NOTES_FOLDER}»; newPath — путь внутри неё.`
     const pick = await chooseFolder({ role: 'TEACHER', ...ask, studentName: lesson.studentName || undefined, folders: withPaths(open), rule })
     const inside = pick.newPath[0]?.trim().toLocaleLowerCase('ru') === CALL_NOTES_FOLDER.toLocaleLowerCase('ru') ? pick.newPath.slice(1) : pick.newPath
-    id = pick.folderId ?? (await ensurePath(person, root, [root], inside, blocked))
+    id = pick.folderId ?? matchSubjectFolder(inside.at(-1) ?? '', open)?.id
+      ?? (await ensurePath(person, root, [root], inside, blocked))
   }
   id ??= await tutorSubjectFolder(person.id, root, lesson.subject, true)
   if (!(await blocked(id))) return id
@@ -494,17 +501,4 @@ async function ensurePath(person: Person, parentId: string | null, chain: string
     made = true
   }
   return made ? parent : null
-}
-
-/** «Конспекты уроков / Математика» — for the notification. */
-async function folderPath(person: Person, folderId: string): Promise<string> {
-  const folder = person.role === 'STUDENT'
-    ? await prisma.studentFolder.findUnique({ where: { id: folderId }, select: { name: true, ancestorIds: true } })
-    : await prisma.tutorFolder.findUnique({ where: { id: folderId }, select: { name: true, ancestorIds: true } })
-  if (!folder) return ''
-  const up = person.role === 'STUDENT'
-    ? await prisma.studentFolder.findMany({ where: { id: { in: folder.ancestorIds } }, select: { id: true, name: true } })
-    : await prisma.tutorFolder.findMany({ where: { id: { in: folder.ancestorIds } }, select: { id: true, name: true } })
-  const names = new Map(up.map(f => [f.id, f.name]))
-  return [...folder.ancestorIds.map(a => names.get(a) ?? ''), folder.name].filter(Boolean).join(' / ')
 }

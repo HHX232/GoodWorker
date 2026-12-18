@@ -1,18 +1,19 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { flushGoals, YANDEX_METRIKA_ID } from '@/shared/lib/analytics'
 import { CookieBanner } from './CookieBanner'
 import Script from 'next/script'
 import { usePathname } from 'next/navigation'
 
 const GTM_ID = 'GTM-TRVK6CGM'
-const YANDEX_METRIKA_ID = 112380454
 
-export default function CookieConsent() {
+export default function CookieConsent({ testMode }: { testMode: boolean }) {
   const path = usePathname()
   const [choice, setChoice] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   useEffect(() => {
+    if (testMode) return
     function read() {
       try { setChoice(localStorage.getItem('gw-analytics-consent') || 'ask') }
       catch { setChoice('ask') }
@@ -31,7 +32,7 @@ export default function CookieConsent() {
       window.removeEventListener('storage', sync)
       window.removeEventListener('gw-open-cookie-settings', openSettings)
     }
-  }, [])
+  }, [testMode])
 
   function choose(value: string) {
     setEditing(false)
@@ -41,13 +42,13 @@ export default function CookieConsent() {
   }
 
   return <>
-    {(choice === 'ask' || (editing && path === '/cookies')) && <CookieBanner
+    {!testMode && (choice === 'ask' || (editing && path === '/cookies')) && <CookieBanner
       theme="home"
       showPolicyLink={path !== '/cookies'}
       choice={choice}
       choose={choose}
     />}
-    {choice === 'yes' && <>
+    {(testMode || choice === 'yes') && <>
         <Script
           id="gtm-script"
           strategy="afterInteractive"
@@ -63,6 +64,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         {/* Yandex.Metrika counter */}
         <Script
           id="yandex-metrika"
+          onReady={flushGoals}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(m,e,t,r,i,k,a){

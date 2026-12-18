@@ -1,5 +1,6 @@
 'use client'
 
+import { authLink } from '@/shared/lib/authReturn'
 import Link from 'next/link'
 import { ServiceCard } from '@/shared/ui/Service/ServiceCard/ServiceCard'
 import { TestPreviewCard, TestPreviewCardProps } from '@/shared/ui/Test/TestPreviewCard/TestPreviewCard'
@@ -351,7 +352,29 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   const visibleServices = showServices ? (tab === 'all' ? services.slice(0, 2) : services) : []
   const visibleTests    = showTests    ? (tab === 'all' ? tests.slice(0, 2)    : tests)    : []
 
-  const isEmpty = !loading
+  const [contacting, setContacting] = useState(false)
+  const showContact = !isOwner && (guest || canBook) && showServices && loadedServicesFor === statsId && !services.length
+  async function contactTeacher() {
+    if (guest) {
+      window.location.assign(authLink('/login', location.pathname + location.search))
+      return
+    }
+    setContacting(true)
+    try {
+      const res = await fetch('/api/chat/conversations', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otherId: statsId, profileEnquiry: true }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.conversation?.id) throw Error()
+      window.location.assign('/chats?conversationId=' + encodeURIComponent(data.conversation.id))
+    } catch {
+      toast.error(t('contactFailed'))
+      setContacting(false)
+    }
+  }
+
+  const isEmpty = !loading && !showContact
     && visibleRoadmaps.length === 0
     && visiblePosts.length === 0
     && visibleServices.length === 0
@@ -438,6 +461,16 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
               <span className={styles.createIcon}><IconPlus /></span>
               <span className={styles.createLabel}>{t('createLabel')}</span>
             </button>
+          )}
+
+          {showContact && (
+            <section className={styles.contact}>
+              <strong>{t('contactTitle')}</strong>
+              <p>{t('contactHint')}</p>
+              <button type="button" disabled={contacting} onClick={contactTeacher}>
+                <ChatBubbleIcon size={16} color="currentColor" /> {t('contactTutor')}
+              </button>
+            </section>
           )}
 
           {isEmpty && (

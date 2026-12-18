@@ -13,7 +13,7 @@ import { ElementInspector } from './ElementInspector'
 import { angleArmsEqual, getZoneRect, readThreeDZone, type AngleArm, type SnapRef, type ThreeDShapeMeta, type ThreeDZone, type ZoneRect, type ZoneSelection } from './shapeGeometry'
 import type { LineBinding, ViewTransform } from './ShapeInteractionLayer'
 import styles from './CallWhiteboard.module.scss'
-import { Sigma, Sparkles, Grid3X3, Box, DraftingCompass, Tangent, ChevronUp, ChevronDown } from 'lucide-react'
+import { LayoutTemplate, Sigma, Sparkles, Grid3X3, Box, DraftingCompass, Tangent, ChevronUp, ChevronDown } from 'lucide-react'
 import { BoardModels } from './BoardModels'
 
 // A named component (not an inline arrow function) so useTranslations works
@@ -876,7 +876,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                   }}
                   aria-label={t('toolbar.formula')}
                 >
-                  <Sigma size={20} />
+                  <Sigma size={20} /><span>{t('toolbar.formula')}</span>
                 </button>
                 <button
                   type="button"
@@ -889,7 +889,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                   }}
                   aria-label={t('toolbar.createFormulaAi')}
                 >
-                  <Sparkles size={20} />
+                  <Sparkles size={20} /><span>{t('toolbar.ai')}</span>
                 </button>
               </>
             )}
@@ -910,7 +910,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                   onClick={() => setActivePopover(v => (v === 'grid' ? null : 'grid'))}
                   aria-label={t('toolbar.grid')}
                 >
-                  <Grid3X3 size={20} />
+                  <Grid3X3 size={20} /><span>{t('toolbar.grid')}</span>
                 </button>
                 <button
                   type="button"
@@ -921,7 +921,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                   }}
                   aria-label={t('toolbar.shapes')}
                 >
-                  <Box size={20} />
+                  <Box size={20} /><span>{t('toolbar.shapes')}</span>
                 </button>
                 <button
                   type="button"
@@ -932,7 +932,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                   }}
                   aria-label={t('toolbar.constructionsTitle')}
                 >
-                  <DraftingCompass size={20} />
+                  <DraftingCompass size={20} /><span>{t('toolbar.constructions')}</span>
                 </button>
                 <button
                   type="button"
@@ -943,7 +943,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
                   }}
                   aria-label={t('toolbar.angleTitle')}
                 >
-                  <Tangent size={20} />
+                  <Tangent size={20} /><span>{t('toolbar.angle')}</span>
                 </button>
               </>
             )}
@@ -1006,7 +1006,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
             onClick={() => setTemplatesModalOpen(true)}
             title={t('toolbar.templatesTitle')}
           >
-            {t('toolbar.templates').split('').map((ch, i) => <span key={i}>{ch}</span>)}
+            <LayoutTemplate size={18} /> {t('toolbar.templates')}
           </button>
           {creatingTemplateName && (
             <button

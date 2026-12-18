@@ -1,3 +1,5 @@
+import { lectureFileLocation } from '@/shared/lib/lecture/saveToFiles'
+import { queueLectureFile } from '@/shared/lib/lecture/syncFiles'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/shared/prisma/prisma'
 import { hasLectureAccess, requireOwnLecture } from '@/shared/lib/lecture/access'
@@ -34,7 +36,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     // Replay is possible while audio is held for the final pass, or kept for good.
     const held = new Set((await prisma.lectureChunk.findMany({ where: { lectureId: id, audioData: { not: null } }, select: { seq: true } })).map(c => c.seq))
     return NextResponse.json({
-      lecture,
+      lecture: { ...lecture, location: await lectureFileLocation(user, lecture.fileId) },
       chunks: chunks.map(c => ({
         seq: c.seq, startMs: c.startMs, durationMs: c.durationMs,
         text: c.finalText ?? c.draftText, isFinal: c.finalText !== null,
@@ -90,7 +92,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       const saved = await saveDoc(id, doc as Prisma.InputJsonValue, baseVersionOf(body.baseVersion))
       if (!saved.ok) return NextResponse.json({ error: 'CONFLICT', docJson: saved.docJson, docVersion: saved.docVersion }, { status: 409 })
     }
+    if (!guard.lecture.callRoomId && (data.title !== undefined || data.context !== undefined)) data.savedHash = null
     const lecture = await prisma.lectureNote.update({ where: { id }, data, select: { id: true, title: true, keepAudio: true, language: true, context: true, updatedAt: true, docVersion: true } })
+    if (body.docJson !== undefined || data.title !== undefined || data.context !== undefined) {
+      queueLectureFile(id, lecture.docVersion)
+    }
     return NextResponse.json({ lecture })
   } catch (e) {
     console.error('[PATCH /api/lecture/[id]]', e)

@@ -1,3 +1,4 @@
+import { queueLectureFile } from '@/shared/lib/lecture/syncFiles'
 import { NextRequest, NextResponse } from 'next/server'
 import { baseVersionOf, resolveShare, saveDoc } from '@/shared/lib/lecture/share'
 import type { Prisma } from '@prisma/client'
@@ -46,6 +47,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     if (base === null) return NextResponse.json({ error: 'baseVersion required' }, { status: 400 })
     const saved = await saveDoc(share.lecture.id, doc as Prisma.InputJsonValue, base)
     if (!saved.ok) return NextResponse.json({ error: 'CONFLICT', docJson: saved.docJson, docVersion: saved.docVersion }, { status: 409 })
+    queueLectureFile(share.lecture.id, saved.docVersion, true)
     return NextResponse.json({ docVersion: saved.docVersion })
   } catch (e) {
     console.error('[PATCH /api/lecture/shared/[token]]', e)
