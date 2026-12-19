@@ -59,7 +59,7 @@ export default async function RootLayout({
   const messages = await getMessages()
   return (
     <html data-analytics-test={testMode || undefined} lang={locale} translate="no">
-      <body className={`${robotoSans.variable} `}>
+      <body data-clarity-mask="true" className={`${robotoSans.variable} `}>
         <NextIntlClientProvider messages={messages}>
           <CookieConsent testMode={testMode} />
           <SiteVisit />

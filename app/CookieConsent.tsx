@@ -8,21 +8,36 @@ import { usePathname } from 'next/navigation'
 
 const GTM_ID = 'GTM-TRVK6CGM'
 
+const CLARITY_KEY = 'gw-clarity-consent'
+const ANALYTICS_KEY = 'gw-analytics-consent'
+
+function revokeClarity() {
+  const { clarity } = window as Window & { clarity?: (method: string, value: object) => void }
+  clarity?.('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' })
+}
+
 export default function CookieConsent({ testMode }: { testMode: boolean }) {
   const path = usePathname()
   const [choice, setChoice] = useState<string | null>(null)
+  const [clarityChoice, setClarityChoice] = useState<string | null>(null)
+  const landing = path === '/' || path === '/lecture' || path === '/teachers' || path.startsWith('/teachers/')
   const [editing, setEditing] = useState(false)
   useEffect(() => {
-    if (testMode) return
     function read() {
-      try { setChoice(localStorage.getItem('gw-analytics-consent') || 'ask') }
-      catch { setChoice('ask') }
+      try {
+        setChoice(localStorage.getItem(ANALYTICS_KEY) || 'ask')
+        setClarityChoice(localStorage.getItem(CLARITY_KEY) || 'ask')
+      } catch {
+        setChoice('ask')
+        setClarityChoice('ask')
+      }
     }
     function sync(event: StorageEvent) {
-      if (event.key === 'gw-analytics-consent' || event.key === null) {
-        if (window.dataLayer && event.newValue !== 'yes') location.reload()
-        else read()
-      }
+      if (event.key !== CLARITY_KEY && event.key !== ANALYTICS_KEY && event.key !== null) return
+      if (event.newValue !== 'yes' && (('clarity' in window) || (!testMode && window.dataLayer))) {
+        revokeClarity()
+        location.reload()
+      } else read()
     }
     read()
     const openSettings = () => setEditing(true)
@@ -36,18 +51,43 @@ export default function CookieConsent({ testMode }: { testMode: boolean }) {
 
   function choose(value: string) {
     setEditing(false)
-    try { localStorage.setItem('gw-analytics-consent', value) } catch {}
-    if (choice === 'yes' && value === 'no') location.reload()
-    else setChoice(value)
+    try {
+      localStorage.setItem(CLARITY_KEY, value)
+      if (!testMode) localStorage.setItem(ANALYTICS_KEY, value)
+    } catch {}
+    if (value === 'no' && (clarityChoice === 'yes' || (!testMode && choice === 'yes'))) {
+      revokeClarity()
+      location.reload()
+    } else {
+      setClarityChoice(value)
+      if (!testMode) setChoice(value)
+    }
   }
 
+  const ask = (!testMode && choice === 'ask') ||
+    (landing && clarityChoice === 'ask' && (testMode || choice === 'yes'))
   return <>
-    {!testMode && (choice === 'ask' || (editing && path === '/cookies')) && <CookieBanner
+    {(ask || (editing && path === '/cookies')) && <CookieBanner
+      testMode={testMode}
       theme="home"
       showPolicyLink={path !== '/cookies'}
-      choice={choice}
+      choice={testMode ? clarityChoice : choice}
       choose={choose}
     />}
+    {landing && clarityChoice === 'yes' && (testMode || choice === 'yes') && (
+      <Script id="gw-clarity" strategy="afterInteractive">{`
+        (function(w,d){
+          if (w.location.hostname !== 'goodworker.online' && w.location.hostname !== 'www.goodworker.online') return;
+          if (w.clarity) return;
+          w.clarity=function(){(w.clarity.q=w.clarity.q||[]).push(arguments)};
+          w.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'});
+          var s=d.createElement('script');
+          s.async=true;
+          s.src='https://www.clarity.ms/tag/zvmhx6wh2o';
+          d.head.appendChild(s);
+        })(window,document);
+      `}</Script>
+    )}
     {(testMode || choice === 'yes') && <>
         <Script
           id="gtm-script"
