@@ -229,18 +229,6 @@ $ai: #7c3aed;
   a { display:inline-block;color:#6035c0;margin:0 12px 16px 0 } button {cursor:pointer}
 }
 
-.actions .uploadNote {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:7px;
-  margin:12px auto 0;
-  color:#625c70;
-  font:400 13px/1.5 system-ui,sans-serif;
-  text-align:center;
-  text-wrap:balance;
-  svg { flex:none; }
-}
 .actions .detailLevel,
 .detailMenu:global(.MuiPaper-root) {
   background: #fff;

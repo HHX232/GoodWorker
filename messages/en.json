@@ -4655,7 +4655,6 @@
     "h1Hl": "Notes write themselves.",
     "lead": "AI listens to the professor, drops the noise and chatter from the back rows, and builds notes right during class — with formulas, graphs, matrices, and boards.",
     "cta": "Start recording",
-    "ctaNote": "Included in VIP · works in your phone browser",
     "ctaFiles": "My notes",
     "files": {
       "eyebrow": "Notes + Files",
@@ -5090,10 +5089,6 @@
         {
           "q": "What if the lecture hall is noisy?",
           "a": "Side conversations, noise and recognition errors are filtered out: the AI first restores what the lecturer said and only then writes the notes."
-        },
-        {
-          "q": "Who can use it?",
-          "a": "Lecture notes are available to GoodWorker VIP students and VIP tutors."
         }
       ]
     }

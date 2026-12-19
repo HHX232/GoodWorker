@@ -1,11 +1,10 @@
 'use client'
 
-import { CameraIcon, CheckIcon, MicIcon, PauseIcon, RotateCcwIcon, SparklesIcon } from 'lucide-react'
+import { CameraIcon, CheckIcon, MicIcon, PauseIcon, SparklesIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { DocBlocks, type Block } from './Doc'
-import Link from 'next/link'
-import { HeroCopy, LECTURE_HREF, useReducedMotion } from './shared'
+import { useReducedMotion } from './shared'
 import s from './LectureLanding.module.scss'
 
 type BoardState = 'idle' | 'scanning' | 'added'
@@ -13,14 +12,7 @@ const TICK_MS = 500
 const TICKS_PER_BLOCK = 3
 const START_SECONDS = 41 * 60 + 7
 
-/**
- * The first screen: the lecture is being recorded (the orb and its wave —
- * click to pause), the notes write themselves from what was said, and the
- * chalkboard below the orb can be photographed — its intersection points,
- * graph and the answer land in the notes as fresh blocks. If nobody clicks,
- * the board is photographed on its own once the spoken part is written.
- */
-export function HeroStudio({ embedded = false }: { embedded?: boolean }) {
+export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disabled: boolean }) {
   const t = useTranslations('lectureLanding.hero')
   const chalk = t.raw('chalk') as string[]
   const spoken = t.raw('notes') as Block[]
@@ -56,14 +48,6 @@ export function HeroStudio({ embedded = false }: { embedded?: boolean }) {
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spokenDone, reduced, board])
-
-  const replay = () => {
-    if (scanTimer.current) clearTimeout(scanTimer.current)
-    autoSnapped.current = false
-    setBoard('idle')
-    setTicks(0)
-    setRecording(true)
-  }
 
   // One heard line every two ticks; the notes trail behind it.
   const heardCount = reduced ? heard.length : Math.min(heard.length, Math.ceil(ticks / 2))
@@ -104,12 +88,9 @@ export function HeroStudio({ embedded = false }: { embedded?: boolean }) {
           {board === 'scanning' && <><div className={s.flash} /><div className={s.scan} /></>}
           {boardShown && <span className={s.photoDone}><CheckIcon size={13} /> {t('added')}</span>}
         </div>
-        {embedded ? <button type="button" className={s.photoBtn} onClick={boardShown ? replay : snap} disabled={board === 'scanning' || reduced}>
-          {boardShown ? <RotateCcwIcon size={16} /> : <CameraIcon size={18} />}
-          {boardShown ? t('replay') : board === 'scanning' ? t('scanning') : t('snap')}
-        </button> : <Link href={LECTURE_HREF} className={s.photoBtn}>
-          <CameraIcon size={18} /> {board === 'scanning' ? t('scanning') : t('snap')}
-        </Link>}
+        <button type="button" className={s.photoBtn} onClick={onPhoto} disabled={disabled}>
+          <CameraIcon size={18} /> {t('snap')}
+        </button>
 
         {/* What the microphone hears right now — junk struck out, the notes are made from the rest. */}
         <div className={s.heardCard} aria-live="off">
@@ -128,17 +109,8 @@ export function HeroStudio({ embedded = false }: { embedded?: boolean }) {
         {blocks.length
           ? <DocBlocks blocks={blocks} fresh={fresh} />
           : <p className={s.empty}>{t('empty')}</p>}
-        {!embedded && boardShown && !reduced && <button type="button" className={s.replay} onClick={replay}><RotateCcwIcon size={13} /> {t('replay')}</button>}
       </div>
     </div>
   )
-  if (embedded) return <div className={s.embedded}>{studio}</div>
-  return (
-    <section className={s.hero}>
-      <div className={`${s.wrap} ${s.heroGrid} ${s.heroWide}`}>
-        <HeroCopy hint={t('hint')} />
-        {studio}
-      </div>
-    </section>
-  )
+  return <div className={s.embedded}>{studio}</div>
 }

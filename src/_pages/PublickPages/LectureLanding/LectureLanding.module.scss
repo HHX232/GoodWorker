@@ -1,4 +1,4 @@
-// /info-lecture — the lecture-notes landing. Same world as /lecture/[id]:
+// /lecture — the lecture-notes landing. Same world as /lecture/[id]:
 // a cool grey canvas, white document cards, one violet accent for the AI and
 // the red recording dot. Everything that moves has a reduced-motion final frame.
 
@@ -75,7 +75,6 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
   &:hover { border-color: rgba(124, 58, 237, 0.4); }
 }
 .ctaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
-.ctaNote { width: 100%; margin-top: 4px; color: $faint; font-size: 13px; }
 
 // ── Hero shell ──
 .hero { padding: 56px 0 72px; }

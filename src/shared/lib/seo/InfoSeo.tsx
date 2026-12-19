@@ -6,6 +6,10 @@ import Link from 'next/link'
 type Tool = 'lecture' | 'storage' | 'pdf-to-test' | 'chess'
 type FAQ = {q: string; a: string}[]
 
+function toolPath(tool: Tool) {
+  return tool === 'lecture' ? '/lecture' : '/info-' + tool
+}
+
 async function toolData(tool: Tool) {
   const keys = {
     lecture: ['lectureLanding','metaTitle','metaDescription'],
@@ -21,7 +25,7 @@ async function toolData(tool: Tool) {
       if (tool === 'chess') return {q: t(`q${n}`), a: t(`a${n}`)}
       return {q: t(`faq${n}_q`), a: t(`faq${n}_a`)}
     })
-  return {name: t(titleKey), description: t(descriptionKey), faq, url: SITE_URL + '/info-' + tool}
+  return {name: t(titleKey), description: t(descriptionKey), faq, url: SITE_URL + toolPath(tool)}
 }
 
 export async function infoMetadata(tool: Tool): Promise<Metadata> {
@@ -52,14 +56,14 @@ export async function InfoSeo({tool}: {tool: Tool}) {
   }
   const links = [
     ['/teachers', t('btn_find_teacher')],
-    ['/info-lecture', t('sub_lecture')], ['/info-storage', t('sub_more_storage')],
+    ['/lecture', t('sub_lecture')], ['/info-storage', t('sub_more_storage')],
     ['/info-pdf-to-test', 'PDF → ' + t('sub_pdf_to')], ['/info-chess', t('sub_more_chess')],
   ]
   if (tool === 'chess') links.unshift(['/teachers/chess', t('chessTutor')])
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema).replace(/</g, '\\u003c')}} />
     <nav aria-label="GoodWorker" style={{display:'flex',justifyContent:'center',flexWrap:'wrap',padding:'32px 20px',fontSize:15}}>
-      {links.filter(([href]) => href !== '/info-' + tool).map(([href, label]) =>
+      {links.filter(([href]) => href !== toolPath(tool)).map(([href, label]) =>
         <Link key={href} href={href} prefetch={false} style={{display:'inline-block',padding:'8px 14px',color:'inherit',textDecoration:'underline',textUnderlineOffset:4}}>{label}</Link>)}
     </nav>
   </>

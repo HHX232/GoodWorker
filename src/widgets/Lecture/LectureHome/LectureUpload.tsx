@@ -111,16 +111,15 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       setError(e instanceof Error ? e.message : 'Не удалось обработать файл.')
     }
   }
-  return {picker, used, busy, error, compression, setCompression, processFiles}
+  const disabled = busy || (!signedIn && used)
+  const openPicker = () => picker.current?.click()
+  return {picker, used, busy, error, compression, setCompression, processFiles, disabled, openPicker}
 }
 
 const detailLabels = {strong: 'Краткий', medium: 'С основными идеями', none: 'Подробный'}
 
-export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; guestFileUsed: boolean}) {
-  const {picker, used, busy, error, compression, setCompression, processFiles} = useLectureUpload(
-    signedIn,
-    guestFileUsed
-  )
+export function LectureUpload({signedIn, upload}: {signedIn: boolean; upload: ReturnType<typeof useLectureUpload>}) {
+  const {picker, used, busy, error, compression, setCompression, processFiles, disabled, openPicker} = upload
   return (
     <>
       {signedIn && (
@@ -153,8 +152,8 @@ export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; gue
       />
       <button
         className={s.drop}
-        disabled={busy || (!signedIn && used)}
-        onClick={() => picker.current?.click()}
+        disabled={disabled}
+        onClick={openPicker}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -164,11 +163,6 @@ export function LectureUpload({signedIn, guestFileUsed}: {signedIn: boolean; gue
         <strong>{busy ? 'Готовим конспект…' : 'Загрузить файлы'}</strong>
         <small>До 10 документов (PDF, DOCX, TXT, MD, CSV, PPTX) или одна аудиозапись</small>
       </button>
-      {!signedIn && !used && (
-        <small className={s.uploadNote}>
-          Первый конспект бесплатно. До 10 страниц PDF, 20 000 знаков текста или 10 минут аудио.
-        </small>
-      )}
       {!signedIn && used && (
         <p>
           <Link href={authLink('/login', '/lecture')}>Войти</Link> или{' '}

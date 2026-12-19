@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { formatClock } from '../LectureWorkspace/format'
 import { useStartLecture } from './useStartLecture'
 import { HeroStudio } from '@/_pages/PublickPages/LectureLanding/HeroStudio'
-import { LectureUpload } from './LectureUpload'
+import { LectureUpload, useLectureUpload } from './LectureUpload'
 import { authLink } from '@/shared/lib/authReturn'
 import styles from './LectureHome.module.scss'
 
@@ -39,6 +39,7 @@ interface ListResponse {
 export function LectureHome({ userId, guestFileUsed }: { userId: string | null; guestFileUsed: boolean }) {
   const t = useTranslations('lecture')
   const locale = useLocale()
+  const upload = useLectureUpload(!!userId, guestFileUsed)
   const dialog = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('')
   const [keepAudio, setKeepAudio] = useState(false)
@@ -71,13 +72,13 @@ export function LectureHome({ userId, guestFileUsed }: { userId: string | null; 
           {userId && data && !data.access && <p role="status">Запись недоступна для этого аккаунта.</p>}
           {data && !data.sttConfigured && <p role="status">{t('sttNotConfigured')}</p>}
           <div className={styles.divider}>или</div>
-          <LectureUpload signedIn={!!userId} guestFileUsed={guestFileUsed}/>
+          <LectureUpload signedIn={!!userId} upload={upload} />
           {userId && <details><summary>Настройки записи</summary>
             <input className={styles.input} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('titlePlaceholder')} maxLength={200}/>
             <label className={styles.toggle}><input type="checkbox" checked={keepAudio} onChange={e=>setKeepAudio(e.target.checked)}/>{t('keepAudio')}</label>
           </details>}
         </div>
-        <HeroStudio embedded />
+        <HeroStudio onPhoto={upload.openPicker} disabled={upload.disabled} />
       </section>
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="lecture-login">
         <h2 id="lecture-login">Войдите, чтобы записать лекцию</h2>
