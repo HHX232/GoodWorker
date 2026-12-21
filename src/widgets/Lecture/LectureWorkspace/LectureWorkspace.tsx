@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { authLink } from '@/shared/lib/authReturn'
 import { requestClaim, importDraft } from '../Draft/storage'
 import { useTranslations } from 'next-intl'
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { collectNotes } from '../editor/docOps'
@@ -46,6 +47,7 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
     if(signedIn) {requestClaim(lectureId);void importDraft(lectureId).then(()=>location.reload()).catch(()=>toast.error('Сохранить не удалось. Попробуйте ещё раз.'));return}
     gate.current?.showModal()
   }
+  const [paper, setPaper] = useState(false)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [transcriptOpen, setTranscriptOpen] = useState(false)
   const [exporting, setExporting] = useState<null | 'files' | 'word'>(null)
@@ -333,7 +335,7 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
 
         {/* ── Centre: the document ── */}
         <main data-lecture-scroll className={styles.center}>
-          <div className={`${styles.docCard} ${styles.printArea}`}>
+          <div className={`${styles.docCard} ${styles.printArea} ${paper ? styles.paperMode : ''}`}>
             <div className={styles.docHead}>
               <span className={styles.crumb}>{t('crumb')}</span>
               <span className={styles.crumbSep}>/</span>
@@ -356,8 +358,20 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
               </Link>
             )}
             {!guest && <ContextBar raw={lecture.context} onSave={s.setContext} editable />}
+            <div className={styles.paperTools}>
+              <button type="button" aria-pressed={paper} onClick={() => {
+                if (!paper) sendSiteActivity('notes_paper')
+                setPaper(!paper)
+              }}><NotebookPenIcon size={17} />Тетрадный лист</button>
+              <button type="button" onClick={printPdf}><PrinterIcon size={17} />PDF</button>
+            </div>
             <h1 className={styles.printTitle}>{lecture.title || t('untitled')}</h1>
             <LectureEditor lectureId={lectureId} initialDoc={s.initialDoc as never} editable canUseAi={canUseAi} onReady={onReady} onChange={s.onDocChange} />
+            {lecture.status === 'READY' && (
+              <Link className={styles.findTutor} href="/teachers" onClick={() => sendSiteActivity('notes_find_tutor')}>
+                Разобрать тему с репетитором →
+              </Link>
+            )}
           </div>
         </main>
 

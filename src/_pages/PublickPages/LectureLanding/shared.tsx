@@ -17,5 +17,5 @@ export function useReducedMotion(): boolean {
 
 /** The record button of the site: dark, with the red dot of a live recording. */
 export function StartButton({ label }: { label: string }) {
-  return <a href="#lecture" className={s.cta}><span className={s.ctaDot} aria-hidden />{label}</a>
+  return <button type="submit" form="lecture-record" className={s.cta}><span className={s.ctaDot} aria-hidden />{label}</button>
 }

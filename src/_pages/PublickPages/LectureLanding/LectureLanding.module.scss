@@ -372,3 +372,16 @@ button.fileRow { cursor: pointer; }
   .notesHead { flex-wrap: wrap; }
   @media (max-width: 720px) { .studioNotes { min-height: 0; } }
 }
+
+button.recCard {
+  width: 100%; color: inherit; text-align: left; cursor: pointer;
+  .clock { flex-shrink: 0; gap: 3px; }
+  .clock strong { font: 650 16px/1.25 system-ui,sans-serif; }
+  &:hover, &:focus-visible { border-color: #9169ec; }
+  &:disabled { opacity: .65; cursor: default; }
+}
+
+.photoStatus {
+  display: none;
+  @media (max-width: 1060px) { display: block; text-align: center; }
+}

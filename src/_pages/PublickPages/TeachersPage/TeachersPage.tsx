@@ -1,5 +1,7 @@
 'use client'
 
+import {SlidersHorizontal, ChevronDown} from 'lucide-react'
+import {sendSiteActivity} from '@/shared/lib/sendSiteActivity'
 import TeacherService, {ITeacherListItem, ITeachersQuery, ITeachersResponse} from '@/features/services/TeacherService.service'
 import {CategorySelect} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
@@ -45,6 +47,8 @@ function TeachersPage({initialData, subject}: Props) {
   const [languages, setLanguages] = useState<string[]>([])
   const [minPrice, setMinPrice] = useState(0)
 
+  const [filtersOpen, setFiltersOpen] = useState(!subject)
+  const filterCount = [search.trim(), categoryIds.length, languages.length, minPrice].filter(Boolean).length
   const sentinelRef = useRef<HTMLDivElement>(null)
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const currentQuery = useRef<ITeachersQuery>({subject: subject?.slug})
@@ -129,17 +133,25 @@ function TeachersPage({initialData, subject}: Props) {
 
         <section className={styles.filters} aria-label={t('filtersTitle')}>
           <div className={styles.filters_head}>
-            <p className={styles.filters_title}>{t('filtersTitle')}</p>
+            <button type="button" className={styles.filters_title} aria-expanded={filtersOpen}
+              aria-controls="catalog-filters" onClick={() => {
+                if (!filtersOpen) sendSiteActivity('catalog_filters_open')
+                setFiltersOpen(!filtersOpen)
+              }}>
+              <SlidersHorizontal size={17} />{t('filtersTitle')}{filterCount > 0 && ` (${filterCount})`}
+              <ChevronDown size={18} />
+            </button>
+            {filterCount > 0 && (
             <button type='button' className={styles.reset_btn} onClick={handleResetFilters}>
               <span className={styles.reset_icon}>
                 <svg className={styles.reset_icon_default} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round'><path d='M3 12a9 9 0 1 0 3-6.7' /><path d='M3 4v5h5' /></svg>
                 <svg className={styles.reset_icon_hover} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'><path d='M4 12l5 5L20 6' /></svg>
               </span>
               {t('resetFilters')}
-            </button>
+            </button>)}
           </div>
 
-          <div className={styles.filters_body}>
+          <div id="catalog-filters" hidden={!filtersOpen} className={styles.filters_body}>
             <div className={styles.filters_row}>
               <label className={styles.field}>
                 <span className={styles.field_label}>{t('nameFieldLabel')}</span>

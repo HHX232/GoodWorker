@@ -5,7 +5,7 @@ import { getLectureUser } from '@/shared/lib/lecture/access'
 import { chargeForAICall, requireWalletBalance, InsufficientBalanceError, insufficientBalanceResponse } from '@/shared/lib/wallet/wallet'
 import { documentTypes } from '@/shared/lib/lecture/documentTypes'
 import { NextRequest, NextResponse } from 'next/server'
-import { buildFileNotes } from '@/shared/lib/lecture/fileNotes'
+import { buildFileNotes, buildOriginalNotes } from '@/shared/lib/lecture/fileNotes'
 import { hasAIProvider } from '@/lib/openrouter'
 import { getIp, limits } from '@/shared/api/rate-limit'
 import { fromPdf, extractText } from '@/shared/lib/tutorFiles/extractText'
@@ -54,8 +54,10 @@ export async function POST(req: NextRequest) {
   const pdf = mime === 'application/pdf'
   const audio = mime === 'application/octet-stream'
   const extension = documentTypes.find(type => type.mime === mime)?.ext
-  if (!batch && !pdf && !audio && !extension) return fail('Формат файла не поддерживается.', 415)
-  const limit = !audio ? 20 * 1024 * 1024 + (batch ? 65536 : 0) : MAX_PCM_BYTES
+  const topic = mime === 'text/plain' && req.headers.get('x-lecture-input') === 'topic'
+  const photo = mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp'
+  if (!photo && !batch && !pdf && !audio && !extension) return fail('Формат файла не поддерживается.', 415)
+  const limit = topic ? 1600 : photo ? 15 * 1024 * 1024 : !audio ? 20 * 1024 * 1024 + (batch ? 65536 : 0) : MAX_PCM_BYTES
   if (Number(req.headers.get('content-length')) > limit) return fail('Файл слишком большой.', 413)
   if (!hasAIProvider() || (audio && !isSttConfigured())) return fail('Обработка временно недоступна.', 503)
   let reservation: string | undefined
@@ -80,8 +82,16 @@ export async function POST(req: NextRequest) {
     const bytes = await readFile(req, limit)
     if (!bytes) return fail('Файл слишком большой.', 413)
     if (!bytes.length || (audio && bytes.length % 2)) return fail('Файл пуст или повреждён.', 400)
-    let source: string
-    if (batch) {
+    let source = ''
+    if (topic) {
+      source = bytes.toString('utf8').trim()
+      if (source.length < 2 || source.length > 300) return fail('Укажите тему от 2 до 300 символов.', 400)
+    } else if (photo) {
+      const signature = mime === 'image/jpeg' ? bytes.subarray(0,3).toString('hex') === 'ffd8ff'
+        : mime === 'image/png' ? bytes.subarray(0,8).toString('hex') === '89504e470d0a1a0a'
+        : bytes.toString('ascii',0,4) === 'RIFF' && bytes.toString('ascii',8,12) === 'WEBP'
+      if (!signature) return fail('Выберите фото JPEG, PNG или WebP.', 400)
+    } else if (batch) {
       const form = await new Response(new Uint8Array(bytes), {headers:{'Content-Type':mime!}}).formData().catch(() => null)
       const files = form?.getAll('files') ?? []
       if (!files.length || files.length > 10) return fail('Выберите до 10 документов.',400)
@@ -108,10 +118,13 @@ export async function POST(req: NextRequest) {
       source = parts.join('\n\n')
       if (source.length > (user ? 90000 : 20000)) return fail('Слишком много текста. Выберите меньше документов.',422)
     } else source = pdf ? await fromPdf(bytes, 10).catch(()=> '').then(text=>text.trim()) : audio ? await audioText(bytes) : await extractText(bytes, 'lecture.'+extension, mime!)
-    if (!source) return fail(pdf ? 'Не удалось извлечь текст. Выберите PDF с текстовым слоем.' : audio ? 'В записи не обнаружена речь.' : 'В документе не найден текст.', 422)
+    if (!photo && !source) return fail(pdf ? 'Не удалось извлечь текст. Выберите PDF с текстовым слоем.' : audio ? 'В записи не обнаружена речь.' : 'В документе не найден текст.', 422)
     const requested = req.headers.get('x-lecture-compression')
     const compression = user && (requested === 'none' || requested === 'strong') ? requested : 'medium'
-    const { text, doc, usage } = await buildFileNotes(source.slice(0, user || pdf || audio ? 90000 : 20000), compression)
+    const { text, doc, usage } = photo
+      ? await buildOriginalNotes({photo: {mimeType: mime, base64: bytes.toString('base64')}}, compression)
+      : topic ? await buildOriginalNotes({topic: source}, compression)
+      : await buildFileNotes(source.slice(0, user || pdf || audio ? 90000 : 20000), compression)
     const chargedCents = user ? (await chargeForAICall(user, 'lecture/preview', usage, new Date())).costCents : 0
     const response = NextResponse.json({ text, doc, chargedCents }, { headers:{'Cache-Control':'no-store'} })
     if (reservation) {
@@ -122,6 +135,7 @@ export async function POST(req: NextRequest) {
     await trackHome('notes')
     return response
   } catch (e) {
+    if (e instanceof Error && e.message === 'NO_READABLE_NOTES') return fail('Не удалось разобрать материал. Уточните тему или выберите более чёткое фото.',422)
     if (e instanceof InsufficientBalanceError) return insufficientBalanceResponse(e)
     if (e instanceof SttBusyError) return fail('Распознавание занято. Попробуйте чуть позже.', 503)
     return fail('Не удалось подготовить конспект. Попробуйте ещё раз.', 502)

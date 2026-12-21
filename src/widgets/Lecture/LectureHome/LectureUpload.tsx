@@ -7,7 +7,7 @@ import {useEffect, useRef, useState} from 'react'
 import Link from 'next/link'
 import Select from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
-import {Check, ChevronDown} from 'lucide-react'
+import {Check, ChevronDown, FileUp, Lightbulb, AlignLeft, ArrowRight} from 'lucide-react'
 import {latestDraft, requestClaim, writeDraft} from '../Draft/storage'
 import {useRouter} from 'next/navigation'
 import {authLink} from '@/shared/lib/authReturn'
@@ -44,11 +44,11 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function processFiles(selection: FileList | null) {
+  async function processFiles(selection: FileList | File[] | null, kind: 'files' | 'topic' | 'text' = 'files') {
     if (!selection?.length) return
     const file = selection[0]
     if (!file || lock.current || (!signedIn && used)) return
-    sendSiteActivity('notes_selected')
+    if (kind === 'files') sendSiteActivity('notes_selected')
     lock.current = true
     setBusy(true)
     setError('')
@@ -57,13 +57,22 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       const files = Array.from(selection)
       let body: BodyInit
       const headers = new Headers({'X-Lecture-Compression': compression})
-      if (files.length > 1) {
+      const photo = files.length === 1 && ['image/jpeg','image/png','image/webp'].includes(file.type)
+      if (kind === 'topic') {
+        body = file
+        headers.set('Content-Type','text/plain')
+        headers.set('X-Lecture-Input','topic')
+      } else if (photo) {
+        if (file.size > 15 * 1024 * 1024) throw Error('Выберите фотографию до 15 МБ.')
+        headers.set('Content-Type',file.type)
+        body = file
+      } else if (files.length > 1) {
         if (files.length > 10 || files.reduce((total, f) => total + f.size, 0) > 20 * 1024 * 1024)
           throw Error('Выберите до 10 документов общим размером до 20 МБ.')
         const form = new FormData()
         for (const item of files) {
           if (!/\.(pdf|docx|txt|md|csv|pptx)$/i.test(item.name))
-            throw Error('Аудиозапись загружается отдельно от документов.')
+            throw Error('Фото и аудио загружаются по одному, отдельно от документов.')
           form.append('files', item)
         }
         body = form
@@ -92,7 +101,8 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       } catch {
         throw Error('Разрешите хранение данных сайта или освободите место в браузере для черновика.')
       }
-      sendSiteActivity(headers.get('Content-Type') === 'application/octet-stream' ? 'notes_audio' : 'notes_upload')
+      const source = kind !== 'files' ? kind : photo ? 'photo' : headers.get('Content-Type') === 'application/octet-stream' ? 'audio' : 'upload'
+      sendSiteActivity('notes_' + source)
       const res = await fetch('/api/lecture/preview', {method: 'POST', headers, body})
       const data = await res.json().catch(() => null)
       if (!data) throw Error('Сервис конспектов временно недоступен. Попробуйте позже.')
@@ -100,13 +110,13 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       if (!res.ok) throw Error(data.message || data.error || 'Не удалось обработать файл.')
       if (data.doc?.type !== 'doc' || !Array.isArray(data.doc.content)) throw Error('Не удалось открыть документ. Обновите страницу.')
       writeDraft(id, {
-        title: '',
+        title: kind === 'topic' ? (await file.text()).slice(0, 200) : '',
         doc: data.doc,
         chargedCents: data.chargedCents
       })
       if (signedIn) requestClaim(id)
       else setUsed(true)
-      sendSiteActivity('notes_created')
+      sendSiteActivity(kind === 'topic' ? 'notes_topic_ready' : kind === 'text' ? 'notes_text_ready' : photo ? 'notes_photo_ready' : 'notes_created')
       reachGoal('gw_notes_created')
       router.push('/lecture/' + id)
     } catch (e) {
@@ -122,13 +132,18 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
     sendSiteActivity('notes_picker')
     picker.current?.click()
   }
-  return {picker, used, busy, error, compression, setCompression, processFiles, disabled, openPicker}
+  return {picker, used, busy, error, setError, compression, setCompression, processFiles, disabled, openPicker}
 }
 
 const detailLabels = {strong: 'Краткий', medium: 'С основными идеями', none: 'Подробный'}
 
-export function LectureUpload({signedIn, upload}: {signedIn: boolean; upload: ReturnType<typeof useLectureUpload>}) {
-  const {picker, used, busy, error, compression, setCompression, processFiles, disabled, openPicker} = upload
+export function LectureUpload({signedIn, upload, starting}: {starting: boolean; signedIn: boolean; upload: ReturnType<typeof useLectureUpload>}) {
+  const {picker, used, busy, error, compression, setCompression, processFiles, openPicker} = upload
+  const disabled = upload.disabled || starting
+  const [mode, setMode] = useState<'files' | 'topic' | 'text'>('files')
+  const [drafts, setDrafts] = useState({topic: '', text: ''})
+  const value = mode === 'files' ? '' : drafts[mode]
+  const max = mode === 'topic' ? 300 : signedIn ? 90000 : 20000
   return (
     <>
       {signedIn && (
@@ -156,9 +171,18 @@ export function LectureUpload({signedIn, upload}: {signedIn: boolean; upload: Re
         hidden
         ref={picker}
         type='file'
-        accept={['.pdf', 'audio/*', '.m4a', '.mp3', '.wav', ...documentTypes.map((type) => '.' + type.ext)].join(',')}
+        accept={['image/jpeg','image/png','image/webp','.pdf', 'audio/*', '.m4a', '.mp3', '.wav', ...documentTypes.map((type) => '.' + type.ext)].join(',')}
         onChange={(e) => void processFiles(e.target.files)}
       />
+      <div className={s.sources} role="group" aria-label="Источник конспекта">
+        {([['files', FileUp, 'Файл'], ['topic', Lightbulb, 'Тема'], ['text', AlignLeft, 'Текст']] as const).map(([id, Icon, label]) => (
+          <button type="button" key={id} disabled={busy} aria-pressed={mode === id}
+            onClick={() => { setMode(id); upload.setError('') }}>
+            <Icon size={17} aria-hidden />{label}
+          </button>
+        ))}
+      </div>
+      {mode === 'files' ? (
       <button
         className={s.drop}
         disabled={disabled}
@@ -166,16 +190,33 @@ export function LectureUpload({signedIn, upload}: {signedIn: boolean; upload: Re
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
-          void processFiles(e.dataTransfer.files)
+          if (!disabled) void processFiles(e.dataTransfer.files)
         }}
       >
         <strong>{busy ? 'Готовим конспект…' : 'Загрузить файлы'}</strong>
-        <small>До 10 документов (PDF, DOCX, TXT, MD, CSV, PPTX) или одна аудиозапись</small>
+        <small>До 10 документов (PDF, DOCX, TXT, MD, CSV, PPTX) или одно фото / аудио</small>
       </button>
-      {!signedIn && used && (
+      ) : (
+        <form className={s.compose} onSubmit={event => {
+          event.preventDefault()
+          if (disabled || value.trim().length < 2 || value.length > max) return
+          void processFiles([new File([value.trim()], 'material.txt', {type: 'text/plain'})], mode)
+        }}>
+          <label htmlFor="lecture-material">{mode === 'topic' ? 'Тема конспекта' : 'Исходный текст'}</label>
+          <textarea key={mode} id="lecture-material" rows={mode === 'topic' ? 2 : 5}
+            data-clarity-mask="true" className="ym-disable-keys" disabled={disabled}
+            placeholder={mode === 'topic' ? 'Например, фотосинтез, 6 класс' : 'Вставьте текст лекции или статьи'}
+            value={value} onChange={e => setDrafts({...drafts, [mode]: e.target.value})} />
+          <small role={value.length > max ? 'alert' : undefined}>{value.length} / {max}</small>
+          <button disabled={disabled || value.trim().length < 2 || value.length > max}>
+            {busy ? 'Готовим конспект…' : 'Создать конспект'} <ArrowRight size={18} />
+          </button>
+        </form>
+      )}
+      {!signedIn && used && !busy && (
         <p>
           <Link href={authLink('/login', '/lecture')}>Войти</Link> или{' '}
-          <Link href={authLink('/register', '/lecture')}>зарегистрироваться</Link> для следующей загрузки.
+          <Link href={authLink('/register', '/lecture')}>зарегистрироваться</Link> для следующего конспекта.
         </p>
       )}
       {error && <p role='alert'>{error}</p>}

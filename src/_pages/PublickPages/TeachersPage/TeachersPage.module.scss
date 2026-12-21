@@ -290,3 +290,19 @@
   .end_message { color: rgba(255,255,255,0.28); }
   .empty { color: rgba(255,255,255,0.3); }
 }
+
+.filters_body[hidden] { display: none; }
+.filters_head { padding-block: 7px; }
+.filters_head:has([aria-expanded=false]) { border-bottom: 0; }
+button.filters_title {
+  display: flex; flex: 1; align-items: center; gap: 9px; min-height: 44px;
+  cursor: pointer; padding: 0; background: transparent; border: 0;
+  svg:last-child { margin-left: auto; }
+  &[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+  &:focus-visible { outline: 2px solid #845cda; outline-offset: 2px; }
+}
+@media (max-width: 768px) {
+  .title_box h1 { min-width: 0; font-size: 24px; text-wrap: balance; }
+  .decor_line { display: none; }
+  .filters { margin-bottom: 14px; }
+}

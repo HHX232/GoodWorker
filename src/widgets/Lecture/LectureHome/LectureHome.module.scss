@@ -303,3 +303,59 @@ $ai: #7c3aed;
   &:hover { color:#603ac1; }
 }
 .actions details[open] summary::after { transform:translateY(2px) rotate(225deg); }
+
+.sources, .compose {
+  --surface: #fff;
+  --track: #e9e8f1;
+  --line: #dedbe9;
+  --accent: #6135bf;
+  --secondary: #605c71;
+  :global(html.theme-dark) &, :global(html.pomodoro-dark) & {
+    --surface: #252432;
+    --track: #191822;
+    --line: #464456;
+    --accent: #c6adff;
+    --secondary: #c5bfd7;
+  }
+  button {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 44px; cursor: pointer; border: 0; border-radius: 10px;
+    font: 600 15px/1.4 system-ui,sans-serif;
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    &:disabled { opacity: .6; cursor: default; }
+  }
+}
+.sources {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 4px; background: var(--track); border-radius: 14px; margin-bottom: 12px;
+  button {
+    background: transparent; color: var(--secondary); padding: 0 3px;
+    &:hover { color: var(--accent); }
+    &[aria-pressed=true] { color: var(--accent); background: var(--surface); box-shadow: 0 1px 4px #21143617; }
+  }
+}
+.compose {
+  display: grid; grid-template-columns: 1fr auto; gap: 10px;
+  border-radius: 16px; padding: 16px; background: var(--surface); border: 1px solid var(--line);
+  label { font: 600 15px/1.5 system-ui,sans-serif; }
+  small { grid-area: 1/2; align-self: center; color: var(--secondary); font: 13px system-ui; }
+  small[role=alert] { color: #d33f50; }
+  textarea {
+    grid-column: 1/-1; width: 100%; min-width: 0; resize: vertical; padding: 0 6px 0 17px;
+    font: 16px/28px system-ui,sans-serif; color: inherit;
+    border: 0; border-radius: 0; outline-offset: 4px;
+    background: linear-gradient(90deg, transparent 6px,#e6868d 6px 7px, transparent 7px),
+      repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px);
+    &::placeholder { color: var(--secondary); }
+    &:focus { outline: 2px solid var(--accent); }
+  }
+  button { grid-column: 1/-1; background: #6638d0; color: white; margin-top: 6px; }
+  button:enabled:hover { background: #522ab2; }
+}
+.actions p[role=alert] { font-size: 15px; color: #bd2944; }
+:global(html.theme-dark), :global(html.pomodoro-dark) {
+  .actions > p, .actions summary, .divider { color: #bfb9d0; }
+  .actions h1 span { color: #b299ff; }
+  .actions .start { color: #20192d; background: #f0edff; }
+  .actions p[role=alert] { color: #ffa0af; }
+}

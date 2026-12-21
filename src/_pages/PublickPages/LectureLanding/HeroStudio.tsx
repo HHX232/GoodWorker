@@ -1,7 +1,7 @@
 'use client'
 
 import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
-import { CameraIcon, CheckIcon, MicIcon, PauseIcon, SparklesIcon } from 'lucide-react'
+import { CameraIcon, CheckIcon, MicIcon, SparklesIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { DocBlocks, type Block } from './Doc'
@@ -11,9 +11,9 @@ import s from './LectureLanding.module.scss'
 type BoardState = 'idle' | 'scanning' | 'added'
 const TICK_MS = 500
 const TICKS_PER_BLOCK = 3
-const START_SECONDS = 41 * 60 + 7
 
-export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disabled: boolean }) {
+
+export function HeroStudio({ onPhoto, disabled, onStart, startDisabled, photoStatus }: { photoStatus: string; onStart: () => void; startDisabled: boolean; onPhoto: () => void; disabled: boolean }) {
   const t = useTranslations('lectureLanding.hero')
   const chalk = t.raw('chalk') as string[]
   const spoken = t.raw('notes') as Block[]
@@ -21,7 +21,6 @@ export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disable
   const heard = t.raw('heard') as { v: string; noise?: boolean }[]
   const reduced = useReducedMotion()
   const [ticks, setTicks] = useState(0)
-  const [recording, setRecording] = useState(true)
   const [board, setBoard] = useState<BoardState>('idle')
   const scanTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -29,11 +28,12 @@ export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disable
   const spokenDone = written >= spoken.length
   const boardShown = reduced || board === 'added'
 
+  const finished = spokenDone && ticks >= heard.length * 2
   useEffect(() => {
-    if (!recording || reduced) return
+    if (reduced || finished) return
     const id = setInterval(() => setTicks(n => n + 1), TICK_MS)
     return () => clearInterval(id)
-  }, [recording, reduced])
+  }, [finished, reduced])
   useEffect(() => () => { if (scanTimer.current) clearTimeout(scanTimer.current) }, [])
 
   const snap = () => {
@@ -58,34 +58,27 @@ export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disable
     if (!spokenDone && written > 0) fresh.add(written - 1)
     if (boardShown) fromBoard.forEach((_, i) => fresh.add(written + i))
   }
-  const seconds = START_SECONDS + Math.floor((ticks * TICK_MS) / 1000)
-  const clock = `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-  const aiState = board === 'scanning' ? t('scanning') : boardShown ? t('ready') : recording ? t('writing') : t('paused')
+  const aiState = board === 'scanning' ? t('scanning') : boardShown ? t('ready') : t('writing')
 
   const studio = (
     <div className={s.studio}>
       <div className={s.studioLeft}>
-        <div className={s.recCard}>
-          <button
-            type="button"
-            className={`${s.orbBtn} ${s.orbBig} ${recording ? s.orbRec : s.orbIdle}`}
-            onClick={() => {
-              sendSiteActivity('notes_demo')
-              setRecording(r => !r)
-            }}
-            aria-pressed={recording}
-            aria-label={recording ? t('pause') : t('resume')}
-          >
-            <i /><i /><b>{recording ? <PauseIcon size={20} fill="currentColor" /> : <MicIcon size={22} />}</b>
-          </button>
-          <div className={s.clock}>
-            <strong>{clock}</strong>
-            <small><span className={`${s.recDot} ${recording ? '' : s.recDotOff}`} aria-hidden />{recording ? t('recording') : t('paused')}</small>
-          </div>
-          <div className={`${s.wave} ${s.waveWide} ${recording && !reduced ? s.waveOn : ''}`} aria-hidden>
+        <button type="button" className={s.recCard} disabled={startDisabled}
+          onClick={() => {
+            sendSiteActivity('notes_studio_start')
+            onStart()
+          }}>
+          <span className={`${s.orbBtn} ${s.orbBig} ${s.orbRec}`} aria-hidden>
+            <i /><i /><b><MicIcon size={22} /></b>
+          </span>
+          <span className={s.clock}>
+            <strong>Начать запись</strong>
+            <small>С микрофона</small>
+          </span>
+          <span className={`${s.wave} ${s.waveWide} ${!reduced ? s.waveOn : ''}`} aria-hidden>
             {Array.from({ length: 22 }, (_, i) => <span key={i} style={{ animationDelay: `${(i * 0.17) % 0.9}s` }} />)}
-          </div>
-        </div>
+          </span>
+        </button>
 
         <div className={`${s.photo} ${s.photoCompact}`} role="img" aria-label={chalk.join('. ')}>
           <div className={s.chalk}>{chalk.map((c, i) => <span key={i}>{c}</span>)}</div>
@@ -95,10 +88,11 @@ export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disable
         <button type="button" className={s.photoBtn} onClick={onPhoto} disabled={disabled}>
           <CameraIcon size={18} /> {t('snap')}
         </button>
+        {photoStatus && <small className={s.photoStatus}>{photoStatus}</small>}
 
         {/* What the microphone hears right now — junk struck out, the notes are made from the rest. */}
         <div className={s.heardCard} aria-live="off">
-          <div className={s.paneLabel}><MicIcon size={12} /> {t('heardTitle')}</div>
+          <div className={s.paneLabel}><MicIcon size={12} /> Пример лекции</div>
           {heard.slice(0, heardCount).slice(-5).map((l, i, shown) => (
             <p key={heardCount - shown.length + i} className={`${s.heardLine} ${l.noise ? s.noise : ''}`}>{l.v}</p>
           ))}
@@ -107,8 +101,8 @@ export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disable
 
       <div className={s.studioNotes}>
         <div className={s.notesHead}>
-          <span className={s.studioTitle}>{t('notesTitle')}</span>
-          <span className={`${s.aiChip} ${recording || board === 'scanning' ? '' : s.aiChipIdle}`}><SparklesIcon size={12} /> {aiState}</span>
+          <span className={s.studioTitle}>Пример конспекта</span>
+          <span className={`${s.aiChip} ${!boardShown ? '' : s.aiChipIdle}`}><SparklesIcon size={12} /> {aiState}</span>
         </div>
         {blocks.length
           ? <DocBlocks blocks={blocks} fresh={fresh} />

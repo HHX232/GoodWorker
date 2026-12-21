@@ -47,6 +47,7 @@ export function LectureHome({ userId, guestFileUsed }: { userId: string | null; 
     sendSiteActivity('notes_view')
   }, [])
   const upload = useLectureUpload(!!userId, guestFileUsed)
+  const camera = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('')
   const [keepAudio, setKeepAudio] = useState(false)
@@ -67,25 +68,40 @@ export function LectureHome({ userId, guestFileUsed }: { userId: string | null; 
 
   const blocked = !!data && (!data.access || !data.sttConfigured)
 
+  const startDisabled = starting || upload.busy || (!!userId && (blocked || !data))
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
         <div className={styles.actions}>
-          <h1>Лекция →<span>конспект</span></h1>
-          <p>Запишите лекцию или загрузите файл — ИИ соберёт конспект с формулами.</p>
-          <button className={styles.start} onClick={start} disabled={starting || (!!userId && (blocked || !data))}>
-            {starting ? t('starting') : t('start')}
-          </button>
+          <h1>Создать <span>конспект</span></h1>
+          <p>Запишите лекцию, загрузите файл или задайте тему. Готовый конспект можно править и распечатать.</p>
+          <form id="lecture-record" onSubmit={event => {
+            event.preventDefault()
+            if (!startDisabled) void start()
+            else event.currentTarget.scrollIntoView({block: 'center'})
+          }}>
+            <button type="submit" className={styles.start} disabled={startDisabled}>
+              {starting ? t('starting') : t('start')}
+            </button>
+          </form>
+          {list.isError && <p role="alert">Не удалось проверить доступ к записи. <button onClick={() => list.refetch()}>Повторить</button></p>}
           {userId && data && !data.access && <p role="status">Запись недоступна для этого аккаунта.</p>}
           {data && !data.sttConfigured && <p role="status">{t('sttNotConfigured')}</p>}
           <div className={styles.divider}>или</div>
-          <LectureUpload signedIn={!!userId} upload={upload} />
+          <LectureUpload signedIn={!!userId} upload={upload} starting={starting} />
           {userId && <details><summary>Настройки записи</summary>
             <input className={styles.input} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('titlePlaceholder')} maxLength={200}/>
             <label className={styles.toggle}><input type="checkbox" checked={keepAudio} onChange={e=>setKeepAudio(e.target.checked)}/>{t('keepAudio')}</label>
           </details>}
         </div>
-        <HeroStudio onPhoto={upload.openPicker} disabled={upload.disabled} />
+        <input hidden ref={camera} type="file" capture="environment" accept="image/jpeg,image/png,image/webp"
+          onChange={event => {
+            void upload.processFiles(event.target.files)
+            event.target.value = ''
+          }} />
+        <HeroStudio onPhoto={() => camera.current?.click()} disabled={upload.disabled || starting}
+          onStart={start} startDisabled={startDisabled}
+          photoStatus={upload.busy ? 'Готовим конспект…' : upload.error} />
       </section>
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="lecture-login">
         <h2 id="lecture-login">Войдите, чтобы записать лекцию</h2>
