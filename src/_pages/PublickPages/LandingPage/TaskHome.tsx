@@ -197,13 +197,15 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
         if (!starting) void processFiles(event.dataTransfer.files)
       }}
     >
-      <div className={s.notes}>
-        <span className={s.wave} aria-hidden>
-          <Mic size={18} />
-          <AudioLines size={26} />
-        </span>
-      </div>
-      <h2>{labels.notes}</h2>
+      <Link className={s.cardHeader} href='/lecture'>
+        <div className={s.notes}>
+          <span className={s.wave} aria-hidden>
+            <Mic size={18} />
+            <AudioLines size={26} />
+          </span>
+        </div>
+        <h2>{labels.notes}</h2>
+      </Link>
       <input
         hidden
         ref={picker}
@@ -270,8 +272,10 @@ function QuizCard({labels}: {labels: typeof copy.ru}) {
         select(e.dataTransfer.files)
       }}
     >
-      <div className={s.test} />
-      <h2>{labels.test}</h2>
+      <Link className={s.cardHeader} href='/info-pdf-to-test'>
+        <div className={s.test} />
+        <h2>{labels.test}</h2>
+      </Link>
       <input
         hidden
         ref={input}
@@ -310,8 +314,10 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
       <div className={s.cards}>
         <NotesCard labels={labels} access={access} />
         <article>
-          <div className={s.tutor} />
-          <h2>{labels.find}</h2>
+          <Link className={s.cardHeader} href='/teachers'>
+            <div className={s.tutor} />
+            <h2>{labels.find}</h2>
+          </Link>
           <label className={s.subject}>
             <select aria-label={labels.subject} value={subject} onChange={(e) => setSubject(e.target.value)}>
               <option value=''>{labels.subject}</option>

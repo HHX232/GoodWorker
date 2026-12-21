@@ -59,7 +59,20 @@
     text-align: left;
     margin: 3px 0;
   }
-  article > div {
+  .cardHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    &:hover h2,
+    &:focus-visible h2 {
+      color: var(--purple);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--purple);
+      outline-offset: 4px;
+    }
+  }
+  .cardHeader > div {
     aspect-ratio: 1.81;
     border-radius: 17px;
     background-image: url('/promo/tasks.png');
@@ -214,7 +227,7 @@
   .cards h2 {
     font-size: 24px;
   }
-  .cards article > div {
+  .cards .cardHeader > div {
     aspect-ratio: 2.45;
     background-position-y: 42%;
   }
