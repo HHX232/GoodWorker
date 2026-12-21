@@ -761,7 +761,8 @@
     "searchPlaceholder": "E.g. Anna",
     "categoryPlaceholder": "Any subject",
     "languagesLabel": "Teaching languages",
-    "minPriceLabel": "Minimum lesson price",
+    "maxPriceLabel": "Maximum budget per lesson (BYN)",
+    "noBudgetLimit": "No limit",
     "resetFilters": "Reset filters",
     "empty": "No teachers found",
     "noMore": "All teachers loaded"
@@ -771,6 +772,7 @@
     "students": "Students",
     "reviews": "reviews",
     "languagesLabel": "Teaching languages:",
+    "priceOnRequest": "Price on request",
     "priceFrom": "from {price}/lesson",
     "viewProfile": "Profile",
     "share": "Share",

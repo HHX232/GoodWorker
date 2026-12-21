@@ -1274,3 +1274,39 @@ $border: #ececf2;
 @media (prefers-reduced-motion: reduce) {
   .film_cover span, .film_roles button { transition: none; }
 }
+
+.video_wrap {
+  container-type: inline-size;
+  > :first-child { min-height: 438px; }
+}
+.video_wrap .boardNav {
+  position: absolute;
+  z-index: 20;
+  top: 66px;
+  left: 12px;
+  max-height: none;
+  overflow: visible;
+  button { width: 66px; padding: 2px; }
+  button::after { display: none; }
+}
+.demoFormulas > div { left: 94px; top: 68px; }
+.demoFormulas > div + div { top: 100px; }
+@container (max-width: 760px) {
+  .demoFormulas > div { top: 16px; left: 32%; font-size: 15px !important; }
+  .demoFormulas > div + div { top: 16px; left: 53%; }
+}
+@container (max-width: 560px) {
+  .video_wrap .boardNav {
+    left: 7px;
+    padding: 3px;
+    button { width: 40px; }
+    button span { display: none; }
+    button:hover::after, button:focus-visible::after { display: block; }
+  }
+  .video_wrap > :first-child { min-height: 386px; }
+  .previewParticipant { width: 62px !important; height: 66px !important; }
+  .rec_badge { display: none; }
+  .demoFormulas > div { left: 12px; }
+  .demoFormulas > div + div { left: 36%; }
+  .previewSubtitle { display: none !important; }
+}

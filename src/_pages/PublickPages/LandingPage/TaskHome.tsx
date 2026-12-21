@@ -26,8 +26,8 @@ import s from './TaskHome.module.scss'
 
 const subjects = ['math', 'english', 'physics', 'programming', 'chess'] as const
 const tools = [
-  ['calendar', CalendarDays, '/calendar'],
   ['video', Video, '/teacher-profile'],
+  ['calendar', CalendarDays, '/calendar'],
   ['lecture', Mic, '/lecture'],
   ['files', Folder, '/info-storage'],
   ['course', GraduationCap, '/create-road-map'],

@@ -16,7 +16,8 @@ import type { ExcalidrawImperativeAPI, Zoom } from '@excalidraw/excalidraw/types
 import s from './LandingPage.module.scss'
 import TypingText from './TypingText'
 import { HERO_VIDEOS } from './PromoVideo'
-import { GraduationCap, Presentation, Play } from 'lucide-react'
+import boardStyles from '@/widgets/VideoRoom/CallWhiteboard/CallWhiteboard.module.scss'
+import { GraduationCap, Presentation, Play, Grid3X3, Tangent, DraftingCompass, Pencil, Sigma } from 'lucide-react'
 import { LecturePromo } from './LecturePromo/LecturePromo'
 import { FilesPromo } from './FilesPromo/FilesPromo'
 import { SECTION_ORDER, type Audience, type SectionId } from './audience'
@@ -527,15 +528,15 @@ function TranscriptModal({ onClose }: { onClose: () => void }) {
 const WB_INK = ['#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5']
 
 // Generic drag-within-container position, same physics as DraggableTile below.
-function useDragXY(initial: { x: number; y: number }, boardRef: React.RefObject<HTMLDivElement | null>, size: { w: number; h: number }) {
-  const [pos, setPos] = useState(initial)
+function useDragXY(boardRef: React.RefObject<HTMLDivElement | null>, size: { w: number; h: number }) {
+  const [pos, setPos] = useState<{x: number; y: number} | null>(null)
   const drag = useRef<{ ox: number; oy: number; px: number; py: number } | null>(null)
 
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
+  const onPointerDown = useCallback((e: React.PointerEvent<HTMLElement>) => {
     e.stopPropagation()
-    drag.current = { ox: e.clientX, oy: e.clientY, px: pos.x, py: pos.y }
+    drag.current = { ox: e.clientX, oy: e.clientY, px: e.currentTarget.offsetLeft, py: e.currentTarget.offsetTop }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-  }, [pos])
+  }, [])
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     if (!drag.current) return
@@ -570,17 +571,13 @@ function findVertexMarkIndex(marks: ThreeDZone['vertexMarks'], armA: AngleArm, a
     || (angleArmsEqual(m.armA, armB) && angleArmsEqual(m.armB, armA)))
 }
 
-const WB_ZONE_SEEDS: { x: number; y: number; w: number; h: number; primitive: 'pyramid' }[] = [
-  // Kept clear of the top-left teacher-name badge (~x14-180,y14-36) — the
-  // zone's move handle renders 12px outside its own top-left corner, so
-  // seeding the zone right at that corner put the handle right under the
-  // badge, unreachable.
-  { x: 150, y: 55, w: 140, h: 140, primitive: 'pyramid' },
-]
-
 function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
-  const t = useTranslations('LandingPage')
-  const [drawMode, setDrawMode] = useState(false)
+  const t = useTranslations('whiteboard.toolbar')
+  const landing = useTranslations('LandingPage')
+  const [tool, setTool] = useState<'selection' | 'constructions' | 'angle' | 'freedraw'>('selection')
+  const [grid, setGrid] = useState(true)
+  const [formulas, setFormulas] = useState(true)
+  const drawMode = tool === 'constructions'
   const boardRef = useRef<HTMLDivElement>(null)
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const seededRef = useRef(false)
@@ -640,7 +637,14 @@ function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
     Promise.all([import('@excalidraw/excalidraw'), import('@/widgets/VideoRoom/CallWhiteboard/threeDRender')]).then(([{ convertToExcalidrawElements }, { buildGeometry, buildEdgeTopology }]) => {
       const live = apiRef.current
       if (!live) return
-      const zoneEls = convertToExcalidrawElements(WB_ZONE_SEEDS.map(seed => ({
+      const board = boardRef.current
+      if (!board) return
+      const width = board.clientWidth
+      const left = width < 500 ? 62 : 92
+      const right = width < 500 ? 88 : 144
+      const size = Math.max(100, Math.min(width - left - right, board.clientHeight - 166))
+      const seeds = [{x: left + (width - left - right - size) / 2, y: Math.max(62, (board.clientHeight - size - 40) / 2), w: size, h: size, primitive: 'pyramid' as const}]
+      const zoneEls = convertToExcalidrawElements(seeds.map(seed => ({
         type: 'rectangle' as const,
         x: seed.x, y: seed.y, width: seed.w, height: seed.h,
         strokeColor: '#94a3b8', backgroundColor: 'transparent', strokeStyle: 'dashed' as const, roughness: 0,
@@ -653,7 +657,7 @@ function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
         customData: { threeDZone: { primitive: seed.primitive, rotationX: 0.45, rotationY: 0.6, rotationZ: 0, scale: 1, color: '#1e1e1e' } },
       })))
       zoneEls.forEach((el, i) => {
-        const seed = WB_ZONE_SEEDS[i]
+        const seed = seeds[i]
         const geometry = buildGeometry(seed.primitive, 0, false)
         edgeCountsRef.current[el.id] = buildEdgeTopology(geometry).length
       })
@@ -835,8 +839,8 @@ function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
     return () => clearInterval(id)
   }, [updateZone])
 
-  const f1 = useDragXY({ x: 18, y: 130 },  boardRef, { w: 96,  h: 28 })
-  const f2 = useDragXY({ x: 18, y: 166 },  boardRef, { w: 110, h: 22 })
+  const f1 = useDragXY(boardRef, { w: 96,  h: 28 })
+  const f2 = useDragXY(boardRef, { w: 110, h: 22 })
 
   return (
     <div
@@ -844,7 +848,7 @@ function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
       style={{
         position: 'relative', overflow: 'hidden', zIndex: 0,
         border: '1px solid #ecebf1',
-        background: 'radial-gradient(circle at 1px 1px, #e5e5ec 1px, transparent 0) 0 0 / 22px 22px #fff',
+        background: grid ? 'radial-gradient(circle at 1px 1px, #e5e5ec 1px, transparent 0) 0 0 / 22px 22px #fff' : '#fff',
         ...style,
       }}
     >
@@ -862,8 +866,8 @@ function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
         <WbThreeDZoneLayer
           elements={sceneElements}
           viewTransform={viewTransform}
-          interactive={!drawMode}
-          angleMode={false}
+          interactive={tool === 'selection' || tool === 'angle'}
+          angleMode={tool === 'angle'}
           onRotationCommit={handleRotationCommit}
           onEdgeColorChange={handleEdgeColorChange}
           onEdgeLabelChange={handleEdgeLabelChange}
@@ -889,40 +893,46 @@ function WhiteboardTile({ style }: { style?: React.CSSProperties }) {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => setDrawMode(v => !v)}
-        style={{
-          position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 5,
-          display: 'flex', alignItems: 'center', gap: 6,
-          padding: '7px 12px', borderRadius: 10, border: '1px solid',
-          borderColor: drawMode ? 'transparent' : '#e2e2ea',
-          background: drawMode ? 'linear-gradient(135deg, #534AB7 0%, #7C3AED 100%)' : '#fff',
-          color: drawMode ? '#fff' : '#4a4a58',
-          fontSize: 11.5, fontWeight: 700, cursor: 'pointer',
-          boxShadow: drawMode ? '0 8px 20px -8px rgba(124,58,237,0.6)' : '0 2px 8px -2px rgba(0,0,0,0.12)',
-        }}
-      >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m3 21 4.5-1L19.5 8A2.12 2.12 0 1 0 16.5 5L4.5 17 3 21z" /><path d="m15 6 3 3" />
-        </svg>
-        {t('video_wb_draw_btn')}
-      </button>
-
+      <div className={`${boardStyles.formulaButtonsRow} ${s.boardNav}`} role="group" aria-label={landing('video_wb_draw_btn')}>
+        {([
+          ['formula', Sigma, t('formula')],
+          ['grid', Grid3X3, t('grid')],
+          ['freedraw', Pencil, landing('video_wb_draw_btn')],
+          ['constructions', DraftingCompass, t('constructions')],
+          ['angle', Tangent, t('angle')]
+        ] as const).map(([id, Icon, label]) => {
+          const active = id === 'grid' ? grid : id === 'formula' ? formulas : tool === id
+          return (
+            <button type="button" key={id} aria-label={label} aria-pressed={active}
+              className={`${boardStyles.formulaButton} ${active ? boardStyles.formulaButtonActive : ''}`}
+              onClick={() => {
+                if (id === 'grid') return setGrid(!grid)
+                if (id === 'formula') return setFormulas(!formulas)
+                const next = active ? 'selection' : id
+                apiRef.current?.setActiveTool({type: next === 'freedraw' ? 'freedraw' : 'selection'})
+                setTool(next)
+              }}>
+              <Icon size={18} /><span>{label}</span>
+            </button>
+          )
+        })}
+      </div>
+      {formulas && <div className={s.demoFormulas}>
       <div
         {...{ onPointerDown: f1.onPointerDown, onPointerMove: f1.onPointerMove, onPointerUp: f1.onPointerUp, onPointerCancel: f1.onPointerUp }}
         style={{
-          position: 'absolute', left: f1.pos.x, top: f1.pos.y, cursor: 'grab', touchAction: 'none', userSelect: 'none', zIndex: 2,
+          position: 'absolute', left: f1.pos?.x, top: f1.pos?.y, cursor: 'grab', touchAction: 'none', userSelect: 'none', zIndex: 2,
           fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: 18, color: '#1f1f26',
         }}
       >a² + b² = c²</div>
       <div
         {...{ onPointerDown: f2.onPointerDown, onPointerMove: f2.onPointerMove, onPointerUp: f2.onPointerUp, onPointerCancel: f2.onPointerUp }}
         style={{
-          position: 'absolute', left: f2.pos.x, top: f2.pos.y, cursor: 'grab', touchAction: 'none', userSelect: 'none', zIndex: 2,
+          position: 'absolute', left: f2.pos?.x, top: f2.pos?.y, cursor: 'grab', touchAction: 'none', userSelect: 'none', zIndex: 2,
           fontFamily: 'Georgia, serif', fontStyle: 'italic', fontSize: 14, color: '#1f1f26',
         }}
       >V = 1/3 · S · h</div>
+      </div>}
     </div>
   )
 }
@@ -942,7 +952,7 @@ function DraggableTile({ name, hue, muted, initRight, initTop, wrapRef }: {
     let startX = pos?.x ?? 0
     const startY = pos?.y ?? initTop
     if (pos === null && wrapRef.current) {
-      startX = wrapRef.current.clientWidth - initRight - W
+      startX = wrapRef.current.clientWidth - initRight - (e.currentTarget as HTMLElement).offsetWidth
     }
     drag.current = { ox: e.clientX, oy: e.clientY, px: startX, py: startY }
     setPos({ x: startX, y: startY })
@@ -969,6 +979,7 @@ function DraggableTile({ name, hue, muted, initRight, initTop, wrapRef }: {
 
   return (
     <div
+      className={s.previewParticipant}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -1071,18 +1082,6 @@ function VideoSection() {
             {teacherName}
           </div>
 
-          {/* Top-right: REC */}
-          <div style={{
-            position: 'absolute', top: 14, right: 14,
-            display: 'flex', alignItems: 'center', gap: 6,
-            padding: '5px 10px', borderRadius: 999,
-            background: 'rgba(14,14,18,0.55)', backdropFilter: 'blur(6px)',
-            color: '#fff', fontSize: 11, fontWeight: 600,
-          }}>
-            <span className={s.pulse_dot} style={{ background: RED }} />
-            REC
-          </div>
-
           {/* Waveform + subtitles — bottom-left overlay */}
           <div style={{
             position: 'absolute', left: 0, right: 0, bottom: 0,
@@ -1103,7 +1102,7 @@ function VideoSection() {
             </div>
 
             {/* Subtitle */}
-            <div style={{
+            <div className={s.previewSubtitle} style={{
               display: 'flex', alignItems: 'flex-start', gap: 6,
               maxWidth: '50%',
               opacity: subVis ? 1 : 0,
@@ -1537,7 +1536,7 @@ function TeachersBlock() {
                   <div className={s.podium_name}>{displayName(teacher)}</div>
                   <div className={s.podium_spec}>{teacherSpec(teacher)}</div>
                   <div className={s.podium_stats}>
-                    <span>{teacher._count.students}</span>
+                    {teacher._count.students > 0 && <span>{teacher._count.students}</span>}
                   </div>
                   <div className={s.podium_base} style={{
                     height: rank === 1 ? 56 : rank === 2 ? 38 : 26,
@@ -1567,7 +1566,7 @@ function TeachersBlock() {
                     <Link prefetch={false} href={`/users/${row.id}`} className={s.table_tname}>{displayName(row)}</Link>
                   </span>
                   <span className={s.table_spec}>{teacherSpec(row)}</span>
-                  <span className={s.table_students}>{row._count.students.toLocaleString()}</span>
+                  <span className={s.table_students}>{row._count.students ? row._count.students.toLocaleString() : '—'}</span>
                   <span className={s.table_spark}>
                     <Sparkline trend={row.trend ?? [row._count.students]} delta={row.newStudents30d ?? 0} />
                   </span>

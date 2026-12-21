@@ -740,7 +740,8 @@
     "searchPlaceholder": "例如：安娜",
     "categoryPlaceholder": "任意科目",
     "languagesLabel": "教学语言",
-    "minPriceLabel": "课程最低价格",
+    "maxPriceLabel": "每节课最高预算（BYN）",
+    "noBudgetLimit": "不限",
     "resetFilters": "重置筛选",
     "empty": "未找到教师",
     "noMore": "所有教师已加载"
@@ -750,6 +751,7 @@
     "students": "学生",
     "reviews": "条评价",
     "languagesLabel": "教学语言：",
+    "priceOnRequest": "价格面议",
     "priceFrom": "{price}起/节课",
     "viewProfile": "资料",
     "share": "分享",

@@ -227,11 +227,11 @@ const TeacherCard: FC<Props> = ({teacher}) => {
           </div>
         )}
 
-        {teacher.minPrice !== null && (
+        {teacher.minPrice !== null ? (
           <p className={styles.price}>
             {t('priceFrom', {price: formatPrice(teacher.minPrice, teacher.minPriceCurrency ?? 'BYN')})}
           </p>
-        )}
+        ) : <p className={styles.price}>{t('priceOnRequest')}</p>}
 
         {langs.length > 0 && (
           <div className={styles.languages}>
@@ -245,16 +245,18 @@ const TeacherCard: FC<Props> = ({teacher}) => {
 
         {teacher.bio && <p className={styles.desc}>{teacher.bio}</p>}
 
-        <div className={styles.stats}>
-          <span className={styles.stat}>
-            <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round'><rect x='4' y='4' width='16' height='16' /><path d='M8 9h8M8 13h5' /></svg>
-            {teacher._count.posts} {t('posts')}
-          </span>
-          <span className={styles.stat}>
-            <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round'><circle cx='9' cy='9' r='3' /><path d='M3.5 19c.6-3 2.7-5 5.5-5s4.9 2 5.5 5' /><circle cx='17' cy='10' r='2.4' /><path d='M15.6 13.5c1.9.4 3.4 2 3.9 4.5' /></svg>
-            {teacher._count.students} {t('students')}
-          </span>
-        </div>
+        {(teacher._count.posts > 0 || teacher._count.students > 0) && (
+          <div className={styles.stats}>
+            {teacher._count.posts > 0 && <span className={styles.stat}>
+              <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round'><rect x='4' y='4' width='16' height='16' /><path d='M8 9h8M8 13h5' /></svg>
+              {teacher._count.posts} {t('posts')}
+            </span>}
+            {teacher._count.students > 0 && <span className={styles.stat}>
+              <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round'><circle cx='9' cy='9' r='3' /><path d='M3.5 19c.6-3 2.7-5 5.5-5s4.9 2 5.5 5' /><circle cx='17' cy='10' r='2.4' /><path d='M15.6 13.5c1.9.4 3.4 2 3.9 4.5' /></svg>
+              {teacher._count.students} {t('students')}
+            </span>}
+          </div>
+        )}
 
         <Link href={`/users/${teacher.id}`} className={styles.cta}>
           {t('viewProfile')}

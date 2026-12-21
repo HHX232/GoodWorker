@@ -71,8 +71,7 @@ export async function listTeachers(searchParams: URLSearchParams) {
   const search = searchParams.get('search') ?? ''
   const categoryId = searchParams.get('categoryId') ?? ''
   const languages = searchParams.getAll('languages').filter(Boolean)
-  const minPriceParam = searchParams.get('minPrice')
-  const minPrice = minPriceParam ? Number(minPriceParam) : null
+  const maxPrice = Number(searchParams.get('maxPrice'))
   const sort = searchParams.get('sort') ?? 'default'
 
   const where: Prisma.TeacherWhereInput = {...listedTeacher, isBanned: false}
@@ -93,14 +92,13 @@ export async function listTeachers(searchParams: URLSearchParams) {
     where.languages = {hasSome: languages}
   }
 
-  // "Минимальная стоимость урока" — тьютор проходит фильтр, если хотя бы
-  // одна из его услуг стоит не меньше введённой суммы. Сравнение идёт по
-  // сырому числу без конвертации валют (цены у большинства репетиторов —
-  // в одной валюте; конвертация по устаревшим фиксированным курсам дала бы
-  // ложную точность там, где валюты действительно различаются).
-  if (minPrice !== null && !Number.isNaN(minPrice) && minPrice > 0) {
-    where.services = {some: {price: {gte: minPrice}}}
-  }
+  // Use only publicly bookable services. Never compare raw amounts in different currencies.
+  const publicOffer = {targetStudentId: null}
+  const budget = Number.isFinite(maxPrice) && maxPrice > 0
+  const matchingOffer = budget ? {...publicOffer, currency: 'BYN', price: {lte: maxPrice}} : publicOffer
+  const withOffer = {services: {some: matchingOffer}}
+  const withoutOffer = {services: {none: publicOffer}}
+  if (budget) where.OR = [withOffer, withoutOffer]
 
   const baseSelect = {
     id: true,
@@ -115,7 +113,7 @@ export async function listTeachers(searchParams: URLSearchParams) {
     categories: CATEGORY_SELECT,
     _count: {select: {posts: true, students: true}},
     reviews: {select: {stars: true}},
-    services: {select: {price: true, currency: true}, orderBy: {price: 'asc' as const}, take: 1}
+    services: {where: matchingOffer, select: {price: true, currency: true}, orderBy: {price: 'asc' as const}, take: 1}
   }
   const now = new Date()
 
@@ -190,21 +188,15 @@ export async function listTeachers(searchParams: URLSearchParams) {
     }
   }
 
-  // Paid "закрепить в списке" (pinned) teachers must lead every page of the
-  // default listing too, not just the score leaderboard — but `orderBy`
-  // can't express "pinnedInListUntil is a future date" as a sort key
-  // (Prisma has no computed-expression orderBy, and sorting by the raw
-  // nullable date would rank an EXPIRED pin above an unpinned teacher
-  // forever). Two partitions instead: pinned-active teachers are few (a
-  // paid add-on), so fetching the whole partition unpaginated and slicing
-  // it client-side-of-the-query is cheap; the rest is paginated normally
-  // with `skip` adjusted for how many pinned rows this page already used.
-  const pinnedWhere: Prisma.TeacherWhereInput = {AND: [where, {OR: [{id: {in: featuredTeacherIds}}, {pinnedInListUntil: {gt: now}}]}]}
-  const restWhere: Prisma.TeacherWhereInput = {AND: [where, {id: {notIn: featuredTeacherIds}}, {OR: [{pinnedInListUntil: null}, {pinnedInListUntil: {lte: now}}]}]}
-
-  const [pinnedAll, restTotal] = await Promise.all([
-    prisma.teacher.findMany({where: pinnedWhere, orderBy: {pinnedInListUntil: 'desc'}, select: baseSelect}),
-    prisma.teacher.count({where: restWhere})
+  // Partition before pagination so even a featured teacher without a price
+  // follows every public offer, including those on subsequent pages.
+  const pinnedWhere: Prisma.TeacherWhereInput = {AND: [where, withOffer, {OR: [{id: {in: featuredTeacherIds}}, {pinnedInListUntil: {gt: now}}]}]}
+  const restWhere: Prisma.TeacherWhereInput = {AND: [where, withOffer, {id: {notIn: featuredTeacherIds}}, {OR: [{pinnedInListUntil: null}, {pinnedInListUntil: {lte: now}}]}]}
+  const unpricedWhere: Prisma.TeacherWhereInput = {AND: [where, withoutOffer]}
+  const [pinnedAll, restTotal, unpricedTotal] = await Promise.all([
+    prisma.teacher.findMany({where: pinnedWhere, orderBy: [{pinnedInListUntil: 'desc'}, {id: 'asc'}], select: baseSelect}),
+    prisma.teacher.count({where: restWhere}),
+    prisma.teacher.count({where: unpricedWhere})
   ])
 
   const rank = (id: string) => {
@@ -212,21 +204,24 @@ export async function listTeachers(searchParams: URLSearchParams) {
     return index < 0 ? featuredTeacherIds.length : index
   }
   pinnedAll.sort((a, b) => rank(a.id) - rank(b.id))
-  const total = pinnedAll.length + restTotal
+  const total = pinnedAll.length + restTotal + unpricedTotal
   const start = (page - 1) * limit
   const end = start + limit
 
-  let teachers: typeof pinnedAll = start < pinnedAll.length ? pinnedAll.slice(start, end) : []
-  if (teachers.length < limit) {
-    const restSkip = Math.max(0, start - pinnedAll.length)
-    const restTeachers = await prisma.teacher.findMany({
-      where: restWhere,
-      skip: restSkip,
+  const teachers = pinnedAll.slice(start, end)
+  const groups = [
+    {filter: restWhere, offset: pinnedAll.length, count: restTotal},
+    {filter: unpricedWhere, offset: pinnedAll.length + restTotal, count: unpricedTotal}
+  ]
+  for (const {filter, offset, count} of groups) {
+    if (!count || end <= offset || start >= offset + count) continue
+    teachers.push(...await prisma.teacher.findMany({
+      where: filter,
+      skip: Math.max(0, start - offset),
       take: limit - teachers.length,
-      orderBy: [{isVip: 'desc'}, {createdAt: 'desc'}],
+      orderBy: [{isVip: 'desc'}, {createdAt: 'desc'}, {id: 'asc'}],
       select: baseSelect
-    })
-    teachers = [...teachers, ...restTeachers]
+    }))
   }
 
   const mapped = teachers.map(({reviews, services, categories, pinnedInListUntil, ...teacher}) => {

@@ -45,10 +45,10 @@ function TeachersPage({initialData, subject}: Props) {
   const [search, setSearch] = useState(searchParams.get('q') ?? '')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [languages, setLanguages] = useState<string[]>([])
-  const [minPrice, setMinPrice] = useState(0)
+  const [maxPrice, setMaxPrice] = useState(0)
 
   const [filtersOpen, setFiltersOpen] = useState(!subject)
-  const filterCount = [search.trim(), categoryIds.length, languages.length, minPrice].filter(Boolean).length
+  const filterCount = [search.trim(), categoryIds.length, languages.length, maxPrice].filter(Boolean).length
   const sentinelRef = useRef<HTMLDivElement>(null)
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const currentQuery = useRef<ITeachersQuery>({subject: subject?.slug})
@@ -81,7 +81,7 @@ function TeachersPage({initialData, subject}: Props) {
         subject: subject?.slug,
         categoryId: categoryIds[0] ?? undefined,
         languages: languages.length ? languages : undefined,
-        minPrice: minPrice > 0 ? minPrice : undefined
+        maxPrice: maxPrice > 0 ? maxPrice : undefined
       }
       currentQuery.current = query
       fetchTeachers(query, false)
@@ -90,13 +90,13 @@ function TeachersPage({initialData, subject}: Props) {
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current)
     }
-  }, [subject, search, categoryIds, languages, minPrice, fetchTeachers])
+  }, [subject, search, categoryIds, languages, maxPrice, fetchTeachers])
 
   const handleResetFilters = useCallback(() => {
     setSearch('')
     setCategoryIds([])
     setLanguages([])
-    setMinPrice(0)
+    setMaxPrice(0)
   }, [])
 
   const loadMore = useCallback(async () => {
@@ -178,7 +178,7 @@ function TeachersPage({initialData, subject}: Props) {
               </div>}
 
               <div className={styles.field}>
-                <PriceStepperUI label={t('minPriceLabel')} value={minPrice} onChange={setMinPrice} />
+                <PriceStepperUI step={5} placeholder={t('noBudgetLimit')} label={t('maxPriceLabel')} value={maxPrice} onChange={setMaxPrice} />
               </div>
             </div>
 

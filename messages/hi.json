@@ -740,7 +740,8 @@
     "searchPlaceholder": "उदाहरण: अन्ना",
     "categoryPlaceholder": "कोई भी विषय",
     "languagesLabel": "शिक्षण भाषाएँ",
-    "minPriceLabel": "पाठ की न्यूनतम कीमत",
+    "maxPriceLabel": "प्रति पाठ अधिकतम बजट (BYN)",
+    "noBudgetLimit": "कोई सीमा नहीं",
     "resetFilters": "फ़िल्टर रीसेट करें",
     "empty": "कोई शिक्षक नहीं मिला",
     "noMore": "सभी शिक्षक लोड हो गए"
@@ -750,6 +751,7 @@
     "students": "छात्र",
     "reviews": "समीक्षाएँ",
     "languagesLabel": "शिक्षण भाषाएँ:",
+    "priceOnRequest": "कीमत पूछें",
     "priceFrom": "{price} से/पाठ",
     "viewProfile": "प्रोफ़ाइल",
     "share": "शेयर करें",

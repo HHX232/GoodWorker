@@ -32,7 +32,7 @@ export interface ITeachersQuery {
   categoryId?: string
   subject?: string
   languages?: string[]
-  minPrice?: number
+  maxPrice?: number
 }
 
 export interface ITeachersResponse {
@@ -56,7 +56,7 @@ const TeacherService = {
     if (query.languages) {
       for (const lang of query.languages) params.append('languages', lang)
     }
-    if (query.minPrice) params.set('minPrice', String(query.minPrice))
+    if (query.maxPrice) params.set('maxPrice', String(query.maxPrice))
     const response = await instance.get<ITeachersResponse>(`/teachers?${params.toString()}`)
     return response.data
   }

@@ -761,7 +761,8 @@
     "searchPlaceholder": "Например, Анна",
     "categoryPlaceholder": "Любой предмет",
     "languagesLabel": "Языки обучения",
-    "minPriceLabel": "Минимальная стоимость урока",
+    "maxPriceLabel": "Бюджет за урок, до (BYN)",
+    "noBudgetLimit": "Без ограничений",
     "resetFilters": "Сбросить фильтры",
     "empty": "Учителей не найдено",
     "noMore": "Все учителя загружены"
@@ -771,6 +772,7 @@
     "students": "Студентов",
     "reviews": "отзывов",
     "languagesLabel": "Языки обучения:",
+    "priceOnRequest": "Цена по запросу",
     "priceFrom": "от {price}/урок",
     "viewProfile": "Профиль",
     "share": "Поделиться",
