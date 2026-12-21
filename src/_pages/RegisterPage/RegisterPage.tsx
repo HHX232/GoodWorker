@@ -1,5 +1,7 @@
 'use client'
 
+import { currentCampaign } from '@/shared/lib/activityCampaign'
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import SocialAuth from '@/widgets/SocialAuth/SocialAuth'
 import { authLink } from '@/shared/lib/authReturn'
 
@@ -11,7 +13,7 @@ import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
 import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import styles from './RegisterPage.module.scss'
 
@@ -28,6 +30,12 @@ export default function RegisterPage({ target, teacher }: { target: string; teac
   const t = useTranslations('auth2.register')
 
   const [step, setStep] = useState<Step>('send')
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current) return
+    opened.current = true
+    sendSiteActivity('signup_view')
+  }, [])
   const [role, setRole] = useState<Role>(teacher ? 'Teacher' : 'User')
   const [teacherSubStep, setTeacherSubStep] = useState<1 | 2>(1)
   const [loading, setLoading] = useState(false)
@@ -111,6 +119,7 @@ export default function RegisterPage({ target, teacher }: { target: string; teac
         body.languages = selectedLanguages
       } 
       console.log('send OTP ifelse')
+      sendSiteActivity('signup_submit')
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -119,13 +128,16 @@ export default function RegisterPage({ target, teacher }: { target: string; teac
       const data = await res.json()
 
       if (!res.ok) {
+        sendSiteActivity('signup_error')
         toast.error(data.error ?? t('unexpectedError'))
         return
       }
 
+      sendSiteActivity('signup_sent')
       toast.success(t('codeSent'))
       setStep('verify')
     } catch {
+      sendSiteActivity('signup_error')
       toast.error(t('unexpectedError'))
     } finally {
       setLoading(false)
@@ -138,7 +150,7 @@ export default function RegisterPage({ target, teacher }: { target: string; teac
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', 'X-GW-Campaign': currentCampaign()},
         body: JSON.stringify({
           step: 'verify',
           userType: role,
@@ -157,6 +169,7 @@ export default function RegisterPage({ target, teacher }: { target: string; teac
       const data = await res.json()
 
       if (!res.ok) {
+        sendSiteActivity('signup_error')
         toast.error(data.error ?? t('unexpectedError'))
         return
       }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { sendSiteActivity } from './sendSiteActivity'
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 
 export function SiteVisit() {
   const sent = useRef(false)

@@ -1,3 +1,4 @@
+import { validCampaign } from '@/shared/lib/activityCampaign'
 import { trackHome } from '@/shared/lib/homeMetrics'
 import { activityLabels } from '@/shared/lib/activityLabels'
 import { auth } from '../../../auth'
@@ -11,11 +12,11 @@ export async function POST(request: Request) {
     return new Response(null, {status: 403})
   }
   const body = await request.json().catch(() => null)
-  if (!body || typeof body.action !== 'string' || body.action === 'booking' || !Object.prototype.hasOwnProperty.call(activityLabels, body.action)) return new Response(null, {status: 400})
+  if (!body || typeof body.action !== 'string' || ['booking', 'signup_student', 'signup_teacher'].includes(body.action) || !Object.prototype.hasOwnProperty.call(activityLabels, body.action)) return new Response(null, {status: 400})
   const session = await auth()
   if (session?.user?.email?.toLowerCase() === SEED_EMAIL) return new Response(null, {status: 204})
   const audience = ['student', 'teacher'].includes(body.audience) ? body.audience : ''
-  const campaign = typeof body.campaign === 'string' && /^\d{1,15}$/.test(body.campaign) ? body.campaign : ''
+  const campaign = validCampaign(body.campaign)
   if (!session?.user && body.action === 'landing') await trackHome('view', campaign)
   if (body.action === 'catalog') await trackHome('catalog')
   const recorded = await recordSiteActivity(body.action, session?.user?.id ?? null, audience, campaign)

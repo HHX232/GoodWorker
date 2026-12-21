@@ -1,5 +1,6 @@
 'use client'
 
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { reachGoal } from '@/shared/lib/analytics'
 
 import {useEffect, useRef, useState} from 'react'
@@ -47,9 +48,11 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
     if (!selection?.length) return
     const file = selection[0]
     if (!file || lock.current || (!signedIn && used)) return
+    sendSiteActivity('notes_selected')
     lock.current = true
     setBusy(true)
     setError('')
+    let limited = false
     try {
       const files = Array.from(selection)
       let body: BodyInit
@@ -89,10 +92,11 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       } catch {
         throw Error('Разрешите хранение данных сайта или освободите место в браузере для черновика.')
       }
+      sendSiteActivity(headers.get('Content-Type') === 'application/octet-stream' ? 'notes_audio' : 'notes_upload')
       const res = await fetch('/api/lecture/preview', {method: 'POST', headers, body})
       const data = await res.json().catch(() => null)
       if (!data) throw Error('Сервис конспектов временно недоступен. Попробуйте позже.')
-      if (data.code === 'GUEST_LIMIT') setUsed(true)
+      if (data.code === 'GUEST_LIMIT') { limited = true; setUsed(true) }
       if (!res.ok) throw Error(data.message || data.error || 'Не удалось обработать файл.')
       if (data.doc?.type !== 'doc' || !Array.isArray(data.doc.content)) throw Error('Не удалось открыть документ. Обновите страницу.')
       writeDraft(id, {
@@ -102,9 +106,11 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
       })
       if (signedIn) requestClaim(id)
       else setUsed(true)
+      sendSiteActivity('notes_created')
       reachGoal('gw_notes_created')
       router.push('/lecture/' + id)
     } catch (e) {
+      sendSiteActivity(limited ? 'notes_limit' : 'notes_error')
       lock.current = false
       setBusy(false)
       if (picker.current) picker.current.value = ''
@@ -112,7 +118,10 @@ export function useLectureUpload(signedIn: boolean, guestFileUsed = false) {
     }
   }
   const disabled = busy || (!signedIn && used)
-  const openPicker = () => picker.current?.click()
+  const openPicker = () => {
+    sendSiteActivity('notes_picker')
+    picker.current?.click()
+  }
   return {picker, used, busy, error, compression, setCompression, processFiles, disabled, openPicker}
 }
 

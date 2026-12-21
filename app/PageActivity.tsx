@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { sendSiteActivity } from './sendSiteActivity'
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 
 export function PageActivity({action, audience}: {action: 'landing' | 'catalog'; audience?: string | null}) {
   const sent = useRef(false)

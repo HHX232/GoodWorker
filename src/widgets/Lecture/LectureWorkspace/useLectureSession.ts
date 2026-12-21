@@ -1,5 +1,6 @@
 'use client'
 
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { reachGoal } from '@/shared/lib/analytics'
 import type { Editor, JSONContent } from '@tiptap/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -82,6 +83,7 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
     const covered = coveredSeqs(editorRef.current)
     if (!chunks.some(c => covered.has(c.seq) && c.text.trim())) return
     reported.current = lectureId
+    sendSiteActivity('notes_live_ready')
     reachGoal('gw_notes_created')
   }, [lecture, lectureId, chunks])
   const autoStructureRef = useRef(autoStructure)
@@ -403,11 +405,13 @@ export function useLectureSession(lectureId: string, t: (key: string, values?: R
     if (!lecture) return
     const access = await fetch(`/api/lecture/${lectureId}?record=1`).catch(() => null)
     if (!access?.ok) {
+      sendSiteActivity('notes_record_error')
       if (access?.status !== 402) toast.error(t('micFailed'))
       return
     }
     const nextSeq = Math.max(-1, ...chunks.map(c => c.seq), ...(await pendingChunks(lectureId)).map(c => c.seq)) + 1
     const ok = await lectureRecorder.start(lectureId, nextSeq, lecture.recordedMs)
+    sendSiteActivity(ok ? 'notes_recording' : 'notes_record_error')
     if (!ok) {
       const err = lectureRecorder.getState().error
       toast.error(err === 'MIC_DENIED' ? t('micDenied') : err === 'UNSUPPORTED' ? t('micUnsupported') : t('micFailed'))

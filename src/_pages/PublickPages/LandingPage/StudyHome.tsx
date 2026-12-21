@@ -136,7 +136,7 @@ function TutorSearch({subjects}: {subjects: Subject[]}) {
 }
 
 function Notes({access}: {access: Access}) {
-  const {picker, busy, error, processFiles, blocked, start, starting, startingLabel, t} = useNoteActions(access)
+  const {picker, openPicker, busy, error, processFiles, blocked, start, starting, startingLabel, t} = useNoteActions(access)
   const copy = useStudyCopy()
   const labels = useTaskLabels()
   const working = busy || starting
@@ -173,7 +173,7 @@ function Notes({access}: {access: Access}) {
               {t.login}
             </Link>
           ) : (
-            <button type='button' title={copy.formats} disabled={working} onClick={() => picker.current?.click()}>
+            <button type='button' title={copy.formats} disabled={working} onClick={openPicker}>
               {busy ? (
                 <LoaderCircle className={s.spinner} size={18} aria-hidden />
               ) : (

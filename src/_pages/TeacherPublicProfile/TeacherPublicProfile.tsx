@@ -1,5 +1,6 @@
 'use client'
 
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { reachGoal } from '@/shared/lib/analytics'
 
 import { DashboardCenter } from '@/widgets/Dashboard/DashboardCenter/DashboardCenter'
@@ -50,6 +51,7 @@ export function TeacherPublicProfile({
   useEffect(() => {
     if (lastViewed.current === teacherId) return
     lastViewed.current = teacherId
+    sendSiteActivity('tutor_view')
     reachGoal('gw_tutor_profile')
   }, [teacherId])
 

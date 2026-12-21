@@ -179,15 +179,15 @@ export function useNoteActions(access: Access) {
   const locale = useLocale()
   const t = noteCopy[locale as keyof typeof noteCopy] ?? noteCopy.en
   const {signedIn, guestFileUsed} = access
-  const {picker, used, busy, error, processFiles} = useLectureUpload(signedIn, guestFileUsed)
+  const {picker, openPicker, used, busy, error, processFiles} = useLectureUpload(signedIn, guestFileUsed)
   const router = useRouter()
   const {start, starting, startingLabel} = useStartLecture(signedIn, () => router.push(authLink('/login', '/lecture')))
   const blocked = !signedIn && used
-  return {picker, busy, error, processFiles, blocked, signedIn, start, starting, startingLabel, t}
+  return {picker, openPicker, busy, error, processFiles, blocked, signedIn, start, starting, startingLabel, t}
 }
 
 function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
-  const {picker, busy, error, processFiles, blocked, start, starting, startingLabel, t} = useNoteActions(access)
+  const {picker, openPicker, busy, error, processFiles, blocked, start, starting, startingLabel, t} = useNoteActions(access)
   return (
     <article
       aria-busy={busy || starting}
@@ -218,7 +218,7 @@ function NotesCard({labels, access}: {labels: typeof copy.ru; access: Access}) {
             {t.login}
           </Link>
         ) : (
-          <button className={s.drop} title={t.hint} disabled={busy || starting} onClick={() => picker.current?.click()}>
+          <button className={s.drop} title={t.hint} disabled={busy || starting} onClick={openPicker}>
             <Upload size={23} />
             <span aria-live='polite'>{busy ? t.busy : t.file}</span>
           </button>

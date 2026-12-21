@@ -1,5 +1,6 @@
 'use client'
 
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { CameraIcon, CheckIcon, MicIcon, PauseIcon, SparklesIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -68,7 +69,10 @@ export function HeroStudio({ onPhoto, disabled }: { onPhoto: () => void; disable
           <button
             type="button"
             className={`${s.orbBtn} ${s.orbBig} ${recording ? s.orbRec : s.orbIdle}`}
-            onClick={() => setRecording(r => !r)}
+            onClick={() => {
+              sendSiteActivity('notes_demo')
+              setRecording(r => !r)
+            }}
             aria-pressed={recording}
             aria-label={recording ? t('pause') : t('resume')}
           >

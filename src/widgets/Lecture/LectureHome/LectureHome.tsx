@@ -1,10 +1,11 @@
 'use client'
 
+import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { useQuery } from '@tanstack/react-query'
 import { FileCheck2Icon, Trash2Icon } from 'lucide-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { formatClock } from '../LectureWorkspace/format'
 import { useStartLecture } from './useStartLecture'
@@ -39,6 +40,12 @@ interface ListResponse {
 export function LectureHome({ userId, guestFileUsed }: { userId: string | null; guestFileUsed: boolean }) {
   const t = useTranslations('lecture')
   const locale = useLocale()
+  const viewed = useRef(false)
+  useEffect(() => {
+    if (viewed.current) return
+    viewed.current = true
+    sendSiteActivity('notes_view')
+  }, [])
   const upload = useLectureUpload(!!userId, guestFileUsed)
   const dialog = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('')

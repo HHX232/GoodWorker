@@ -1,3 +1,5 @@
+import { validCampaign } from '@/shared/lib/activityCampaign'
+import { recordSiteActivity } from '@/shared/lib/siteActivity'
 import { trackHome } from '@/shared/lib/homeMetrics'
 import { registrationCredit } from '@/shared/lib/registrationCredit'
 import { langFromRequest } from '@/features/helpers/langCodeFromHeader'
@@ -216,7 +218,10 @@ function emailAlreadyRegistered(lang: string) {
       referralResult = await applyReferralCode(user.id, userRole, referralCode).catch(() => null)
     }
 
-    await trackHome(body.userType === 'Teacher' ? 'teacher' : 'student')
+    const audience = body.userType === 'Teacher' ? 'teacher' : 'student'
+    const campaign = validCampaign(req.headers.get('x-gw-campaign'))
+    await recordSiteActivity('signup_' + audience, user.id, audience, campaign)
+    await trackHome(audience, campaign)
     return NextResponse.json({ ...user, promoResult, referralResult }, { status: 201 })
 
   } catch (e) {
