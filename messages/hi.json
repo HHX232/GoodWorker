@@ -733,6 +733,7 @@
     "ratingMax": "अधिकतम रेटिंग"
   },
   "TeachersPage": {
+    "allTeachers": "सभी ट्यूटर",
     "title": "शिक्षक",
     "filtersTitle": "फ़िल्टर",
     "nameFieldLabel": "नाम",
@@ -1038,6 +1039,7 @@
     "servicesTitle": "सेवाएं",
     "createLabel": "बनाएं",
     "firstServiceReminder": {
+      "createOffer": "प्रस्ताव बनाएँ",
       "title": "अपनी पहली सेवा जोड़ें",
       "description": "बताएँ कि आप क्या पढ़ाते हैं और एक कक्षा की फ़ीस कितनी है। छात्र सीधे आपकी प्रोफ़ाइल से बुक कर सकेंगे।",
       "action": "सेवा बनाएँ",

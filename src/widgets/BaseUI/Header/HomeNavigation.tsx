@@ -2,12 +2,13 @@
 
 import { positionMenu } from '../positionMenu'
 import Link from 'next/link'
-import { AudioLines, ChevronDown, Cloud, FileCheck2, Users } from 'lucide-react'
+import { AudioLines, ChevronDown, Cloud, FileCheck2, Plus, Users } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import s from './HomeNavigation.module.scss'
 
-export function HomeNavigation() {
+export function HomeNavigation({ needsOffer = false }: { needsOffer?: boolean }) {
+  const offer = useTranslations('dashboard.firstServiceReminder')
   const t = useTranslations('LandingPage')
   const ru = useLocale() === 'ru'
   const slot = useRef<HTMLDivElement>(null)
@@ -69,6 +70,7 @@ export function HomeNavigation() {
   }, [])
 
   const tools = [
+    ...(needsOffer ? [['/teacher-profile?createService=1', offer('createOffer'), Plus] as const] : []),
     ['/teachers', ru ? 'Репетиторы' : t('sub_teachers'), Users],
     ['/lecture', ru ? 'Автоконспект лекции' : t('btn_lecture_notes'), AudioLines],
     ['/files', ru ? 'Облачный диск' : t('sub_more_storage'), Cloud],

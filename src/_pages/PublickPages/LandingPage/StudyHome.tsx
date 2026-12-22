@@ -359,15 +359,24 @@ type Props = {subjects: Subject[]; access: Access; sections: Record<SectionId, R
 export default function StudyHome({access, subjects, sections, audience}: Props) {
   const labels = useTaskLabels()
   const copy = useStudyCopy()
+  const [tool, setTool] = useState(0)
   return (
     <main className={s.study + ' ' + todayFont.variable} data-study-home>
       <TutorSearch subjects={subjects} />
       <Shortcuts access={access} />
       <nav className={s.links} aria-label={labels.tools}>
-        <Link prefetch={false} href='/call'>
+        <a href="#board-preview" onClick={event => {
+          event.preventDefault()
+          setTool(0)
+          requestAnimationFrame(() => {
+            const preview = document.getElementById('board-preview')
+            preview?.querySelector('button[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'})
+            preview?.scrollIntoView({block: 'start'})
+          })
+        }}>
           <Presentation size={20} aria-hidden />
           {copy.board}
-        </Link>
+        </a>
         <Link prefetch={false} href='/calendar'>
           <CalendarDays size={20} aria-hidden />
           {labels.calendar}
@@ -389,9 +398,9 @@ export default function StudyHome({access, subjects, sections, audience}: Props)
       <div className={s.promo}>
         <PromoVideo defaultRole={audience === 'teacher' ? 'teachers' : 'students'} />
       </div>
-      <section className={s.tools}>
+      <section id="board-preview" className={s.tools}>
         <h2>{labels.tools}</h2>
-        <ToolShowcase labels={labels} sections={sections} />
+        <ToolShowcase labels={labels} sections={sections} selection={[tool, setTool]} />
       </section>
     </main>
   )

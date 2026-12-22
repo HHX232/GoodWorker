@@ -754,6 +754,7 @@
     "ratingMax": "Max rating"
   },
   "TeachersPage": {
+    "allTeachers": "All tutors",
     "title": "Teachers",
     "filtersTitle": "Filters",
     "nameFieldLabel": "Name",
@@ -1065,6 +1066,7 @@
     "createLabel": "Create",
     "edit": "Edit",
     "firstServiceReminder": {
+      "createOffer": "Create an offer",
       "title": "Add your first service",
       "description": "Tell students what you teach and what a lesson costs so they can book directly from your profile.",
       "action": "Create a service",

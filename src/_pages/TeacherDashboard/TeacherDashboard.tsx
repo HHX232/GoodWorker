@@ -1,5 +1,6 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import OtpModal from '@/shared/ui/Modals/OtpModal/OtpModal'
 import { TeacherDashboardTutorial } from '@/widgets/Tutorial/TeacherDashboardTutorial'
 import ImageCropEditor from '@/widgets/BaseUI/ImageCropEditor/ImageCropEditor'
@@ -54,6 +55,7 @@ interface Props {
 }
 
 export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount, callCount, todayLessons, requiresSubjects, createServiceOnLoad, isVip = false, vipExpiresAt = null }) => {
+  const params = useSearchParams()
   const t = useTranslations('dashboard')
   const { mutateAsync: updateProfile } = useUpdateProfile('Teacher')
 
@@ -272,7 +274,7 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
         todayLessons={todayLessons}
         isOwner={true}
         ownerName={name}
-        createServiceOnLoad={createServiceOnLoad}
+        createServiceOnLoad={createServiceOnLoad && params.get('createService') === '1'}
       /></div>
 
       <button

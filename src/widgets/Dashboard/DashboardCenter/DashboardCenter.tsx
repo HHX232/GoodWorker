@@ -1,5 +1,7 @@
 'use client'
 
+import { FirstServiceReminder } from '@/widgets/FirstServiceReminder/FirstServiceReminder'
+import { useOfferStatus } from '@/widgets/FirstServiceReminder/useOfferStatus'
 import { authLink } from '@/shared/lib/authReturn'
 import Link from 'next/link'
 import { ServiceCard } from '@/shared/ui/Service/ServiceCard/ServiceCard'
@@ -142,6 +144,8 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   })
   const tests: TestItem[] = Array.isArray(testsData) ? testsData : []
   const [pickerOpen, setPickerOpen] = useState(false)
+  const { needsOffer, refreshOffers } = useOfferStatus(isOwner)
+  const [dismissed, setDismissed] = useState(false)
   const [serviceModalOpen, setServiceModalOpen] = useState(false)
   const [editingService, setEditingService] = useState<ServiceItem | null>(null)
   const [bookingService, setBookingService] = useState<ServiceItem | null>(null)
@@ -200,6 +204,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
     try {
       const res = await fetch(`/api/services/${id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
+      void refreshOffers()
       setServices(prev => prev.filter(s => s.id !== id))
       toast.success(t('deleteSuccess'), { id: tid })
     } catch {
@@ -252,6 +257,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
     if (!isOwner || !createServiceOnLoad) return
     const url = new URL(window.location.href)
     if (url.searchParams.get('createService') !== '1') return
+    setDismissed(true)
     setServiceModalOpen(true)
     url.searchParams.delete('createService')
     window.history.replaceState(null, '', url.pathname + url.search + url.hash)
@@ -384,6 +390,12 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   return (
     <div className={styles.center}>
 
+      {isOwner && needsOffer && !dismissed && !serviceModalOpen && !createServiceOnLoad && (
+        <FirstServiceReminder onDismiss={() => setDismissed(true)} onCreate={() => {
+          setDismissed(true)
+          setServiceModalOpen(true)
+        }} />
+      )}
       {/* Compact stats strip */}
       <div className={styles.statsMerged}>
         {/* Owner: the student count already heads the left sidebar, so the
@@ -580,6 +592,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
         teacherId={statsId}
         editService={editingService ?? undefined}
         onCreated={(svc) => {
+          void refreshOffers()
           const service = svc as ServiceItem
           if (editingService) {
             setServices(prev => prev.map(s => s.id === service.id ? { ...s, ...service } : s))

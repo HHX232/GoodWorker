@@ -26,7 +26,7 @@ import s from './TaskHome.module.scss'
 
 const subjects = ['math', 'english', 'physics', 'programming', 'chess'] as const
 const tools = [
-  ['video', Video, '/teacher-profile'],
+  ['video', Video, null],
   ['calendar', CalendarDays, '/calendar'],
   ['lecture', Mic, '/lecture'],
   ['files', Folder, '/info-storage'],
@@ -361,8 +361,13 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
   )
 }
 
-export function ToolShowcase({sections, labels}: {sections: Record<SectionId, ReactNode>; labels: typeof copy.ru}) {
-  const [active, setActive] = useState(0)
+export function ToolShowcase({sections, labels, selection}: {
+  sections: Record<SectionId, ReactNode>
+  labels: typeof copy.ru
+  selection?: [number, (index: number) => void]
+}) {
+  const localSelection = useState(0)
+  const [active, setActive] = selection ?? localSelection
   const [id, , href] = tools[active]
   return (
     <div className={s.showcase}>
@@ -376,7 +381,7 @@ export function ToolShowcase({sections, labels}: {sections: Record<SectionId, Re
       </div>
       <div className={s.preview} data-tool={id} key={id}>
         {sections[id]}
-        <Link href={href}>{labels.open} →</Link>
+        {href && <Link href={href}>{labels.open} →</Link>}
       </div>
     </div>
   )

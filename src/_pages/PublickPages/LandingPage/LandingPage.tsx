@@ -1803,8 +1803,8 @@ const TaskHome = dynamic(() => import('./TaskHome'))
 const StudyHome = dynamic(() => import('./StudyHome'))
 
 export default function LandingPage({ audience = null, fontClass, taskHome }: { taskHome?: {signedIn: boolean; guestFileUsed: boolean; subjects?: {slug: string; name: string}[]}; audience?: Audience | null; fontClass: string }) {
-  const following = taskHome?.subjects ? (['posts'] as const) : taskHome ? (['teachers', 'posts'] as const)
-    : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo')
+  const following: SectionId[] = taskHome?.subjects ? [] : taskHome ? ['teachers']
+    : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo' && id !== 'posts')
   const sections: Record<SectionId, React.ReactNode> = {
     promo: null,
     video: <VideoSection />,

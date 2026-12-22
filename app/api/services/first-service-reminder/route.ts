@@ -1,7 +1,7 @@
 import { auth } from '../../../../auth'
-import { recordTeacherProfileVisit } from '@/shared/lib/firstServiceReminder'
+import { needsPublicOffer } from '@/shared/lib/firstServiceReminder'
 
-export async function POST() {
+export async function GET() {
   const session = await auth()
   const user = session?.user
   if (!user?.id) return Response.json({ error: 'unauthorized' }, { status: 401 })
@@ -10,7 +10,7 @@ export async function POST() {
   }
 
   try {
-    return Response.json({ show: await recordTeacherProfileVisit(user.id) })
+    return Response.json({ show: await needsPublicOffer(user.id) })
   } catch {
     return Response.json({ error: 'unavailable' }, { status: 503 })
   }

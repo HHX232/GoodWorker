@@ -733,6 +733,7 @@
     "ratingMax": "最高评分"
   },
   "TeachersPage": {
+    "allTeachers": "全部教师",
     "title": "教师",
     "filtersTitle": "筛选",
     "nameFieldLabel": "姓名",
@@ -1038,6 +1039,7 @@
     "servicesTitle": "服务",
     "createLabel": "创建",
     "firstServiceReminder": {
+      "createOffer": "创建课程服务",
       "title": "添加您的第一项服务",
       "description": "填写授课内容和课时价格，学生即可在您的个人主页直接预约。",
       "action": "创建服务",

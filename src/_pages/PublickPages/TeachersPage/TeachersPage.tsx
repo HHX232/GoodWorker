@@ -1,6 +1,7 @@
 'use client'
 
-import {SlidersHorizontal, ChevronDown} from 'lucide-react'
+import Link from 'next/link'
+import {ArrowLeft, SlidersHorizontal, ChevronDown} from 'lucide-react'
 import {sendSiteActivity} from '@/shared/lib/sendSiteActivity'
 import TeacherService, {ITeacherListItem, ITeachersQuery, ITeachersResponse} from '@/features/services/TeacherService.service'
 import {CategorySelect} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
@@ -28,11 +29,12 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 2, delay = 2000): Pr
 }
 
 interface Props {
+  studyHeader?: boolean
   subject?: {slug: string; title: string}
   initialData: ITeachersResponse
 }
 
-function TeachersPage({initialData, subject}: Props) {
+function TeachersPage({initialData, subject, studyHeader}: Props) {
   const t = useTranslations('TeachersPage')
   const searchParams = useSearchParams()
   const [teachers, setTeachers] = useState<ITeacherListItem[]>(initialData.teachers)
@@ -122,10 +124,15 @@ function TeachersPage({initialData, subject}: Props) {
   }, [loadMore])
 
   return (
-    <div className={`container default_content ${styles.content}`}>
+    <div data-study-header={studyHeader ? '' : undefined} className={`container default_content ${styles.content}`}>
       <NavBar />
 
       <div className={styles.main_content}>
+        {subject && (
+          <Link className={styles.allTeachers} href="/teachers">
+            <ArrowLeft size={17} aria-hidden />{t('allTeachers')}
+          </Link>
+        )}
         <div className={styles.title_box}>
           <h1>{subject?.title ?? t('title')}</h1>
           <div className={styles.decor_line} />

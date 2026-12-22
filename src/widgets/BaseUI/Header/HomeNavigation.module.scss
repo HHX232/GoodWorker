@@ -124,7 +124,7 @@
     backdrop-filter: blur(14px);
   }
 
-  &[data-style='outline'], :global(body:not(:has([data-study-home]))) &[data-style='clear'][data-floating='false'] {
+  &[data-style='outline'], :global(body:not(:has([data-study-home], [data-study-header]))) &[data-style='clear'][data-floating='false'] {
     .tools a, summary { border-color: var(--quiet-line); }
     .tools a:first-child { border-color: color-mix(in srgb, currentColor 40%, transparent); }
   }
@@ -133,7 +133,7 @@
     text-decoration-color: #a78cca;
     text-underline-offset: 4px;
   }
-  &[data-style='color'], &[data-style='morph'][data-floating='true'], :global(body:not(:has([data-study-home]))) &[data-style='clear'][data-floating='true'] {
+  &[data-style='color'], &[data-style='morph'][data-floating='true'], :global(body:not(:has([data-study-home], [data-study-header]))) &[data-style='clear'][data-floating='true'] {
     .tools a:nth-child(1) { --tone: var(--tone-1); }
     .tools a:nth-child(2) { --tone: var(--tone-2); }
     .tools a:nth-child(3) { --tone: var(--tone-3); }
@@ -164,7 +164,7 @@
   .nav[data-home-nav] :is(.tools a, summary):is(:hover, :focus-visible) { translate: none; }
 }
 
-:global(body:has([data-study-home])) .nav {
+:global(body:has([data-study-home], [data-study-header])) .nav {
   .tools a, summary, .measureLink {
     font-size: 15px;
     font-weight: 500;
@@ -181,4 +181,11 @@
     box-shadow: none;
     translate: none;
   }
+}
+
+.nav[data-home-nav] a[href*='createService=1'] {
+  background: #b82440;
+  color: #fff;
+  border-color: transparent;
+  &:hover, &:focus-visible { background: #971b34; color: #fff; }
 }

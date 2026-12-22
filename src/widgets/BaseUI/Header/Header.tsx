@@ -1,4 +1,5 @@
 'use client'
+import { useOfferStatus } from '@/widgets/FirstServiceReminder/useOfferStatus'
 import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { LangSwitcher } from '../LangSwitcher/LangSwitcher'
@@ -34,7 +35,9 @@ function Header() {
   const { isDark, toggleTheme } = useThemeCtx()
 
   const [utilitiesOpen, setUtilitiesOpen] = useState(false)
-  const isHome = pathname === '/' || pathname === '/topic-quiz' || pathname.startsWith('/topic-quiz/')
+  const isCatalog = pathname === '/teachers' || pathname.startsWith('/teachers/')
+  const showHomeNavigation = isCatalog || pathname === '/teacher-profile' || pathname === '/' || pathname === '/topic-quiz' || pathname.startsWith('/topic-quiz/')
+  const { needsOffer } = useOfferStatus(showHomeNavigation)
   const isProfilePage = pathname.startsWith('/profile')
 
   // PDF → Test landing owns its own site-nav and a tall pinned-scroll hero; the global header
@@ -43,10 +46,10 @@ function Header() {
   if (pathname.startsWith('/info-pdf-to-test')) return null
 
   return (
-    <header className={styles.wrapper}>
+    <header className={styles.wrapper} data-study-header={pathname === '/teacher-profile' ? '' : undefined}>
       <NavProgress />
-      <div className={`${styles.inner} ${isHome ? styles.home_inner : ''} container`}>
-        {process.env.NODE_ENV === 'development' && !isHome ? <DevLogoPreview /> : (
+      <div className={`${styles.inner} ${showHomeNavigation ? styles.home_inner : ''} container`}>
+        {process.env.NODE_ENV === 'development' && !showHomeNavigation ? <DevLogoPreview /> : (
           <Link href='/'>
             <Image className={styles.logo_big} width={190} height={50} alt='GoodWorker' src={LogoBigUrl} />
           </Link>
@@ -67,18 +70,18 @@ function Header() {
               </Link>
             ))}
           </nav>
-        ) : isHome ? (
-          <HomeNavigation />
+        ) : showHomeNavigation ? (
+          <HomeNavigation needsOffer={needsOffer} />
         ) : (
           <HeaderSearch />
         )}
 
-        {isHome && <button type="button" className={styles.utility_toggle} aria-label="Settings and account shortcuts"
+        {showHomeNavigation && <button type="button" className={styles.utility_toggle} aria-label="Settings and account shortcuts"
           aria-expanded={utilitiesOpen} aria-controls="header-utilities" onClick={() => setUtilitiesOpen(open => !open)}>
           <SlidersHorizontal size={19} aria-hidden />
         </button>}
-        <div id={isHome ? 'header-utilities' : undefined} className={styles.right_group}
-          data-utility-open={isHome && utilitiesOpen ? '' : undefined}
+        <div id={showHomeNavigation ? 'header-utilities' : undefined} className={styles.right_group}
+          data-utility-open={showHomeNavigation && utilitiesOpen ? '' : undefined}
           onKeyDown={event => { if (event.key === 'Escape') setUtilitiesOpen(false) }}>
           <button
             className={`${styles.theme_btn} ${isDark ? styles.theme_btn_active : ''}`}
@@ -104,7 +107,7 @@ function Header() {
           <WalletBadge />
         </div>
         <div className={styles.profile_slot}>
-          <ProfilePreview compact={isHome} />
+          <ProfilePreview compact={showHomeNavigation} />
         </div>
       </div>
     </header>

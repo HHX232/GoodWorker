@@ -37,6 +37,20 @@
   }
 }
 
+.allTeachers {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--home-accent, #6439ad);
+  font-weight: 600;
+  font-size: 15px;
+  &:hover { text-decoration: underline; }
+  & + .title_box { margin-top: 4px; }
+}
+:global(html.theme-dark) .allTeachers { color: #d3afff; }
+
 .title_box {
   display: flex;
   align-items: center;
@@ -47,7 +61,7 @@
   h1 {
     font-size: 30px;
     font-weight: 600;
-    min-width: fit-content;
+    min-width: 0; flex-shrink: 0; max-width: 100%;
     color: #141416;
   }
 }
