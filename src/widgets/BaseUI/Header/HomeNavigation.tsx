@@ -1,5 +1,6 @@
 'use client'
 
+import { TutorAction } from '@/_pages/PublickPages/TutorInfo/TutorAction'
 import { positionMenu } from '../positionMenu'
 import Link from 'next/link'
 import { AudioLines, ChevronDown, Cloud, FileCheck2, Plus, Users } from 'lucide-react'
@@ -76,6 +77,12 @@ export function HomeNavigation({ needsOffer = false }: { needsOffer?: boolean })
     ['/files', ru ? 'Облачный диск' : t('sub_more_storage'), Cloud],
     ['/info-pdf-to-test', t('sub_pdf_from') + ' → ' + t('sub_pdf_to'), FileCheck2],
   ] as const
+  const renderTool = ([href, label, Icon]: typeof tools[number]) => {
+    const content = <><Icon size={16} aria-hidden />{label}</>
+    return href === '/teacher-profile?createService=1'
+      ? <TutorAction key={href} intent="offer">{content}</TutorAction>
+      : <Link key={href} href={href} prefetch={false}>{content}</Link>
+  }
   useLayoutEffect(() => {
     const available = slot.current
     const widths = measure.current
@@ -106,7 +113,7 @@ export function HomeNavigation({ needsOffer = false }: { needsOffer?: boolean })
     </div>
     <nav ref={nav} className={s.nav} data-home-nav data-style="clear" data-floating={floating}  aria-label={ru ? 'Разделы GoodWorker' : 'GoodWorker navigation'}>
       <div className={s.tools}>
-        {tools.slice(0, visibleCount).map(([href, label, Icon]) => <Link key={href} href={href} prefetch={false}><Icon size={16} aria-hidden />{label}</Link>)}
+        {tools.slice(0, visibleCount).map(renderTool)}
       </div>
       <details ref={more} className={s.more} onBlur={e => {
         if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
@@ -118,7 +125,7 @@ export function HomeNavigation({ needsOffer = false }: { needsOffer?: boolean })
       }}>
         <summary>{t('sub_more')}<ChevronDown size={14} aria-hidden /></summary>
         <div className={s.menu}>
-          {tools.slice(visibleCount).map(([href, label, Icon]) => <Link key={href} href={href} prefetch={false}><Icon size={16} aria-hidden />{label}</Link>)}
+          {tools.slice(visibleCount).map(renderTool)}
           {([
             ['/feedback', 'sub_support'], ['/posts', 'sub_posts'], ['/workflows-list', 'sub_courses'], ['/vip', 'sub_vip'],
             ['/info-storage', 'sub_more_storage'], ['/lecture', 'sub_more_lecture'], ['/info-chess', 'sub_more_chess'],

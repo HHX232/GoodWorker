@@ -1,0 +1,35 @@
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #fff;
+  color: #525b70;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px clamp(10px, 2vw, 30px);
+    font-size: clamp(12px, 1.3vw, 15px);
+    border-bottom: 1px solid #e5e9f3;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #1458da;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.canvas {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+.canvas > * { height: 100%; }

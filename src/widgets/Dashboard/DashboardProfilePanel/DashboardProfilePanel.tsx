@@ -690,6 +690,7 @@ interface Props {
   avatarUrl: string | null
   statsId: string
   requiresSubjects?: boolean
+  skipTelegramWelcome?: boolean
   saveError: string
   saveSuccess: boolean
   avatarInputRef: RefObject<HTMLInputElement | null>
@@ -713,7 +714,7 @@ interface Props {
 }
 
 export function DashboardProfilePanel({
-  name, email, phone, avatarUrl, statsId, requiresSubjects = false,
+  name, email, phone, avatarUrl, statsId, requiresSubjects = false, skipTelegramWelcome = false,
   savingPersonal = false, savingServices = false,
   personalDirty = false,
   saveError, saveSuccess, servicesSuccess = false,
@@ -737,11 +738,11 @@ export function DashboardProfilePanel({
       setSubjectsOpen(true)
       return
     }
-    if (!localStorage.getItem(TG_MODAL_KEY)) {
+    if (!skipTelegramWelcome && !localStorage.getItem(TG_MODAL_KEY)) {
       const timer = setTimeout(() => setTgModalOpen(true), 800)
       return () => clearTimeout(timer)
     }
-  }, [requiresSubjects])
+  }, [requiresSubjects, skipTelegramWelcome])
 
   const handleTgModalClose = () => {
     setTgModalOpen(false)
@@ -783,7 +784,7 @@ export function DashboardProfilePanel({
               {t('getVip')}
             </Link>
           )}
-          <TelegramSection showWelcome={tgModalOpen && !subjectsOpen} onWelcomeClose={handleTgModalClose} />
+          <TelegramSection showWelcome={tgModalOpen && !subjectsOpen && !skipTelegramWelcome} onWelcomeClose={handleTgModalClose} />
         </div>
 
         <div className={styles.divider} />
@@ -955,7 +956,7 @@ export function DashboardProfilePanel({
         {subjectsOpen && (
           <SubjectsEditModal initial={[]} required onClose={() => {
             setSubjectsOpen(false)
-            setTgModalOpen(true)
+            if (!skipTelegramWelcome) setTgModalOpen(true)
           }} />
         )}
 

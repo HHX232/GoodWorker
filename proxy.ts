@@ -1,3 +1,4 @@
+import { tutorRouting } from '@/shared/lib/tutorExperiment'
 import { parseAudience } from '@/_pages/PublickPages/LandingPage/audience'
 import { HOME_AUDIENCE_COOKIE, HOME_PREVIEW_COOKIE, HOME_COOKIE, assignHome, homeGroup, homeEnabled, homePreview } from '@/shared/lib/homeExperiment'
 import { authLink, returnPath } from '@/shared/lib/authReturn'
@@ -26,6 +27,9 @@ export default auth((req) => {
 
   const isLoggedIn = !!session
   const role = session?.user?.role
+
+  const tutorResponse = tutorRouting(req)
+  if (tutorResponse) return tutorResponse
 
   const variants = req.nextUrl.searchParams.getAll('variant')
   if (path === '/' && req.method === 'GET' && !req.headers.has('next-router-prefetch') &&

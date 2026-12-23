@@ -1,4 +1,5 @@
 import { prisma } from '@/shared/prisma/prisma'
+import { isTutorCategoryId } from '@/shared/lib/tutorDraft'
 import { createNotification } from '@/shared/lib/notifications'
 import { tplPersonalService } from '@/shared/lib/notificationTemplates'
 import { postEventCard } from '@/shared/lib/chat/access'
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
     ])
 
     const localized = services.map((s) => {
-      const originalLangCode = (s as any).originalLang ?? teacher?.langCode ?? 'ru'
+      const originalLangCode = s.originalLang ?? teacher?.langCode ?? 'ru'
       return {
         ...localizeService(s, lang),
         originalLangCode,
@@ -68,6 +69,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // A login in another tab can change the session while the dashboard is open.
+    const expectedTeacher = req.headers.get('X-Expected-Teacher')
+    if (expectedTeacher !== null && expectedTeacher !== session.user.id) {
+      return NextResponse.json({ error: 'Teacher session changed' }, { status: 403 })
+    }
     const body = await req.json()
     const {
       title,
@@ -92,8 +98,26 @@ export async function POST(req: NextRequest) {
     const cookieStore = await cookies()
     const originalLang = cookieStore.get('NEXT_LOCALE')?.value ?? 'ru'
 
+    // Reuse the request UUID as the primary key for quick public offers. A
+    // retry after a lost response must not trigger a second insert or AI job.
+    const offerId = req.headers.get('Idempotency-Key')
+    if (offerId !== null && (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(offerId) || isPersonal || promoCode)) {
+      return NextResponse.json({ error: 'Invalid offer key' }, { status: 400 })
+    }
+    if (offerId) {
+      if (!expectedTeacher) {
+        return NextResponse.json({ error: 'Expected teacher required' }, { status: 400 })
+      }
+      const category = isTutorCategoryId(categoryId)
+        ? await prisma.category.findUnique({ where: { id: categoryId }, select: { levelNumber: true } })
+        : null
+      if (category?.levelNumber !== 1) {
+        return NextResponse.json({ error: 'Select a subject from the catalog' }, { status: 400 })
+      }
+    }
     const service = await prisma.service.create({
       data: {
+        ...(offerId ? { id: offerId } : {}),
         teacherId: session.user.id,
         title,
         description: description ?? null,
@@ -126,7 +150,23 @@ export async function POST(req: NextRequest) {
         promoCodes: true,
         targetStudent: { select: { id: true, name: true } },
       },
+    }).catch(async error => {
+      if (!offerId || error?.code !== 'P2002') throw error
+      const existing = await prisma.service.findUnique({
+        where: { id: offerId },
+        include: { category: { include: { translations: true } }, promoCodes: true, targetStudent: { select: { id: true, name: true } } },
+      })
+      if (!existing || existing.teacherId !== session.user.id || existing.isPersonal
+        || existing.title !== title || existing.categoryId !== (categoryId ?? null)
+        || existing.photoUrl !== (photoUrl ?? null)
+        || existing.description !== (description ?? null) || existing.isGroup !== Boolean(isGroup)
+        || existing.price !== Number(price) || existing.duration !== Number(duration)
+        || existing.currency !== (currency ?? 'BYN') || existing.timeFrom !== timeFrom || existing.timeTo !== timeTo) {
+        return NextResponse.json({ error: 'Offer key already used' }, { status: 409 })
+      }
+      return NextResponse.json({ service: existing })
     })
+    if (service instanceof NextResponse) return service
 
     if (hasAIProvider()) {
       enrichServiceWithAI(service.id).catch((e) => console.error('[serviceAI]', e))

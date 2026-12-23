@@ -1,0 +1,31 @@
+import { NextResponse, type NextRequest } from 'next/server'
+
+export const TUTOR_COOKIE = 'gw-tutor-v1'
+export const TUTOR_PATH = '/info-teachers'
+
+export function tutorGroup(value?: string) {
+  return value === 'offer' || value === 'lesson' ? value : undefined
+}
+
+export function tutorRouting(req: NextRequest, production = process.env.NODE_ENV === 'production') {
+  const { pathname } = req.nextUrl
+  if (production && (pathname === TUTOR_PATH + '/lesson' || pathname === TUTOR_PATH + '/offer')) {
+    const url = req.nextUrl.clone()
+    url.pathname = TUTOR_PATH
+    const response = NextResponse.redirect(url)
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
+  }
+  if (pathname !== TUTOR_PATH) return
+
+  const saved = tutorGroup(req.cookies.get(TUTOR_COOKIE)?.value)
+  const group = saved ?? (Math.random() < 0.5 ? 'offer' : 'lesson')
+  // Render the same group on the first request that we persist for subsequent visits.
+  if (!saved) req.cookies.set(TUTOR_COOKIE, group)
+  const response = NextResponse.next({ request: { headers: req.headers } })
+  if (!saved) response.cookies.set(TUTOR_COOKIE, group, {
+    path: TUTOR_PATH, httpOnly: true, sameSite: 'lax', secure: production, maxAge: 30 * 86400
+  })
+  response.headers.set('Cache-Control', 'private, no-store')
+  return response
+}

@@ -2,6 +2,7 @@
 
 import { FirstServiceReminder } from '@/widgets/FirstServiceReminder/FirstServiceReminder'
 import { useOfferStatus } from '@/widgets/FirstServiceReminder/useOfferStatus'
+import { resumeTutorOffer, takeTutorDraft, type TutorDraft } from '@/shared/lib/tutorDraft'
 import { authLink } from '@/shared/lib/authReturn'
 import Link from 'next/link'
 import { ServiceCard } from '@/shared/ui/Service/ServiceCard/ServiceCard'
@@ -147,6 +148,8 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   const { needsOffer, refreshOffers } = useOfferStatus(isOwner)
   const [dismissed, setDismissed] = useState(false)
   const [serviceModalOpen, setServiceModalOpen] = useState(false)
+  const [offerAttempt, setOfferAttempt] = useState(0)
+  const [tutorDraft, setTutorDraft] = useState<TutorDraft>()
   const [editingService, setEditingService] = useState<ServiceItem | null>(null)
   const [bookingService, setBookingService] = useState<ServiceItem | null>(null)
 
@@ -258,10 +261,41 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
     const url = new URL(window.location.href)
     if (url.searchParams.get('createService') !== '1') return
     setDismissed(true)
-    setServiceModalOpen(true)
-    url.searchParams.delete('createService')
-    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
-  }, [createServiceOnLoad, isOwner])
+    const offerId = url.searchParams.get('publishOffer')
+    const clearParams = () => {
+      const current = new URL(window.location.href)
+      if (current.searchParams.get('publishOffer') !== offerId) return
+      for (const key of ['createService', 'tutorDraft', 'publishOffer']) current.searchParams.delete(key)
+      window.history.replaceState(null, '', current.pathname + current.search + current.hash)
+    }
+    if (!offerId) {
+      setTutorDraft(takeTutorDraft(url.searchParams))
+      setServiceModalOpen(true)
+      clearParams()
+      return
+    }
+    // Wait for the initial list so it cannot overwrite the newly created offer.
+    if (loading || session?.user?.id !== statsId || (session.user.role !== 'TEACHER' && session.user.role !== 'ADMIN')) return
+    let cancelled = false
+    void resumeTutorOffer(offerId, statsId).then(service => {
+      if (cancelled) return
+      clearParams()
+      if (!service) {
+        toast.error('Черновик недоступен или устарел. Проверьте список услуг.')
+        return
+      }
+      setServices(prev => [service, ...prev.filter(item => item.id !== service.id)])
+      setTab('services')
+      void refreshOffers()
+      toast.success('Услуга опубликована')
+    }).catch(() => {
+      if (!cancelled) toast.error('Не удалось подтвердить публикацию услуги.', {
+        duration: Infinity,
+        action: { label: 'Повторить', onClick: () => setOfferAttempt(n => n + 1) },
+      })
+    })
+    return () => { cancelled = true }
+  }, [createServiceOnLoad, isOwner, loading, session?.user?.id, session?.user?.role, statsId, refreshOffers, offerAttempt])
 
   // Deep link from the chat's personal-service event card
   // (`/users/[teacherId]?openService=[serviceId]`) — auto-opens the booking
@@ -588,7 +622,8 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
 
       <CreateServiceModal
         open={serviceModalOpen}
-        onClose={() => { setServiceModalOpen(false); setEditingService(null) }}
+        tutorDraft={tutorDraft}
+        onClose={() => { setServiceModalOpen(false); setEditingService(null); setTutorDraft(undefined) }}
         teacherId={statsId}
         editService={editingService ?? undefined}
         onCreated={(svc) => {

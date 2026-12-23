@@ -1,0 +1,100 @@
+.field {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+
+  .trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 54px;
+    padding: 0 15px;
+    gap: 6px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 16px;
+    letter-spacing: -.02em;
+
+    > span:first-child {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      text-align: left;
+    }
+    svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+    &:hover, &[aria-expanded='true'] { border-color: var(--purple, var(--accent)); }
+  }
+}
+
+.duration {
+  position: relative;
+
+  .menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    width: 100%;
+    min-width: 110px;
+    max-height: min(274px, 42dvh);
+    z-index: 15;
+    overflow: auto;
+  }
+  [aria-expanded='true'] svg { transform: rotate(180deg); }
+}
+
+.menu.menu {
+  padding: 5px;
+  margin: 0;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid #dedbe9;
+  color: #201c30;
+  background: white;
+  box-shadow: 0 10px 32px #21153724;
+  overscroll-behavior: contain;
+  font: 600 15px/1.35 var(--font-today, system-ui), sans-serif;
+
+  div { background: transparent; }
+  li, button {
+    border: none;
+    border-radius: 9px;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    padding: 11px 10px;
+    font: inherit;
+    overflow-wrap: anywhere;
+    &:hover, &:focus-visible, &[data-active='true'] { background: #8755df18; }
+    &[aria-selected='true'], &[aria-pressed='true'] { color: #6326c8; background: #8852ec22; }
+  }
+
+  :global(html.theme-dark) & {
+    border-color: #554e66;
+    background: #211e30;
+    color: #faf8ff;
+    [aria-selected='true'], [aria-pressed='true'] { color: #c8a9ff; }
+  }
+}
+
+dialog .field {
+  gap: 7px;
+  .trigger { height: 46px; border-radius: 12px; font-weight: 500; }
+  .duration .menu { top: auto; bottom: calc(100% + 5px); }
+}
+
+@media (min-width: 891px) and (max-width: 1150px) {
+  .field { font-size: 13px; }
+  .field .trigger { padding-inline: 9px 11px; font-size: 15px; }
+}
+@media (max-width: 590px) {
+  .field { font-size: 13px; gap: 5px; }
+  .field .trigger { height: 46px; border-radius: 12px; }
+}

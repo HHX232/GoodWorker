@@ -1,0 +1,61 @@
+.lesson {
+  --font-main: var(--font-today), system-ui, sans-serif;
+  font-family: var(--font-main);
+  background: #f5f6f8;
+}
+
+:global(html.theme-dark) .lesson {
+  background: #151824;
+}
+
+.offer {
+  text-align: center;
+  padding: clamp(60px, 7vw, 112px) 6.25%;
+  color: #18191e;
+
+  h2 {
+    font-size: clamp(30px, 3.2vw, 46px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.04em;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 480px;
+    margin: 20px auto 32px;
+    font-size: clamp(16px, 1.4vw, 20px);
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
+  .create {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 24px;
+    color: white;
+    background: #2563eb;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+
+    &:hover {
+      background: #164fd3;
+    }
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+}
+
+:global(html.theme-dark) .offer {
+  color: #f5f6f8;
+}
+
+.offer a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}

@@ -247,7 +247,8 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
         className={styles.dashboard}
         style={{ gridTemplateColumns: `${leftWidth}px 1fr ${rightWidth}px` }}
       >
-      <TeacherDashboardTutorial />
+      {/* DashboardCenter removes the query on open. Keep the entry mode for this visit. */}
+      {!createServiceOnLoad && <TeacherDashboardTutorial />}
       {/* Left resize handle */}
       <div className={styles.resizeHandle} style={{ left: leftWidth - 3 }} onMouseDown={startResize('left')} />
       {/* Right resize handle */}
@@ -296,7 +297,8 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
         phone={phone}
         avatarUrl={avatarUrl}
         statsId={statsId}
-        requiresSubjects={requiresSubjects}
+        requiresSubjects={requiresSubjects && !createServiceOnLoad}
+        skipTelegramWelcome={createServiceOnLoad}
         isVip={isVip}
         vipExpiresAt={vipExpiresAt}
         savingPersonal={savingPersonal}

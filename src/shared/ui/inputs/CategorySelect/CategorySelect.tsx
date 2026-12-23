@@ -50,6 +50,9 @@ interface CategorySelectProps {
   error?: boolean
   /** Extra class on the trigger button, e.g. to match a host form's own input styling. */
   triggerClassName?: string
+  dropdownClassName?: string
+  /** Plain label and automatic close for a single subject. */
+  compact?: boolean
   /** Small caption shown below the category list, e.g. pointing to where to add a missing subject. */
   footerHint?: ReactNode
 }
@@ -95,8 +98,11 @@ export function CategorySelect({
   placeholder,
   error,
   triggerClassName,
+  dropdownClassName,
+  compact = false,
   footerHint
 }: CategorySelectProps) {
+  const single = compact && !canSelectMany
   const locale = useLocale()
   const activeLang = langCode ?? locale
   const activePlaceholder = placeholder ?? (locale === 'ru' ? 'Выберите категории' : locale === 'hi' ? 'श्रेणियाँ चुनें' : locale === 'zh' ? '选择类别' : 'Select categories')
@@ -104,7 +110,7 @@ export function CategorySelect({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
   const rootRef = useRef<HTMLDivElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const [coords, setCoords] = useState<{top: number; left: number; width: number; maxHeight: number} | null>(null)
+  const [coords, setCoords] = useState<{top: number; left: number; width: number; maxHeight: number; above: boolean; portal: HTMLElement} | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -129,8 +135,11 @@ export function CategorySelect({
       if (!rootRef.current) return
       const rect = rootRef.current.getBoundingClientRect()
       const spaceBelow = window.innerHeight - rect.bottom - EDGE_MARGIN
-      const maxHeight = Math.max(MIN_HEIGHT, Math.min(PREFERRED_MAX, spaceBelow))
-      setCoords({top: rect.bottom, left: rect.left, width: rect.width, maxHeight})
+      const above = single && spaceBelow < 180 && rect.top > spaceBelow
+      const available = above ? rect.top - EDGE_MARGIN : spaceBelow
+      const maxHeight = Math.max(MIN_HEIGHT, Math.min(PREFERRED_MAX, available))
+      const portal = rootRef.current.closest('dialog') ?? document.getElementById('modal_portal') ?? document.body
+      setCoords({top: above ? rect.top : rect.bottom, left: rect.left, width: rect.width, maxHeight, above, portal})
     }
     updateCoords()
     window.addEventListener('resize', updateCoords)
@@ -139,7 +148,7 @@ export function CategorySelect({
       window.removeEventListener('resize', updateCoords)
       window.removeEventListener('scroll', updateCoords, true)
     }
-  }, [open])
+  }, [open, single])
 
   const {data: allCategories = [], isLoading} = useCategories(activeLang)
   const levelFiltered = maxLevel ? allCategories.filter((c) => c.levelNumber <= maxLevel) : allCategories
@@ -170,7 +179,11 @@ export function CategorySelect({
   }, [])
 
   const toggle = (id: string) => {
-    if (canSelectMany) {
+    if (single) {
+      onChange([id])
+      setOpen(false)
+      rootRef.current?.querySelector('button')?.focus({preventScroll: true})
+    } else if (canSelectMany) {
       onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
     } else {
       onChange(value.includes(id) ? [] : [id])
@@ -181,7 +194,8 @@ export function CategorySelect({
     e.stopPropagation()
     setExpandedIds((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -238,7 +252,8 @@ export function CategorySelect({
             <button
               type='button'
               className={`${styles.row_label} ${isActive ? styles.row_label_active : ''}`}
-              style={isActive ? {color, borderColor: color} : {}}
+              aria-pressed={isActive}
+              style={isActive && !single ? {color, borderColor: color} : {}}
               onClick={() => toggle(cat.id)}
             >
               {cat.name}
@@ -270,17 +285,31 @@ export function CategorySelect({
   }
 
   return (
-    <div className={styles.root} ref={rootRef}>
+    <div className={styles.root} ref={rootRef} onKeyDown={event => {
+      if (!single || !open) return
+      if (event.key === 'Escape' || event.key === 'Tab') {
+        if (event.key === 'Escape') event.preventDefault()
+        setOpen(false)
+        rootRef.current?.querySelector('button')?.focus({preventScroll: true})
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const items = Array.from(dropdownRef.current?.querySelectorAll('button') ?? [])
+        const index = items.findIndex(item => item === document.activeElement)
+        const next = event.key === 'ArrowDown' ? index + 1 : index <= 0 ? items.length - 1 : index - 1
+        items[next % items.length]?.focus()
+      }
+    }}>
       {open && <div className={styles.scrim} onClick={() => setOpen(false)} aria-hidden='true' />}
       <button
         type='button'
         className={`${styles.trigger} ${open ? styles.trigger_open : ''} ${error ? styles.trigger_error : ''} ${triggerClassName ?? ''}`}
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         disabled={isLoading}
       >
         {selectedCategories.length === 0 ? (
           <span className={styles.placeholder}>{isLoading ? '...' : activePlaceholder}</span>
-        ) : (
+        ) : single ? <span>{selectedCategories[0].name}</span> : (
           <div className={styles.tags}>
             {selectedCategories.map((cat) => (
               <span
@@ -322,8 +351,8 @@ export function CategorySelect({
       {open && coords && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownRef}
-          className={styles.dropdown}
-          style={{position: 'fixed', top: coords.top, left: coords.left, width: coords.width, maxHeight: coords.maxHeight, zIndex: 2147483000}}
+          className={`${styles.dropdown} ${dropdownClassName ?? ''}`}
+          style={{position: 'fixed', top: coords.top, transform: coords.above ? 'translateY(-100%)' : undefined, left: coords.left, width: coords.width, maxHeight: coords.maxHeight, zIndex: 2147483000}}
         >
           {(treeMap['root']?.length ?? 0) === 0 && !isLoading && <div className={styles.empty}>{activeLang === 'ru' ? 'Нет категорий' : activeLang === 'hi' ? 'कोई श्रेणी नहीं' : activeLang === 'zh' ? '暂无类别' : 'No categories'}</div>}
 
@@ -331,7 +360,7 @@ export function CategorySelect({
 
           {footerHint && <div className={styles.footerHint}>{footerHint}</div>}
         </div>,
-        document.getElementById('modal_portal') ?? document.body
+        coords.portal
       )}
     </div>
   )

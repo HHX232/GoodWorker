@@ -429,3 +429,22 @@ ADMIN→TEACHER: сид-репетитор логинится с ролью `ADM
 Подводный камень: глобальный стиль сайта задаёт `span` свой шрифт (Roboto 15px) — внутри Russo One-заголовков у вложенных `span` нужен `font: inherit`.
 Прототип и отклонённые варианты B/C/D — `ForNewDesign/prototypes/promo-video-variants.html` (смотреть через `python3 -m http.server 8765` из корня: встроенная панель открывает `file://` как data:-снимок, и относительные пути к видео не работают).
 
+
+<!-- autopilot:start -->
+# GoodWorker для репетиторов
+Единый вход `/info-teachers`. В proxy.ts эксперимент gw-tutor-v1 назначает offer или lesson с вероятностью 50% на 30 дней. Вариант lesson открывается у #board. В разработке доступны прямые URL `/info-teachers/{lesson,offer}`. В production оба ведут на единый вход. Компоненты и SCSS-модули в `src/_pages/PublickPages/TutorInfo/`. Основа дизайна — StudyHome (главная C), `todayFont.variable`, `html.theme-dark`. Общую шапку подключает `app/layout.tsx`. На `/info-teachers/lesson` компонент `src/widgets/BaseUI/Header/Header.tsx` возвращает `null`.
+- `/info-teachers/lesson` — стили страницы в `Lesson/Page.module.scss`. Первый экран `Lesson/Hero.tsx` (`#about`) содержит свою навигацию, вход или профиль и переключение темы (`HeroAccount.tsx`), иллюстрацию (`HeroIllustration.tsx`). Фотографии собраны в спрайт 2×2 `public/promo/tutor-faces.webp`.
+- В #tools три вкладки. Демо #board, конспект с формулами KaTeX и общий CalendarMockup с главной. «Попробовать доску» открывает /info-teachers/board с CallWhiteboard без звонка и сохранения.
+- `Lesson/Board.tsx` отвечает за прокрутку и рисование на SVG, на сенсорном экране изначально выбрана прокрутка. `BoardExamples.tsx` выводит геометрию (`Geometry.tsx`), упражнение по английскому и электрическую цепь.
+- После демо идут `Lesson/Comparison.tsx` (`#compare`, две карточки с локальными SVG) и кнопка создания предложения.
+- /info-teachers/offer показывает карточку глазами ученика и передаёт условия в короткую форму. Выбор предмета только через CategorySelect из первого уровня каталога. Сервер проверяет категорию при быстрой публикации.
+- Только при `NODE_ENV=development` компонент `DevHeadline` показывает вкладки для шести вариантов заголовка. Индекс хранится в `sessionStorage['gw:dev:tutor-offer-headline']`. В production всегда отображается `baseHeadline` «Ваши занятия на ваших условиях».
+- TutorAction открывает OfferDialog для intent="offer". Репетитор публикует сразу. Гость после подтверждения переходит в /register с role=teacher. В той же вкладке DashboardCenter вызывает resumeTutorOffer по publishOffer после регистрации. Черновик в sessionStorage действует 30 минут. При повторном запросе используется тот же идентификатор.
+- Прежний ручной сценарий с tutorDraft сохраняется отдельно.
+- При клике `saveTutorDraft` пишет поля в `sessionStorage['gw:tutor-offer']`. К `createService=1` в URL добавляется только маркер `tutorDraft`. При недоступном хранилище форма открывается без подстановки.
+- `DashboardCenter` вызывает `takeTutorDraft` до удаления обоих параметров из URL. Черновик одноразовый, действует 30 минут и требует совпадения маркера.
+- `TeacherDashboard` сохраняет `createServiceOnLoad` на весь визит, чтобы обучение, выбор предметов и приветствие Telegram не перекрывали форму.
+- `CreateServiceModal` подставляет данные только для новой публичной услуги. Категорию ищет по названию до 3 секунд. Ручной выбор, включая очистку, имеет приоритет.
+
+Запуск — `npm run dev -- -p 3194`. Проверки — `node_modules/.bin/jest --runInBand` (включая `src/shared/tests/unit/tutorDraft.test.ts` и `src/shared/tests/components/TutorBoard.test.tsx`) и `node_modules/.bin/tsc --noEmit`.
+<!-- autopilot:end -->

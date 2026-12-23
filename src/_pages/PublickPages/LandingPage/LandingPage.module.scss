@@ -443,6 +443,16 @@ $border: #ececf2;
   gap: 12px;
 }
 
+.expanded {
+  .cal_time_col { width: 44px; padding-top: 44px; }
+  .cal_time_label { font-size: 11px; padding-top: 0; }
+  .cal_day_head { height: 50px; }
+  .cal_day_body { min-height: 204px; }
+  .cal_event { font-size: 11px; padding: 3px; }
+  .cal_dow { font-size: 11px; }
+  .cal_date { font-size: 14px; }
+}
+
 .cal_header {
   display: flex;
   align-items: center;

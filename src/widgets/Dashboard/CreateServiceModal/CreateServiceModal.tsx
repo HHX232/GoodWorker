@@ -1,5 +1,6 @@
 'use client'
 
+import type { TutorDraft } from '@/shared/lib/tutorDraft'
 import { Sparkles } from 'lucide-react'
 import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import { ServiceCard } from '@/shared/ui/Service/ServiceCard/ServiceCard'
@@ -39,8 +40,10 @@ interface Props {
   initialStudentId?: string
   initialIsPersonal?: boolean
   editService?: EditServiceData
+  tutorDraft?: TutorDraft
 }
 
+const DRAFT_CATEGORY_TIMEOUT_MS = 3000
 const DURATION_VALUES = [30, 45, 60, 90, 120, 180]
 
 const TIME_OPTIONS: string[] = []
@@ -106,7 +109,7 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
   )
 }
 
-export function CreateServiceModal({ open, onClose, teacherId, onCreated, initialStudentId, initialIsPersonal, editService }: Props) {
+export function CreateServiceModal({ open, onClose, teacherId, onCreated, initialStudentId, initialIsPersonal, editService, tutorDraft }: Props) {
   const locale = useLocale()
   const t = useTranslations('dashboard.createService')
   const defaultCurrency = LOCALE_DEFAULT_CURRENCY[locale] ?? 'BYN'
@@ -117,7 +120,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
-  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [chosenCategoryIds, setCategoryIds] = useState<string[]>()
   const [duration, setDuration] = useState(60)
   const [timeFrom, setTimeFrom] = useState('09:00')
   const [timeTo, setTimeTo] = useState('21:00')
@@ -128,7 +131,8 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const [promoDiscount, setPromoDiscount] = useState('')
   const [promoLimit, setPromoLimit] = useState('')
   const [promoConditions, setPromoConditions] = useState('')
-  const [categories, setCategories] = useState<CategoryOption[]>([])
+  const [loadedCategories, setCategories] = useState<CategoryOption[]>()
+  const categories = loadedCategories ?? []
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [isPersonal, setIsPersonal] = useState(false)
@@ -136,6 +140,12 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const [students, setStudents] = useState<{ id: string; name: string; avatarUrl: string | null }[]>([])
   const [studentsLoading, setStudentsLoading] = useState(false)
   const [currency, setCurrency] = useState(defaultCurrency)
+
+  const draft = editService || initialIsPersonal || initialStudentId ? undefined : tutorDraft
+  // A manual selection (including clearing it) takes precedence over late category data.
+  const waitingForCategory = !!draft && !chosenCategoryIds && !loadedCategories
+  const draftCategory = draft && categories.find(c => c.name.localeCompare(draft.subject, 'ru', { sensitivity: 'base' }) === 0)
+  const categoryIds = chosenCategoryIds ?? (draftCategory ? [draftCategory.id] : [])
 
   const [photoBusy, setPhotoBusy] = useState(false)
 
@@ -150,7 +160,13 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   // Fetch categories for the preview card (slug/translations shape)
   useEffect(() => {
     if (!open) return
-    fetch('/api/categories')
+    const controller = new AbortController()
+    // Category is optional. A stalled lookup must not keep the draft from being submitted.
+    const timeout = draft ? window.setTimeout(() => {
+      controller.abort()
+      setCategories([])
+    }, DRAFT_CATEGORY_TIMEOUT_MS) : undefined
+    fetch('/api/categories', { signal: controller.signal })
       .then(r => r.json())
       .then((data: { id: string; slug: string; name: string; levelNumber: number }[]) => {
         const opts: CategoryOption[] = data
@@ -161,17 +177,22 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
             name: c.name,
             translations: [{ langCode: 'ru', name: c.name }],
           }))
-        setCategories(opts)
+        if (!controller.signal.aborted) setCategories(opts)
       })
-      .catch(() => {})
-  }, [open])
+      .catch(() => { if (!controller.signal.aborted) setCategories([]) })
+      .finally(() => window.clearTimeout(timeout))
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [open, draft])
 
   // Reset on close; pre-fill when editing or when initialIsPersonal is set
   useEffect(() => {
     if (!open) {
       setImportSource(null)
       setTitle(''); setDescription(''); setPhotoUrl(null)
-      setCategoryIds([]); setDuration(60)
+      setCategoryIds(undefined); setDuration(60)
       setTimeFrom('09:00'); setTimeTo('21:00')
       setIsGroup(false); setPrice('')
       setPromoOpen(false); setPromoCode(''); setPromoDiscount(''); setPromoLimit(''); setPromoConditions('')
@@ -198,6 +219,11 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
         .then(r => r.json())
         .then(d => setStudents(d.students ?? []))
         .finally(() => setStudentsLoading(false))
+    } else if (draft) {
+      setTitle(draft.subject)
+      setDuration(draft.duration)
+      setPrice(String(draft.price))
+      setCurrency('BYN')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -206,7 +232,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (photoBusy) return
+    if (photoBusy || waitingForCategory) return
     if (!title.trim()) { setError(t('errorTitle')); return }
     if (!price || Number(price) <= 0) { setError(t('errorPrice')); return }
 
@@ -532,7 +558,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
         {/* Footer */}
         <div className={styles.footer}>
           <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={submitting}>{t('cancel')}</button>
-          <button type="submit" form="service-form" className={styles.submitBtn} disabled={submitting || photoBusy}>
+          <button type="submit" form="service-form" className={styles.submitBtn} disabled={submitting || photoBusy || waitingForCategory}>
             {submitting ? t('saving') : isEditing ? t('save') : t('create')}
           </button>
         </div>
