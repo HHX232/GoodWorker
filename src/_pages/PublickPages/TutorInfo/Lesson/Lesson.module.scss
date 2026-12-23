@@ -15,7 +15,7 @@
   margin: auto auto 46px;
   max-width: 1150px;
   h2 { font-size: clamp(35px,4.4vw,68px); font-weight: 800; line-height: 1.07; letter-spacing: -.045em; }
-  p { margin: 22px auto 28px; font-size: clamp(16px,1.45vw,21px); line-height: 1.4; }
+  p { max-width: 62%; text-wrap: balance; margin: 22px auto 28px; font-size: clamp(16px,1.45vw,21px); line-height: 1.4; }
   i { position: absolute; top: 38%; font-size: clamp(14px,1.25vw,19px); }
   .teacher { right: 4%; transform: rotate(7deg); }
   .pupil { left: 5%; transform: rotate(-8deg); }
@@ -133,6 +133,7 @@
 .geometry { top: 8%; left: 1%; width: 23%; }
 .geometry i { position: absolute; right: 0; top: 52%; }
 .blueNote,.redNote {
+  white-space: pre-line;
   font-size: 1.45cqw;
   line-height: 1.12;
   font-weight: 600;
@@ -173,7 +174,7 @@
   border-radius: 1cqw 1cqw 1cqw 0;
   b { display: block; color: #29694c; }
 }
-.russian { top: 28%; left: 50%; width: 27%; }
+.language { top: 28%; left: 50%; width: 27%; }
 .code {
   left: 52%; width: 23%; top: 62%;
   pre {
@@ -223,7 +224,7 @@
 @media (max-width: 800px) {
   .intro { padding-top: 55px; }
   .intro i { top: 0; }
-  .intro br { display: none; }
+  .intro p { max-width: 100%; }
 }
 @media (max-width: 600px) {
   .intro .lessonButtons { flex-direction: column; max-width: 300px; margin: auto; }

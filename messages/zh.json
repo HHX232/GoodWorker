@@ -2146,6 +2146,18 @@
     "hint3Desc": "拖拽移动，滚轮缩放。",
     "dismiss": "明白了"
   },
+  "LangSwitcher": {
+    "change": "切换语言",
+    "select": "选择语言"
+  },
+  "TutorSeo": {
+    "offerTitle": "家教老师免费发布授课信息",
+    "offerDescription": "免费发布授课信息，设置科目、课时费和每节课的时长。通过视频通话和互动白板在线授课。",
+    "lessonTitle": "家教老师的在线课堂与互动白板",
+    "lessonDescription": "无需注册即可试用互动白板。通过视频通话授课，在日历中安排课程，与学生分享课堂笔记。",
+    "boardTitle": "免注册在线互动白板",
+    "boardDescription": "试用在线教学互动白板。无需注册，即可直接在浏览器中绘图、写公式和制作示意图。绘制的内容不会保存。"
+  },
   "LandingPage": {
     "bar_eyebrow": "最近预约",
     "bar_today": "今天",
@@ -2204,6 +2216,7 @@
     "sub_more": "更多",
     "sub_more_storage": "关于文件存储",
     "sub_more_lecture": "讲座转笔记",
+    "sub_more_tutors": "面向家教老师",
     "sub_more_chess": "关于国际象棋",
     "sub_lecture": "课堂笔记",
     "sub_pdf_from": "文件",

@@ -1,3 +1,4 @@
+import {useTranslations} from 'next-intl'
 import {Hand, Mic, Video, X} from 'lucide-react'
 import s from './Hero.module.scss'
 
@@ -84,13 +85,14 @@ function DrawingTools() {
 }
 
 function Pointer({teacher = false}: {teacher?: boolean}) {
+  const t = useTranslations('tutorLesson')
   return (
     <g transform={teacher ? 'translate(216 441)' : 'translate(552 234)'}>
       <path fill="#111318" stroke="white" strokeLinejoin="round" strokeWidth="2.5"
         d="M1 2 33 18 19 21 13 35Z" />
       <rect x="23" y="27" width={teacher ? 142 : 112} height="46" fill="#111318" rx="14" />
       <text x={teacher ? 94 : 79} y="57" textAnchor="middle" fill="white" fontWeight="700" fontSize="21">
-        {teacher ? 'Репетитор' : 'Ученик'}
+        {teacher ? t('teacher') : t('student')}
       </text>
     </g>
   )

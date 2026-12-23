@@ -18,6 +18,12 @@ export function tutorRouting(req: NextRequest, production = process.env.NODE_ENV
   }
   if (pathname !== TUTOR_PATH) return
 
+  // Crawlers and link previews see the default offer without entering the experiment.
+  if (/bot|crawler|spider|preview|facebookexternalhit|whatsapp|lighthouse/i.test(req.headers.get('user-agent') ?? '')) {
+    req.cookies.delete(TUTOR_COOKIE)
+    return NextResponse.next({ request: { headers: req.headers } })
+  }
+
   const saved = tutorGroup(req.cookies.get(TUTOR_COOKIE)?.value)
   const group = saved ?? (Math.random() < 0.5 ? 'offer' : 'lesson')
   // Render the same group on the first request that we persist for subsequent visits.

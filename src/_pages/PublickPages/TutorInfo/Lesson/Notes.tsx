@@ -1,3 +1,4 @@
+import {useTranslations} from 'next-intl'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import s from './Notes.module.scss'
@@ -7,9 +8,10 @@ function Formula({children}: {children: string}) {
 }
 
 function Graph() {
+  const t = useTranslations('tutorLesson')
   return (
     <figure className={s.graph}>
-      <svg viewBox="0 0 488 310" role="img" aria-label="Секущая проходит через точки графика с абсциссами x и x + Δx">
+      <svg viewBox="0 0 488 310" role="img" aria-label={t('graph')}>
         <defs>
           <pattern id="lesson-grid" width="24" height="24" patternUnits="userSpaceOnUse">
             <path d="M24 0H0V24" fill="none" stroke="#e5ebf5" />
@@ -35,25 +37,26 @@ function Graph() {
           <text x="236" y="223" fill="#7345c5">Δx</text><text x="341" y="157" fill="#7345c5">Δy</text>
         </g>
       </svg>
-      <figcaption>Когда точка B приближается к A, секущая поворачивается и в пределе становится касательной в точке A.</figcaption>
+      <figcaption>{t('caption')}</figcaption>
     </figure>
   )
 }
 
 export function Notes() {
+  const t = useTranslations('tutorLesson')
   return (
     <article className={s.notes}>
       <header>
-        <span>Математика · 10 класс</span>
-        <h2>Геометрический смысл производной</h2>
-        <p>Производная показывает, как быстро меняется функция в данной точке. На графике это угловой коэффициент касательной.</p>
+        <span>{t('math10')}</span>
+        <h2>{t('derivative')}</h2>
+        <p>{t('definition')}</p>
       </header>
       <div className={s.spread}>
         <section>
-          <h3>От секущей к касательной</h3>
-          <p>Возьмём две точки на графике. Если аргумент увеличится на Δx, значение функции изменится на Δy.</p>
+          <h3>{t('tangent')}</h3>
+          <p>{t('points')}</p>
           <Formula>{String.raw`\Delta y = f(x + \Delta x) - f(x)`}</Formula>
-          <p>Отношение Δy к Δx задаёт наклон секущей AB. Устремим Δx к нулю и получим производную.</p>
+          <p>{t('ratio')}</p>
           <Formula>{String.raw`f'(x) = \lim_{\Delta x \to 0} \frac{f(x + \Delta x) - f(x)}{\Delta x}`}</Formula>
         </section>
         <Graph />

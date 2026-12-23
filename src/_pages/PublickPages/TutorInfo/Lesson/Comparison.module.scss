@@ -23,6 +23,7 @@
     transform: scaleX(1.11);
     transform-origin: left;
     width: fit-content;
+    max-width: 90%;
   }
 }
 
@@ -60,6 +61,7 @@
 }
 
 .caption {
+  white-space: pre-line;
   position: absolute;
   left: 8.87%;
   top: 6.5%;

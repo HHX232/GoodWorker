@@ -127,6 +127,7 @@ export function HomeNavigation({ needsOffer = false }: { needsOffer?: boolean })
         <div className={s.menu}>
           {tools.slice(visibleCount).map(renderTool)}
           {([
+            ['/info-teachers', 'sub_more_tutors'],
             ['/feedback', 'sub_support'], ['/posts', 'sub_posts'], ['/workflows-list', 'sub_courses'], ['/vip', 'sub_vip'],
             ['/info-storage', 'sub_more_storage'], ['/lecture', 'sub_more_lecture'], ['/info-chess', 'sub_more_chess'],
           ] as const).map(([href, label]) => <Link key={href} href={href} prefetch={false}>{t(label)}</Link>)}

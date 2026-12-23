@@ -1,3 +1,4 @@
+import {useTranslations} from 'next-intl'
 import {useId, useState} from 'react'
 import {ChevronDown} from 'lucide-react'
 import {CategorySelect} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
@@ -5,21 +6,23 @@ import {durations, type useOfferSubject} from '../offerOptions'
 import s from './OfferFields.module.scss'
 
 export function SubjectField({subject, setId, unavailable, refetch}: ReturnType<typeof useOfferSubject>) {
+  const t = useTranslations('tutorOffer')
   return (
     <div className={s.field}>
-      Предмет
+      {t('subject')}
       {unavailable ? (
-        <button type="button" className={s.trigger} onClick={() => refetch()}>Загрузить предметы снова</button>
+        <button type="button" className={s.trigger} onClick={() => refetch()}>{t('retrySubjects')}</button>
       ) : (
-        <CategorySelect langCode="ru" compact canSelectMany={false} maxLevel={1}
+        <CategorySelect compact canSelectMany={false} maxLevel={1}
           value={subject ? [subject.id] : []} onChange={ids => setId(ids[0])}
-          placeholder="Выберите предмет" triggerClassName={s.trigger} dropdownClassName={s.menu} />
+          placeholder={t('selectSubject')} triggerClassName={s.trigger} dropdownClassName={s.menu} />
       )}
     </div>
   )
 }
 
 export function DurationField({value, onChange}: {value: number; onChange: (minutes: number) => void}) {
+  const t = useTranslations('tutorOffer')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(value)
   const id = useId()
@@ -31,10 +34,10 @@ export function DurationField({value, onChange}: {value: number; onChange: (minu
 
   return (
     <div className={s.field}>
-      Длительность
+      {t('duration')}
       <div className={s.duration}>
         <button className={s.trigger} type="button" role="combobox"
-          aria-label="Длительность" aria-expanded={open} aria-controls={open ? id : undefined}
+          aria-label={t('duration')} aria-expanded={open} aria-controls={open ? id : undefined}
           aria-activedescendant={open ? id + active : undefined}
           onClick={() => {setActive(value); setOpen(!open)}}
           onBlur={() => setOpen(false)}
@@ -52,14 +55,14 @@ export function DurationField({value, onChange}: {value: number; onChange: (minu
               else select(active)
             }
           }}>
-          <span>{value} мин</span><ChevronDown size={18} aria-hidden />
+          <span>{t('minutes', {count: value})}</span><ChevronDown size={18} aria-hidden />
         </button>
         {open && (
-          <ul id={id} role="listbox" aria-label="Длительность" className={s.menu}
+          <ul id={id} role="listbox" aria-label={t('duration')} className={s.menu}
             onMouseDown={event => event.preventDefault()}>
             {durations.map(n => (
               <li key={n} role="option" id={id + n} aria-selected={value === n} data-active={active === n}
-                onMouseEnter={() => setActive(n)} onClick={() => select(n)}>{n} мин</li>
+                onMouseEnter={() => setActive(n)} onClick={() => select(n)}>{t('minutes', {count: n})}</li>
             ))}
           </ul>
         )}

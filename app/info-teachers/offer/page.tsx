@@ -1,9 +1,8 @@
-import type {Metadata} from 'next'
+import { tutorMetadata } from '../metadata'
 import {TutorOffer} from '@/_pages/PublickPages/TutorInfo/Offer/TutorOffer'
 
-export const metadata: Metadata = {
-  title: 'Бесплатное размещение для репетиторов',
-  description: 'Покажите ученикам предмет, длительность и цену занятия. Разместите предложение и проводите уроки на доске с видеосвязью бесплатно.'
+export function generateMetadata() {
+  return tutorMetadata('offer')
 }
 
 export default function Page() {

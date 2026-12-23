@@ -1,3 +1,4 @@
+import {useTranslations} from 'next-intl'
 import {
   ChevronDown,
   ChevronLeft,
@@ -196,6 +197,7 @@ function AppCluster() {
 }
 
 function BoardPreview() {
+  const t = useTranslations('tutorLesson')
   return (
     <div className={`${s.preview} ${s.board}`}>
       <svg viewBox='0 0 412 258' fill='none'>
@@ -213,7 +215,7 @@ function BoardPreview() {
             GoodWorker
           </text>
           <text x='122' y='18' fontSize='9'>
-            Математика · 8 класс
+            {t('math8')}
           </text>
           <Clock3 x={260} y={10} size={10} />
           <text x='275' y='18' fontSize='9'>
@@ -252,7 +254,7 @@ function BoardPreview() {
           <path d='M180 100l17 7-8 3-3 9z' fill='#ff527e' stroke='white' />
           <rect x='166' y='112' rx='5' width='40' height='13' fill='#ff527e' />
           <text x='172' y='121' fontSize='8' fill='white'>
-            Ученик
+            {t('student')}
           </text>
         </g>
         <rect x='10' y='51' width='24' height='161' rx='9' fill='white' stroke='#e2e9f0' />
@@ -281,16 +283,17 @@ function BoardPreview() {
   )
 }
 
-const folders = ['Мои файлы', 'Материалы', 'Домашние задания', 'Записи уроков', 'Общий доступ']
+const folders = ['myFiles', 'materials', 'assignments', 'recordings', 'shared']
 const files = [
-  ['Геометрия', '12 апреля', Folder, '#ffc137'],
-  ['Теорема Пифагора', '11 апреля', FileText, '#fe6677'],
-  ['Чертёж к задаче № 5', '11 апреля', ImageIcon, '#8557e4'],
-  ['Конспект занятия', '10 апреля', FileText, '#187fff'],
-  ['Контрольная работа', '8 апреля', FileText, '#fe6677']
+  ['geometry', 'apr12', Folder, '#ffc137'],
+  ['theorem', 'apr11', FileText, '#fe6677'],
+  ['drawing', 'apr11', ImageIcon, '#8557e4'],
+  ['lessonNotes', 'apr10', FileText, '#187fff'],
+  ['test', 'apr8', FileText, '#fe6677']
 ] as const
 
 function FilesPreview() {
+  const t = useTranslations('tutorLesson')
   return (
     <div className={`${s.preview} ${s.files}`}>
       <svg viewBox='0 0 412 258' fontSize='8' fill='#2a3446'>
@@ -302,38 +305,38 @@ function FilesPreview() {
         <rect x='9' y='37' width='89' height='21' rx='6' fill='#2165fb' />
         <Plus size={12} x={22} y={42} color='white' />
         <text x='40' y='51' fontWeight='600' fill='white'>
-          Создать
+          {t('new')}
         </text>
         <rect x='6' y='70' width='94' height='21' rx='6' fill='#e1ecff' />
         {folders.map((name, i) => (
           <g key={name} transform={`translate(12 ${75 + i * 23})`} color={i === 0 ? '#1e61f8' : '#7d8ba7'}>
             <FolderOpen size={11} />
             <text x='16' y='9' fontSize='7.5' fontWeight='600'>
-              {name}
+              {t(name)}
             </text>
           </g>
         ))}
         <rect x='12' y='213' width='78' height='4' rx='2' fill='#e0e5f0' />
         <rect x='12' y='213' width='29' height='4' rx='2' fill='#2663ee' />
         <text x='12' y='232' fill='#6e7b97'>
-          Занято 3,7 из 10 ГБ
+          {t('storage')}
         </text>
         <rect x='118' y='10' width='222' height='20' rx='10' fill='#f2f5fa' />
         <Search size={10} x={126} y={15} color='#65748d' />
         <text x='143' y='23' fill='#667592'>
-          Поиск по файлам
+          {t('search')}
         </text>
         <text x='119' y='53' fontSize='14' fontWeight='800'>
-          Файлы ученика
+          {t('files')}
         </text>
         <ChevronDown x={234} y={43} size={12} />
         <LayoutGrid x={362} y={43} size={12} />
         <List x={382} y={43} size={12} />
         <text x='120' y='74' fill='#6b7c95'>
-          Название
+          {t('filename')}
         </text>
         <text x='283' y='74' fill='#6b7c95'>
-          Обновлено
+          {t('updated')}
         </text>
         {files.map(([name, date, Icon, color], i) => (
           <g key={name} transform={`translate(118 ${82 + i * 31})`}>
@@ -341,10 +344,10 @@ function FilesPreview() {
             <rect x='0' y='5' width='21' height='21' rx='6' fill={color} fillOpacity='.14' />
             <Icon x={4} y={9} size={13} color={color} />
             <text x='28' y='19' fontWeight='600'>
-              {name}
+              {t(name)}
             </text>
             <text x='165' y='19' fill='#65738e'>
-              {date}
+              {t(date)}
             </text>
             <Ellipsis size={13} x={259} y={9} />
           </g>
@@ -369,30 +372,30 @@ function Workspace() {
 }
 
 function People() {
+  const t = useTranslations('tutorLesson')
   return (
     <>
-      <div className={s.student}>Ученик</div>
-      <div className={s.tutor}>Репетитор</div>
+      <div className={s.student}>{t('student')}</div>
+      <div className={s.tutor}>{t('teacher')}</div>
     </>
   )
 }
 
 export function Comparison() {
+  const t = useTranslations('tutorLesson')
   return (
     <section id='compare' className={s.comparison}>
       <div className={s.inner}>
-        <h2>Устали</h2>
+        <h2>{t('tired')}</h2>
         <p className={s.question}>
-          вести переписку в мессенджерах, отправлять файлы через хранилища и искать удобное время для видеозвонков с
-          учениками?
+          {t('question')}
         </p>
         <div className={s.cards}>
           <div className={s.scattered}>
             <p className={s.caption}>
-              <strong>Когда много сервисов —</strong>
+              <strong>{t('many')}</strong>
               <br />
-              вы и ученик теряете время
-              <br />и информацию.
+              {t('lost')}
             </p>
             <div aria-hidden='true'>
               <AppCluster />
@@ -401,10 +404,7 @@ export function Comparison() {
           </div>
           <div className={s.unified}>
             <p className={s.caption}>
-              <strong>GoodWorker</strong> — один сервис
-              <br />
-              для всех задач репетитора
-              <br />и ученика
+              <strong>GoodWorker</strong>{t('one')}
             </p>
             <div aria-hidden='true'>
               <Workspace />

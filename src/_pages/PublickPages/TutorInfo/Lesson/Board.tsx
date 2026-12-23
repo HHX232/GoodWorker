@@ -1,19 +1,20 @@
+import {useTranslations} from 'next-intl'
 import {ChevronLeft, ChevronRight, Hand, Highlighter, Pencil, RotateCcw, Undo2} from 'lucide-react'
 import {useEffect, useRef, useState, type PointerEvent, type ReactNode} from 'react'
 import s from './Lesson.module.scss'
 
 const colors = [
-  {name: 'Синий', value: '#0879ff'},
-  {name: 'Жёлтый', value: '#ffb816'},
-  {name: 'Фиолетовый', value: '#7f49fb'},
-  {name: 'Красный', value: '#fc485b'},
-  {name: 'Зелёный', value: '#18b686'},
-  {name: 'Чернильный', value: '#292c38'}
+  {name: 'blue', value: '#0879ff'},
+  {name: 'yellow', value: '#ffb816'},
+  {name: 'purple', value: '#7f49fb'},
+  {name: 'red', value: '#fc485b'},
+  {name: 'green', value: '#18b686'},
+  {name: 'ink', value: '#292c38'}
 ]
 const pens = [
-  {name: 'Прокрутка', Icon: Hand},
-  {name: 'Карандаш', Icon: Pencil},
-  {name: 'Маркер', Icon: Highlighter}
+  {name: 'pan', Icon: Hand},
+  {name: 'pencil', Icon: Pencil},
+  {name: 'marker', Icon: Highlighter}
 ]
 type Stroke = {color: string; marker: boolean; path: string}
 
@@ -25,13 +26,14 @@ function point(event: PointerEvent<SVGSVGElement>) {
 }
 
 export function Board({children}: {children: ReactNode}) {
+  const t = useTranslations('tutorLesson')
   const scroller = useRef<HTMLDivElement>(null)
   const [lines, setLines] = useState<Stroke[]>([])
   const [color, setColor] = useState(colors[0].value)
-  const [pen, setPen] = useState('Карандаш')
+  const [pen, setPen] = useState('pencil')
 
   useEffect(() => {
-    if (window.matchMedia?.('(pointer: coarse)').matches) setPen('Прокрутка')
+    if (window.matchMedia?.('(pointer: coarse)').matches) setPen('pan')
   }, [])
 
   function scroll(direction: number) {
@@ -40,14 +42,14 @@ export function Board({children}: {children: ReactNode}) {
   }
 
   function start(event: PointerEvent<SVGSVGElement>) {
-    if (pen === 'Прокрутка' || !event.isPrimary || event.button !== 0) return
+    if (pen === 'pan' || !event.isPrimary || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const path = 'M' + point(event) + 'l0 0'
-    setLines((all) => [...all, {path, color, marker: pen === 'Маркер'}])
+    setLines((all) => [...all, {path, color, marker: pen === 'marker'}])
   }
 
   function draw(event: PointerEvent<SVGSVGElement>) {
-    if (pen === 'Прокрутка' || !event.isPrimary || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+    if (pen === 'pan' || !event.isPrimary || !event.currentTarget.hasPointerCapture(event.pointerId)) return
     const next = point(event)
     setLines((all) => {
       const current = all.at(-1)
@@ -58,9 +60,9 @@ export function Board({children}: {children: ReactNode}) {
 
   return (
     <div className={s.canvas}>
-      <div className={s.tools} role='group' aria-label='Инструменты доски'>
+      <div className={s.tools} role='group' aria-label={t('toolbar')}>
         {pens.map(({name, Icon}) => (
-          <button key={name} title={name} aria-label={name} aria-pressed={name === pen} onClick={() => setPen(name)}>
+          <button key={name} title={t(name)} aria-label={t(name)} aria-pressed={name === pen} onClick={() => setPen(name)}>
             <Icon size={20} aria-hidden />
           </button>
         ))}
@@ -69,8 +71,8 @@ export function Board({children}: {children: ReactNode}) {
           <button
             className={s.swatch}
             key={name}
-            title={name}
-            aria-label={name}
+            title={t(name)}
+            aria-label={t(name)}
             aria-pressed={value === color}
             onClick={() => setColor(value)}
           >
@@ -79,16 +81,16 @@ export function Board({children}: {children: ReactNode}) {
         ))}
         <i />
         <button
-          title='Отменить'
-          aria-label='Отменить'
+          title={t('undo')}
+          aria-label={t('undo')}
           disabled={!lines.length}
           onClick={() => setLines(lines.slice(0, -1))}
         >
           <Undo2 size={21} aria-hidden />
         </button>
         <button
-          title='Сбросить рисунок'
-          aria-label='Сбросить рисунок'
+          title={t('clear')}
+          aria-label={t('clear')}
           disabled={!lines.length}
           onClick={() => setLines([])}
         >
@@ -96,19 +98,19 @@ export function Board({children}: {children: ReactNode}) {
         </button>
       </div>
       <div className={s.pager}>
-        <button aria-label="Предыдущие примеры" onClick={() => scroll(-1)}><ChevronLeft aria-hidden /></button>
-        Листайте примеры
-        <button aria-label="Следующие примеры" onClick={() => scroll(1)}><ChevronRight aria-hidden /></button>
+        <button aria-label={t('prev')} onClick={() => scroll(-1)}><ChevronLeft aria-hidden /></button>
+        {t('browse')}
+        <button aria-label={t('next')} onClick={() => scroll(1)}><ChevronRight aria-hidden /></button>
       </div>
       <div className={s.scroller} ref={scroller}>
         <div className={s.stage}>
           {children}
       <svg
         className={s.sheet}
-        data-pan={pen === 'Прокрутка'}
+        data-pan={pen === 'pan'}
         viewBox='0 0 1660 620'
         role='img'
-        aria-label='Поле для рисования'
+        aria-label={t('canvas')}
         onPointerDown={start}
         onPointerMove={draw}
       >

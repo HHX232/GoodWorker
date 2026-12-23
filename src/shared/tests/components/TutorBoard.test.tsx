@@ -5,7 +5,11 @@ import {Notes} from '@/_pages/PublickPages/TutorInfo/Lesson/Notes'
 import {Demo} from '@/_pages/PublickPages/TutorInfo/Lesson/Demo'
 
 jest.mock('@/shared/lib/today/todayFont', () => ({todayFont: {variable: 'font'}}))
-jest.mock('next-intl', () => ({useTranslations: () => (key: string) => key}))
+jest.mock('next-intl', () => ({
+  useLocale: () => 'ru',
+  useTranslations: (namespace: string) => (key: string) =>
+    namespace === 'tutorLesson' ? jest.requireActual('../../../../messages/tutorLesson/ru.json')[key] : key
+}))
 jest.mock('next-auth/react', () => ({useSession: () => ({status: 'unauthenticated'})}))
 
 

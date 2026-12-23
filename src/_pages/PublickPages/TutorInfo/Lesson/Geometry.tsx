@@ -1,3 +1,5 @@
+import {useTranslations} from 'next-intl'
+
 const letters = {
   a: 'M21 9C17 -2 -2 15 2 25Q6 32 21 8Q13 37 26 22',
   b: 'M0 21Q20 -15 10 5C-10 48 28 22 22 13Q17 7 5 21',
@@ -6,8 +8,9 @@ const letters = {
 }
 
 export function Geometry() {
+  const t = useTranslations('tutorLesson')
   return (
-    <svg viewBox="0 0 380 344" fill="none" role="img" aria-label="Прямоугольный треугольник. a² + b² = c²">
+    <svg viewBox="0 0 380 344" fill="none" role="img" aria-label={t('triangle')}>
       <g stroke="#272931" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
         <path d="M76 58Q73 136 75 207Q178 205 287 208L75 55"/>
         <path d="M75 187L94 188L93 206" strokeWidth="2.5"/>

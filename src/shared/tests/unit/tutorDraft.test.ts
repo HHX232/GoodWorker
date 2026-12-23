@@ -7,7 +7,11 @@ import {TutorAction} from '@/_pages/PublickPages/TutorInfo/TutorAction'
 jest.mock('@/shared/lib/today/todayFont', () => ({todayFont: {variable: 'font'}}))
 jest.mock('next-auth/react', () => ({useSession: jest.fn()}))
 
-jest.mock('next-intl', () => ({useLocale: () => 'ru'}))
+jest.mock('next-intl', () => ({
+  useLocale: () => 'ru',
+  useTranslations: () => (key: string, values?: {count: number}) =>
+    jest.requireActual('../../../../messages/tutorOffer/ru.json')[key].replace('{count, number}', String(values?.count))
+}))
 jest.mock('@/shared/api', () => ({}))
 jest.mock('@tanstack/react-query', () => ({
   useQuery: () => ({data: [{id: 'physics', name: 'Физика', levelNumber: 1, parentId: null}]})

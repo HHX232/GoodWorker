@@ -124,6 +124,7 @@ function mapPost(p: PostItem) {
 
 export function DashboardCenter({ statsId, studentCount, callCount, totalHours = 0, todayLessons = 0, isOwner = false, ownerName = '', createServiceOnLoad = false, onChessBooking }: Props) {
   const t = useTranslations('dashboard')
+  const tOffer = useTranslations('tutorOffer')
   const tChat = useTranslations('chat')
   const locale = useLocale()
   const { data: session, status: sessionStatus } = useSession()
@@ -281,21 +282,21 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
       if (cancelled) return
       clearParams()
       if (!service) {
-        toast.error('Черновик недоступен или устарел. Проверьте список услуг.')
+        toast.error(tOffer('expired'))
         return
       }
       setServices(prev => [service, ...prev.filter(item => item.id !== service.id)])
       setTab('services')
       void refreshOffers()
-      toast.success('Услуга опубликована')
+      toast.success(tOffer('published'))
     }).catch(() => {
-      if (!cancelled) toast.error('Не удалось подтвердить публикацию услуги.', {
+      if (!cancelled) toast.error(tOffer('unconfirmed'), {
         duration: Infinity,
-        action: { label: 'Повторить', onClick: () => setOfferAttempt(n => n + 1) },
+        action: { label: tOffer('retry'), onClick: () => setOfferAttempt(n => n + 1) },
       })
     })
     return () => { cancelled = true }
-  }, [createServiceOnLoad, isOwner, loading, session?.user?.id, session?.user?.role, statsId, refreshOffers, offerAttempt])
+  }, [createServiceOnLoad, isOwner, loading, session?.user?.id, session?.user?.role, statsId, refreshOffers, offerAttempt, tOffer])
 
   // Deep link from the chat's personal-service event card
   // (`/users/[teacherId]?openService=[serviceId]`) — auto-opens the booking

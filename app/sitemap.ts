@@ -13,6 +13,8 @@ const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.S
   { path: '/lecture', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/info-pdf-to-test', priority: 0.9, changeFrequency: 'weekly' },
   { path: '/info-storage', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/info-teachers', priority: 0.9, changeFrequency: 'weekly' },
+  { path: '/info-teachers/board', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/teachers', priority: 0.8, changeFrequency: 'daily' },
   { path: '/posts', priority: 0.4, changeFrequency: 'daily' },
   { path: '/vip', priority: 0.6, changeFrequency: 'monthly' },

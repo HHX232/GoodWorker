@@ -1,5 +1,6 @@
 'use client'
 
+import {useLocale, useTranslations} from 'next-intl'
 import {useEffect, useState} from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -11,23 +12,23 @@ import s from './TutorOffer.module.scss'
 
 import {useOfferSubject} from '../offerOptions'
 
-const baseHeadline = ['Ваши занятия', 'на ваших условиях'] as const
 const headlines = [
-  baseHeadline,
-  ['Есть время', 'для новых учеников?'],
-  ['Какие занятия', 'вы проводите?'],
-  ['Сколько стоит', 'ваш урок?'],
-  ['Откройте запись', 'на занятия'],
-  ['Что вы', 'преподаёте?']
+  ['headline', 'highlight'],
+  ['time', 'timeEnd'],
+  ['lessons', 'lessonsEnd'],
+  ['rate', 'rateEnd'],
+  ['book', 'bookEnd'],
+  ['teach', 'teachEnd']
 ] as const
 const headlineKey = 'gw:dev:tutor-offer-headline'
 
 function Headline({lines}: {lines: readonly [string, string]}) {
+  const t = useTranslations('tutorOffer')
   return (
     <h1>
-      {lines[0]}{' '}
+      {t(lines[0])}{' '}
       <span>
-        {lines[1]}
+        {t(lines[1])}
         <svg aria-hidden="true" viewBox="0 0 420 20" fill="none" preserveAspectRatio="none">
           <path d="M4 13Q152 -1 416 7M41 17Q211 6 364 13" stroke="#ffbf20" strokeWidth="5" strokeLinecap="round" />
         </svg>
@@ -37,6 +38,7 @@ function Headline({lines}: {lines: readonly [string, string]}) {
 }
 
 function DevHeadline() {
+  const t = useTranslations('tutorOffer')
   const [active, setActive] = useState(0)
 
   useEffect(() => {
@@ -59,8 +61,8 @@ function DevHeadline() {
 
   return (
     <>
-      <div className={s.headlineTabs} role="tablist" aria-label="Варианты заголовка">
-        Заголовок
+      <div className={s.headlineTabs} role="tablist" aria-label={t('tabs')}>
+        {t('tabLabel')}
         {headlines.map((lines, index) => (
           <button
             key={index}
@@ -70,7 +72,7 @@ function DevHeadline() {
             aria-controls="headline-panel"
             aria-selected={index === active}
             tabIndex={index === active ? 0 : -1}
-            title={lines.join(' ')}
+            title={lines.map(key => t(key)).join(' ')}
             onClick={() => select(index)}
             onKeyDown={event => {
               const count = headlines.length
@@ -99,6 +101,8 @@ function DevHeadline() {
 }
 
 function Preview({subject, duration, price}: {subject: string; duration: number; price: string}) {
+  const t = useTranslations('tutorOffer')
+  const locale = useLocale()
   return (
     <div className={s.collage}>
       <Image src="/promo/tutor-c.webp" width={1104} height={736} alt="" unoptimized priority />
@@ -112,13 +116,13 @@ function Preview({subject, duration, price}: {subject: string; duration: number;
           <path strokeDasharray="7 10" d="M443 145c-45 54 63 77 98 50 31-24-20-44-13-2 2 15 18 27 48 32" />
         </g>
       </svg>
-      <div role="status" aria-label="Так увидит ученик" className={s.preview}>
-        <div className={s.caption}><Eye aria-hidden size={17} /> Так увидит ученик</div>
+      <div role="status" aria-label={t('studentView')} className={s.preview}>
+        <div className={s.caption}><Eye aria-hidden size={17} /> {t('studentView')}</div>
         <strong title={subject}>{subject}</strong>
         <div className={s.details}>
-          <span><Clock3 size={17} aria-hidden />{duration} мин</span>
-          <span><Video size={18} aria-hidden />Онлайн</span>
-          <b>{price ? price + ' BYN' : '—'}</b>
+          <span><Clock3 size={17} aria-hidden />{t('minutes', {count: duration})}</span>
+          <span><Video size={18} aria-hidden />{t('online')}</span>
+          <b>{price ? Number(price).toLocaleString(locale, {style: 'currency', currency: 'BYN', currencyDisplay: 'code', maximumFractionDigits: 0}) : '—'}</b>
         </div>
       </div>
     </div>
@@ -126,6 +130,8 @@ function Preview({subject, duration, price}: {subject: string; duration: number;
 }
 
 export function TutorOffer() {
+  const t = useTranslations('tutorOffer')
+  const locale = useLocale()
   const catalog = useOfferSubject(undefined, true)
   const {subject} = catalog
   const [duration, setDuration] = useState(60)
@@ -134,25 +140,23 @@ export function TutorOffer() {
   const draft = validPrice && subject ? {subject: subject.name, categoryId: subject.id, duration, price: Number(price)} : undefined
 
   return (
-    <main className={`${todayFont.variable} ${s.page}`} lang="ru">
+    <main className={`${todayFont.variable} ${s.page}`} lang={locale}>
       <section className={s.hero}>
         <div className={s.intro}>
-          {process.env.NODE_ENV === 'development' ? <DevHeadline /> : <Headline lines={baseHeadline} />}
-          <p>
-            <strong>Всё на платформе бесплатно</strong> — от размещения предложения до доски с видеосвязью.
-            Цену занятия назначаете вы.
-          </p>
+          {process.env.NODE_ENV === 'development' ? <DevHeadline /> : <Headline lines={headlines[0]} />}
+          <p>{t.rich('intro', {strong: text => <strong>{text}</strong>})}</p>
         </div>
-        <Preview subject={subject?.name || 'Ваш предмет'} duration={duration} price={validPrice ? price : ''} />
+        <Preview subject={subject?.name || t('yourSubject')} duration={duration} price={validPrice ? price : ''} />
         <div>
           <div className={s.fields}>
             <SubjectField {...catalog} />
             <DurationField value={duration} onChange={setDuration} />
             <label>
-              Цена
+              {t('price')}
               <span>
                 <input
                   inputMode="numeric"
+                  aria-label={t('priceCurrency')}
                   value={price}
                   aria-invalid={!validPrice}
                   aria-describedby={validPrice ? undefined : 'price-error'}
@@ -162,16 +166,16 @@ export function TutorOffer() {
               </span>
             </label>
           </div>
-          {!validPrice && <p id="price-error" className={s.error} role="alert">Введите целую цену от 1 до 9999 BYN</p>}
+          {!validPrice && <p id="price-error" className={s.error} role="alert">{t('priceError')}</p>}
           <TutorAction className={s.cta} intent="offer" draft={draft} disabled={!draft}>
-            Разместить предложение бесплатно <ArrowRight size={21} aria-hidden />
+            {t('post')} <ArrowRight size={21} aria-hidden />
           </TutorAction>
         </div>
       </section>
       <section className={s.journey}>
-        <h2>От заявки до урока</h2>
+        <h2>{t('journey')}</h2>
         <Link href="/info-teachers/board" prefetch={false}>
-          Попробовать доску <ArrowUpRight size={20} aria-hidden />
+          {t('board')} <ArrowUpRight size={20} aria-hidden />
         </Link>
         <ol className={s.steps}>
           <li>
@@ -184,8 +188,8 @@ export function TutorOffer() {
               <circle cx="70" cy="55" r="15" fill="#ffcf4b" />
               <path d="m64 55 5 5 8-10" />
             </svg>
-            <h3>Согласуйте время</h3>
-            <p>Получив заявку, договоритесь с учеником и добавьте урок в календарь.</p>
+            <h3>{t('schedule')}</h3>
+            <p>{t('scheduleBody')}</p>
           </li>
           <li>
             <svg aria-hidden="true" viewBox="0 0 100 80">
@@ -197,8 +201,8 @@ export function TutorOffer() {
                 <rect x="58" y="38" width="23" height="25" rx="5" fill="#bea2ff" />
               </g>
             </svg>
-            <h3>Объясняйте на доске</h3>
-            <p>Разбирайте задачи вместе. Видеосвязь и общая доска открываются в одном окне.</p>
+            <h3>{t('explain')}</h3>
+            <p>{t('explainBody')}</p>
           </li>
           <li>
             <svg aria-hidden="true" viewBox="0 0 100 80">
@@ -209,8 +213,8 @@ export function TutorOffer() {
               <path d="m51 66 3-13 25-27 10 9-26 27Z" fill="#a2edcd" />
               <path d="m54 53 9 9M73 33l9 8" />
             </svg>
-            <h3>Поделитесь конспектом</h3>
-            <p>Отправьте ученику конспект, чтобы он мог повторить материал после урока.</p>
+            <h3>{t('share')}</h3>
+            <p>{t('shareBody')}</p>
           </li>
         </ol>
       </section>

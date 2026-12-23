@@ -1,5 +1,6 @@
 'use client'
 
+import {useTranslations} from 'next-intl'
 import {authLink} from '@/shared/lib/authReturn'
 import {isTutorDraft, type TutorDraft} from '@/shared/lib/tutorDraft'
 import {useSession} from 'next-auth/react'
@@ -17,6 +18,7 @@ type Props = {
 }
 
 export function TutorAction({intent, className, children, draft, disabled}: Props) {
+  const t = useTranslations('tutorOffer')
   const [open, setOpen] = useState(false)
   const {data, status} = useSession()
   const role = data?.user?.role
@@ -27,7 +29,7 @@ export function TutorAction({intent, className, children, draft, disabled}: Prop
   if (!allowed || disabled || (intent === 'offer' && draft !== undefined && !isTutorDraft(draft))) {
     return (
       <a className={className} aria-disabled="true" aria-busy={status === 'loading'}>
-        {status === 'authenticated' && !allowed ? 'Нужен аккаунт репетитора' : children}
+        {status === 'authenticated' && !allowed ? t('teacherOnly') : children}
       </a>
     )
   }

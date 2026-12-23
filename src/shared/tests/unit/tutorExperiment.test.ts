@@ -40,3 +40,11 @@ test('leaves the standalone board alone and replaces unknown assignments', () =>
   const response = tutorRouting(request(TUTOR_PATH, 'other'), false)!
   expect(['lesson', 'offer']).toContain(response.cookies.get(TUTOR_COOKIE)?.value)
 })
+
+test.each(['Googlebot', 'YandexBot', 'facebookexternalhit', 'Twitterbot'])('serves the default offer to %s without assigning a group', agent => {
+  const req = request(TUTOR_PATH, 'lesson')
+  req.headers.set('user-agent', agent)
+  const response = tutorRouting(req, true)!
+  expect(response.cookies.has(TUTOR_COOKIE)).toBe(false)
+  expect(req.cookies.has(TUTOR_COOKIE)).toBe(false)
+})

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import '@excalidraw/excalidraw/index.css'
 import type { ExcalidrawElement, FileId } from '@excalidraw/excalidraw/element/types'
@@ -158,6 +158,8 @@ interface Props {
 }
 
 export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomName, isVip, isAdmin, initialScene, onSceneApi, hideTemplates }: Props) {
+  const locale = useLocale()
+  const langCode = ({ru: 'ru-RU', hi: 'hi-IN', zh: 'zh-CN'} as Record<string, string>)[locale] ?? 'en'
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const formulaWrapRef = useRef<HTMLDivElement>(null)
   const broadcastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -166,7 +168,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
   const sentFilesRef = useRef<Set<string>>(new Set())
   // Prevents re-broadcasting when a remote update triggers onChange
   const isApplyingRemoteRef = useRef(false)
-  const [ready, setReady] = useState(false)
+  const [boardApi, setBoardApi] = useState<ExcalidrawImperativeAPI | null>(null)
   const [activePopover, setActivePopover] = useState<PopoverKind>(null)
   const [editingFormula, setEditingFormula] = useState<EditingFormula | null>(null)
   const [editingShape, setEditingShape] = useState<EditingShape | null>(null)
@@ -256,7 +258,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
   const handleExcalidrawApi = useCallback((api: ExcalidrawImperativeAPI) => {
     apiRef.current = api
     onSceneApi?.(() => ({ elements: api.getSceneElements(), files: api.getFiles() }))
-    setReady(true)
+    setBoardApi(api)
     const appState = api.getAppState()
     setViewTransform({ scrollX: appState.scrollX, scrollY: appState.scrollY, zoom: appState.zoom, offsetLeft: appState.offsetLeft, offsetTop: appState.offsetTop })
     setActiveToolType(appState.activeTool.type)
@@ -299,29 +301,29 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
   // wiping the board for every participant even though it was just
   // correctly restored.
   useEffect(() => {
-    if (!remoteElements || !apiRef.current || !ready) return
+    if (!remoteElements || !boardApi) return
     const remoteMap = new Map(remoteElements.map(e => [e.id, e]))
-    const current = apiRef.current.getSceneElements()
+    const current = boardApi.getSceneElements()
     const merged = remoteElements.slice()
     for (const el of current) {
       if (!remoteMap.has(el.id)) merged.push(el)
     }
     if (broadcastTimer.current) clearTimeout(broadcastTimer.current)
     isApplyingRemoteRef.current = true
-    apiRef.current.updateScene({ elements: merged })
+    boardApi.updateScene({ elements: merged })
     setTimeout(() => { isApplyingRemoteRef.current = false }, 0)
-  }, [remoteElements, ready])
+  }, [remoteElements, boardApi])
 
   // Apply remote image files when they arrive
   useEffect(() => {
-    if (!remoteFiles || !apiRef.current || !ready) return
+    if (!remoteFiles || !boardApi) return
     const filesArray = Object.values(remoteFiles)
     if (filesArray.length > 0) {
       isApplyingRemoteRef.current = true
-      apiRef.current.addFiles(filesArray)
+      boardApi.addFiles(filesArray)
       setTimeout(() => { isApplyingRemoteRef.current = false }, 0)
     }
-  }, [remoteFiles, ready])
+  }, [remoteFiles, boardApi])
 
   const handleChange = useCallback(
     (elements: readonly ExcalidrawElement[], state: AppState, files: BinaryFiles) => {
@@ -813,6 +815,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
           } as React.CSSProperties}
         />
         <Excalidraw
+          langCode={langCode}
           excalidrawAPI={handleExcalidrawApi}
           onChange={handleChange}
           onScrollChange={handleScrollChange}
@@ -897,7 +900,7 @@ export function CallWhiteboard({ remoteElements, remoteFiles, onBroadcast, roomN
               collapsed={toolbarCollapsed}
               view={activeToolType === 'selection' && !constructionMode && !angleMode ? viewTransform : undefined}
               onOpen={() => { setActivePopover(null); setAngleMode(false); setConstructionMode(false) }}
-              api={apiRef.current}
+              api={boardApi}
               selected={Object.keys(selectedElementIds).length === 1
                 ? sceneElements.find(el => !el.isDeleted && selectedElementIds[el.id])
                 : undefined}

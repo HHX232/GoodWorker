@@ -82,7 +82,7 @@
   justify-self: end;
   gap: clamp(12px, 1.4vw, 20px);
 
-  button {
+  > button {
     display: grid;
     place-items: center;
     width: 42px;
@@ -125,7 +125,7 @@
 
   h1 {
     width: fit-content;
-    white-space: nowrap;
+    white-space: pre-line;
     transform: scaleX(1.28);
     transform-origin: left;
     font-size: min(3.85vw, 55.4px);
@@ -190,7 +190,7 @@
   .actions { gap: 6px; }
 }
 
-@media (max-width: 990px) {
+@media (max-width: 1120px) {
   .header, .hero { width: 88%; }
 
   .header {
@@ -243,4 +243,18 @@
 
   .secondary { justify-content: center; }
   .illustration { width: 106%; margin-left: -3%; }
+}
+
+.copy h1:lang(hi), .copy h1:lang(zh) {
+  letter-spacing: normal;
+  transform: none;
+  line-height: 1.24;
+}
+
+@media (max-width: 505px) {
+  .header { width: 94%; }
+  .brand img { width: min(34vw, 142px); }
+  .account { gap: 2px; }
+  .login { min-width: 0; padding-inline: 8px; font-size: 14px; }
+  .account button[aria-expanded] { padding-inline: 6px; gap: 2px; }
 }

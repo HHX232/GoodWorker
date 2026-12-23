@@ -1,7 +1,7 @@
 'use client'
 
 import {positionMenu} from '../positionMenu'
-import {useLocale} from 'next-intl'
+import {useLocale, useTranslations} from 'next-intl'
 import Image from 'next/image'
 import {useRouter} from 'next/navigation'
 import {useEffect, useLayoutEffect, useRef, useState, useTransition} from 'react'
@@ -23,6 +23,7 @@ const LANGS: LangItem[] = [
 
 export function LangSwitcher({extraClass = ''}:{extraClass?:string}) {
   const locale = useLocale()
+  const t = useTranslations('LangSwitcher')
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -71,7 +72,7 @@ export function LangSwitcher({extraClass = ''}:{extraClass?:string}) {
         className={styles.trigger}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-label='Сменить язык'
+        aria-label={t('change')}
         disabled={isPending}
       >
         <span className={styles.triggerLabel}>{active.code.toUpperCase()}</span>
@@ -85,7 +86,7 @@ export function LangSwitcher({extraClass = ''}:{extraClass?:string}) {
       </button>
 
       {isOpen && (
-        <ul className={styles.dropdown} role='listbox' aria-label='Выбор языка'>
+        <ul className={styles.dropdown} role='listbox' aria-label={t('select')}>
           {LANGS.map((lang) => (
             <li
               key={lang.code}

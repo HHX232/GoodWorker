@@ -1,5 +1,6 @@
 'use client'
 
+import {useTranslations} from 'next-intl'
 import {useEffect, useId, useRef, useState, type FormEvent} from 'react'
 import {ArrowRight, UserRound, UsersRound, X} from 'lucide-react'
 import {authLink} from '@/shared/lib/authReturn'
@@ -12,6 +13,7 @@ import s from './OfferDialog.module.scss'
 type Props = {initial?: TutorDraft & {categoryId: string}; guest: boolean; teacherId?: string; onClose: () => void}
 
 export function OfferDialog({initial, guest, teacherId, onClose}: Props) {
+  const t = useTranslations('tutorOffer')
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useId()
   const catalog = useOfferSubject(initial?.categoryId)
@@ -38,7 +40,7 @@ export function OfferDialog({initial, guest, teacherId, onClose}: Props) {
     const form = new FormData(event.currentTarget)
     const category = catalog.subject
     if (!category) {
-      setError('Выберите предмет.')
+      setError(t('missingSubject'))
       return
     }
     const draft = {
@@ -50,7 +52,7 @@ export function OfferDialog({initial, guest, teacherId, onClose}: Props) {
       group: form.get('format') === 'group'
     }
     if (!isTutorOfferDraft(draft)) {
-      setError('Проверьте название и предмет. Введите цену от 1 до 9999 BYN.')
+      setError(t('invalid'))
       return
     }
     setError('')
@@ -59,7 +61,7 @@ export function OfferDialog({initial, guest, teacherId, onClose}: Props) {
       const target = saveTutorOffer(draft)
       if (target) window.location.assign(authLink('/register', target) + '&role=teacher')
       else {
-        setError('Не удалось сохранить предложение. Разрешите хранение данных сайта и попробуйте снова.')
+        setError(t('storageError'))
         setBusy(false)
       }
       return
@@ -69,7 +71,7 @@ export function OfferDialog({initial, guest, teacherId, onClose}: Props) {
       await publishTutorDraft(draft, requestId.current, teacherId)
       window.location.assign('/teacher-profile')
     } catch {
-      setError('Не удалось разместить предложение. Проверьте соединение и попробуйте снова.')
+      setError(t('publishError'))
       setBusy(false)
     }
   }
@@ -80,32 +82,32 @@ export function OfferDialog({initial, guest, teacherId, onClose}: Props) {
       onClick={event => {if (event.target === event.currentTarget && !busy) onClose()}}>
       <form onSubmit={submit} aria-busy={busy}>
         <header>
-          <h2 id={heading}>Новое предложение</h2>
-          <button className={s.close} type="button" disabled={busy} aria-label="Закрыть" onClick={onClose}><X size={21} /></button>
+          <h2 id={heading}>{t('newListing')}</h2>
+          <button className={s.close} type="button" disabled={busy} aria-label={t('close')} onClick={onClose}><X size={21} /></button>
         </header>
         <label>
-          Название занятия
-          <input required autoFocus maxLength={120} value={title} placeholder="Подготовка к ЦЭ по математике"
+          {t('title')}
+          <input required autoFocus maxLength={120} value={title} placeholder={t('example')}
             onChange={event => setTitle(event.target.value)} />
         </label>
         <SubjectField {...catalog} />
         <fieldset>
-          <legend>Формат занятия</legend>
+          <legend>{t('format')}</legend>
           <div className={s.options}>
-            <label><input type="radio" name="format" value="solo" defaultChecked /><UserRound size={17} aria-hidden />Индивидуально</label>
-            <label><input type="radio" name="format" value="group" /><UsersRound size={18} aria-hidden />В группе</label>
+            <label><input type="radio" name="format" value="solo" defaultChecked /><UserRound size={17} aria-hidden />{t('solo')}</label>
+            <label><input type="radio" name="format" value="group" /><UsersRound size={18} aria-hidden />{t('group')}</label>
           </div>
         </fieldset>
         <div className={s.row}>
           <DurationField value={duration} onChange={setDuration} />
           <label>
-            Цена, BYN
+            {t('priceCurrency')}
             <input name="price" required type="number" inputMode="numeric" min="1" max="9999" defaultValue={initial?.price} placeholder="40" />
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
         <button className={s.submit} disabled={busy}>
-          {busy ? 'Сохраняем…' : 'Создать предложение'}
+          {busy ? t('saving') : t('create')}
           <ArrowRight size={19} aria-hidden />
         </button>
       </form>

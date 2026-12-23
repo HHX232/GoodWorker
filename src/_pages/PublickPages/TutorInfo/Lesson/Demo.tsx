@@ -1,5 +1,6 @@
 'use client'
 
+import {useTranslations} from 'next-intl'
 import {CalendarDays, NotebookPen, Presentation} from 'lucide-react'
 import {TutorAction} from '../TutorAction'
 import {Board} from './Board'
@@ -9,10 +10,11 @@ import {BoardExamples} from './BoardExamples'
 import s from './Lesson.module.scss'
 
 function Calendar() {
+  const t = useTranslations('tutorLesson')
   return (
     <div className={s.calendar}>
-      <h2>Расписание занятий</h2>
-      <p>Нажмите на свободное время или перетащите занятие. Изменения видны только вам.</p>
+      <h2>{t('schedule')}</h2>
+      <p>{t('scheduleHint')}</p>
       <div className={s.schedule}>
         <CalendarMockup expanded />
       </div>
@@ -25,12 +27,13 @@ function Whiteboard() {
 }
 
 const views = [
-  {name: 'Доска', Icon: Presentation, Panel: Whiteboard},
-  {name: 'Конспект', Icon: NotebookPen, Panel: null},
-  {name: 'Календарь', Icon: CalendarDays, Panel: Calendar}
+  {name: 'board', Icon: Presentation, Panel: Whiteboard},
+  {name: 'notes', Icon: NotebookPen, Panel: null},
+  {name: 'calendar', Icon: CalendarDays, Panel: Calendar}
 ]
 
 export function Demo({notes}: {notes: ReactNode}) {
+  const t = useTranslations('tutorLesson')
   const [view, setView] = useState(views[0].name)
   useEffect(() => {
     function openBoard(event: MouseEvent) {
@@ -42,23 +45,23 @@ export function Demo({notes}: {notes: ReactNode}) {
   }, [])
 
   return (
-    <section className={s.demo} id="tools" aria-label="Пример урока">
+    <section className={s.demo} id="tools" aria-label={t('example')}>
       <div className={s.intro}>
-        <i className={s.pupil} aria-hidden>Ученик</i>
-        <i className={s.teacher} aria-hidden>Репетитор</i>
-        <h2>Всё для онлайн-урока</h2>
-        <p>Рисуйте вместе на доске, назначайте уроки в календаре<br /> и сохраняйте решения в конспекте.</p>
+        <i className={s.pupil} aria-hidden>{t('student')}</i>
+        <i className={s.teacher} aria-hidden>{t('teacher')}</i>
+        <h2>{t('tools')}</h2>
+        <p>{t('toolsLead')}</p>
         <div className={s.lessonButtons}>
-          <TutorAction intent="lesson" className={s.primary}>Провести урок</TutorAction>
-          <TutorAction intent="offer" className={s.secondary}>Создать предложение</TutorAction>
+          <TutorAction intent="lesson" className={s.primary}>{t('start')}</TutorAction>
+          <TutorAction intent="offer" className={s.secondary}>{t('create')}</TutorAction>
         </div>
       </div>
       <div className={s.board} id="board">
-        <div className={s.modes} role='group' aria-label='Разделы урока'>
+        <div className={s.modes} role='group' aria-label={t('sections')}>
           {views.map(({name, Icon}) => (
             <button key={name} onClick={() => setView(name)} aria-pressed={view === name}>
               <Icon size={20} aria-hidden />
-              {name}
+              {t(name)}
             </button>
           ))}
         </div>

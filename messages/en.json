@@ -2435,6 +2435,18 @@
     "hint3Desc": "Click and drag to pan. Scroll wheel to zoom.",
     "dismiss": "Got it"
   },
+  "LangSwitcher": {
+    "change": "Change language",
+    "select": "Select a language"
+  },
+  "TutorSeo": {
+    "offerTitle": "Free listings for tutors",
+    "offerDescription": "List your tutoring services for free. Set your subject, price and lesson length, then teach online with video calls and an interactive whiteboard.",
+    "lessonTitle": "Online lessons with an interactive whiteboard for tutors",
+    "lessonDescription": "Try the whiteboard without signing up. Teach over video calls, schedule lessons in your calendar and share notes with students.",
+    "boardTitle": "Online whiteboard with no sign-up",
+    "boardDescription": "Try an interactive whiteboard for online lessons. Draw diagrams and write equations in your browser without signing up. Drawings are not saved."
+  },
   "LandingPage": {
     "bar_eyebrow": "Next session",
     "bar_today": "today",
@@ -2493,6 +2505,7 @@
     "sub_more": "More",
     "sub_more_storage": "About storage",
     "sub_more_lecture": "Lecture to notes",
+    "sub_more_tutors": "For tutors",
     "sub_more_chess": "About chess",
     "sub_lecture": "Lecture notes",
     "sub_pdf_from": "File",

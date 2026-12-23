@@ -32,6 +32,8 @@ export default getRequestConfig(async () => {
       ...(await import(`../../../messages/${locale}.json`)).default,
       chess: await chessMessages(locale),
       today: (await import(`../../../messages/today/${locale}.json`)).default,
+      tutorOffer: (await import(`../../../messages/tutorOffer/${locale}.json`)).default,
+      tutorLesson: (await import(`../../../messages/tutorLesson/${locale}.json`)).default,
     },
   }
 })
