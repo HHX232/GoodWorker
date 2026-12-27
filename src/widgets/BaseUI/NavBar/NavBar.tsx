@@ -1,5 +1,6 @@
 'use client'
 
+import {Cloud} from 'lucide-react'
 import {useSession, signOut} from 'next-auth/react'
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
@@ -261,6 +262,27 @@ export function NavBar({extraClass}: {extraClass?: string}) {
       {id: 'navbar-login', items: [{href: '/login', label: t('login'), icon: <Icon.Login />}]},
       {items: [{href: '/feedback', label: t('support'), icon: <Icon.Support />}]},
     ]
+  }
+
+  if (/^\/teachers(?:\/|$)/.test(pathname)) {
+    const teacher = role === 'TEACHER' || role === 'ADMIN'
+    const calendar = teacher && userId ? `/calendar/${userId}` : '/student-calendar'
+    const profile = teacher ? '/teacher-profile' : '/student-profile'
+    const privateLink = (path: string) => userId ? path : `/login?callbackUrl=${encodeURIComponent(path)}`
+    topGroups = [
+      {items: [{href: '/', label: t('home'), icon: <Icon.Home />}]},
+      {id: 'navbar-catalog', items: [{href: '/teachers', label: t('teachers'), icon: <Icon.Teachers />}]},
+      {items: [
+        {href: privateLink(calendar), label: t('calendar'), icon: <Icon.Calendar />},
+        {href: '/lecture', label: t('lectureNotes'), icon: <Icon.Lecture />},
+        {href: '/game', label: t('games'), icon: <Icon.Games />},
+        {href: privateLink(profile), label: t('profile'), icon: <Icon.Profile />},
+        {href: '/files', label: t('storage'), icon: <Cloud size={20} />},
+      ]},
+    ]
+    bottomGroups = bottomGroups.filter(group =>
+      group.items.some(item => ['/create-test', '/pomodoro', '/login', '/feedback'].includes(item.href))
+    )
   }
 
   const isActive = (href: string) =>

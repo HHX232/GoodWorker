@@ -70,6 +70,8 @@
     "seeAllCourses": "Все курсы →"
   },
   "NavBar": {
+    "lectureNotes": "Конспект лекции",
+    "storage": "Хранилище",
     "home": "Главная",
     "add": "Добавить",
     "bookmark": "Закладки",
@@ -754,6 +756,12 @@
     "ratingMax": "Макс. рейтинг"
   },
   "TeachersPage": {
+    "teachingLanguage": "Язык преподавания",
+    "anyLanguage": "Любой язык",
+    "loadFailed": "Не удалось загрузить репетиторов. Попробуйте ещё раз.",
+    "decrease": "Уменьшить",
+    "increase": "Увеличить",
+    "allSubjects": "Любой предмет",
     "allTeachers": "Все репетиторы",
     "title": "Учителя",
     "filtersTitle": "Фильтры",
@@ -769,6 +777,22 @@
     "noMore": "Все учителя загружены"
   },
   "TeacherCard": {
+    "trialShort": "Пробный",
+    "durationPrice": "за {n} мин",
+    "reviewTotal": "{n, plural, one {# отзыв} few {# отзыва} other {# отзывов}}",
+    "studentUnit": "{n, plural, one {ученик} few {ученика} other {учеников}}",
+    "trialLesson": "Бесплатный пробный урок",
+    "bookTrial": "Записаться на пробный урок",
+    "freeLesson": "Бесплатно",
+    "book": "Записаться",
+    "details": "Подробнее о репетиторе",
+    "askPrice": "Уточнить стоимость",
+    "noPrice": "Цена не указана",
+    "servicesFailed": "Не удалось загрузить занятия. Попробуйте ещё раз.",
+    "chooseService": "Выберите занятие",
+    "minutes": "{n} мин",
+    "cardMenu": "Меню карточки",
+    "ratingLabel": "Рейтинг {n} из 5",
     "posts": "Постов",
     "students": "Студентов",
     "reviews": "отзывов",

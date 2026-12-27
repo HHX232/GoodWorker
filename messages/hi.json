@@ -70,6 +70,8 @@
     "seeAllCourses": "सभी कोर्स →"
   },
   "NavBar": {
+    "lectureNotes": "लेक्चर नोट्स",
+    "storage": "स्टोरेज",
     "home": "होम",
     "add": "जोड़ें",
     "bookmark": "बुकमार्क",
@@ -733,6 +735,12 @@
     "ratingMax": "अधिकतम रेटिंग"
   },
   "TeachersPage": {
+    "teachingLanguage": "शिक्षण की भाषा",
+    "anyLanguage": "कोई भी भाषा",
+    "loadFailed": "शिक्षक लोड नहीं हुए। फिर से कोशिश करें।",
+    "decrease": "घटाएँ",
+    "increase": "बढ़ाएँ",
+    "allSubjects": "सभी विषय",
     "allTeachers": "सभी ट्यूटर",
     "title": "शिक्षक",
     "filtersTitle": "फ़िल्टर",
@@ -748,6 +756,22 @@
     "noMore": "सभी शिक्षक लोड हो गए"
   },
   "TeacherCard": {
+    "trialShort": "ट्रायल",
+    "durationPrice": "{n} मिनट",
+    "reviewTotal": "{n} समीक्षाएँ",
+    "studentUnit": "विद्यार्थी",
+    "trialLesson": "मुफ़्त ट्रायल क्लास",
+    "bookTrial": "ट्रायल क्लास बुक करें",
+    "freeLesson": "मुफ़्त",
+    "book": "बुक करें",
+    "details": "शिक्षक के बारे में और जानें",
+    "askPrice": "कीमत पूछें",
+    "noPrice": "कीमत उपलब्ध नहीं है",
+    "servicesFailed": "कक्षाएँ लोड नहीं हुईं। पुनः प्रयास करें।",
+    "chooseService": "कक्षा चुनें",
+    "minutes": "{n} मिनट",
+    "cardMenu": "शिक्षक मेन्यू",
+    "ratingLabel": "5 में से {n} रेटिंग",
     "posts": "पोस्ट",
     "students": "छात्र",
     "reviews": "समीक्षाएँ",

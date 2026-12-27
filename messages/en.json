@@ -70,6 +70,8 @@
     "seeAllCourses": "All courses →"
   },
   "NavBar": {
+    "lectureNotes": "Lecture notes",
+    "storage": "Storage",
     "home": "Home",
     "add": "Add",
     "bookmark": "Bookmarks",
@@ -754,6 +756,12 @@
     "ratingMax": "Max rating"
   },
   "TeachersPage": {
+    "teachingLanguage": "Teaching language",
+    "anyLanguage": "Any language",
+    "loadFailed": "Could not load tutors. Please try again.",
+    "decrease": "Decrease",
+    "increase": "Increase",
+    "allSubjects": "All subjects",
     "allTeachers": "All tutors",
     "title": "Teachers",
     "filtersTitle": "Filters",
@@ -769,6 +777,22 @@
     "noMore": "All teachers loaded"
   },
   "TeacherCard": {
+    "trialShort": "Trial",
+    "durationPrice": "for {n} min",
+    "reviewTotal": "{n, plural, one {# review} other {# reviews}}",
+    "studentUnit": "{n, plural, one {student} other {students}}",
+    "trialLesson": "Free trial lesson",
+    "bookTrial": "Book a free trial",
+    "freeLesson": "Free",
+    "book": "Book a lesson",
+    "details": "More about the tutor",
+    "askPrice": "Ask about pricing",
+    "noPrice": "Price not listed",
+    "servicesFailed": "Could not load lessons. Try again.",
+    "chooseService": "Choose a lesson",
+    "minutes": "{n} min",
+    "cardMenu": "Tutor menu",
+    "ratingLabel": "Rating {n} out of 5",
     "posts": "Posts",
     "students": "Students",
     "reviews": "reviews",

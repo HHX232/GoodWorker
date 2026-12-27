@@ -1,3 +1,4 @@
+import type {CatalogPrice} from '@/shared/lib/catalogPrices'
 import instance from '@/shared/api'
 
 export interface ITeacherCategory {
@@ -21,6 +22,7 @@ export interface ITeacherListItem {
   _count: {posts: number; students: number}
   avgRating: number | null
   reviewsCount: number
+  prices?: CatalogPrice[]
   minPrice: number | null
   minPriceCurrency: string | null
 }

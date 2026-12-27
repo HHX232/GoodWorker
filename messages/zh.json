@@ -70,6 +70,8 @@
     "seeAllCourses": "所有课程 →"
   },
   "NavBar": {
+    "lectureNotes": "课堂笔记",
+    "storage": "存储空间",
     "home": "首页",
     "add": "添加",
     "bookmark": "书签",
@@ -733,6 +735,12 @@
     "ratingMax": "最高评分"
   },
   "TeachersPage": {
+    "teachingLanguage": "授课语言",
+    "anyLanguage": "所有语言",
+    "loadFailed": "未能加载教师，请重试。",
+    "decrease": "减少",
+    "increase": "增加",
+    "allSubjects": "全部科目",
     "allTeachers": "全部教师",
     "title": "教师",
     "filtersTitle": "筛选",
@@ -748,6 +756,22 @@
     "noMore": "所有教师已加载"
   },
   "TeacherCard": {
+    "trialShort": "试听",
+    "durationPrice": "{n} 分钟",
+    "reviewTotal": "{n} 条评价",
+    "studentUnit": "学生",
+    "trialLesson": "免费试听课",
+    "bookTrial": "预约免费试听",
+    "freeLesson": "免费",
+    "book": "预约课程",
+    "details": "了解更多",
+    "askPrice": "询问价格",
+    "noPrice": "未标价",
+    "servicesFailed": "无法加载课程，请重试。",
+    "chooseService": "选择课程",
+    "minutes": "{n} 分钟",
+    "cardMenu": "教师菜单",
+    "ratingLabel": "评分 {n}（满分 5）",
     "posts": "帖子",
     "students": "学生",
     "reviews": "条评价",

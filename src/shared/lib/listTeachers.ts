@@ -1,3 +1,4 @@
+import {catalogPrices} from './catalogPrices'
 import {teacherSubjects} from '@/shared/lib/seo/teacherSubjects'
 import {listedTeacher} from '@/shared/lib/listedTeacher'
 import {prisma} from '@/shared/prisma/prisma'
@@ -127,7 +128,7 @@ export async function listTeachers(searchParams: URLSearchParams) {
     categories: CATEGORY_SELECT,
     _count: {select: {posts: true, students: true}},
     reviews: {select: {stars: true}},
-    services: {where: matchingOffer, select: {price: true, currency: true}, orderBy: {price: 'asc' as const}, take: 1}
+    services: {where: matchingOffer, select: {price: true, currency: true, duration: true}, orderBy: {price: 'asc' as const}}
   }
   const now = new Date()
 
@@ -177,6 +178,7 @@ export async function listTeachers(searchParams: URLSearchParams) {
         categories: resolveTeacherCategories(categories),
         avgRating,
         reviewsCount,
+        prices: catalogPrices(services),
         minPrice: cheapest?.price ?? null,
         minPriceCurrency: cheapest?.currency ?? null,
         newStudents30d,
@@ -246,6 +248,7 @@ export async function listTeachers(searchParams: URLSearchParams) {
       categories: resolveTeacherCategories(categories),
       avgRating: reviews.length ? reviews.reduce((sum, r) => sum + r.stars, 0) / reviews.length : null,
       reviewsCount: reviews.length,
+      prices: catalogPrices(services),
       minPrice: cheapest?.price ?? null,
       minPriceCurrency: cheapest?.currency ?? null
     }

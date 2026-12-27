@@ -32,7 +32,6 @@ function getNotifHref(type: string, payload?: Record<string, unknown>): string {
 }
 
 const CREATION_PAGES = ['/create-post', '/create-road-map', '/create-test', '/edit-post']
-const PAGES_WITH_SIDEBAR_NOTIFS = ['/teachers']
 
 interface NotifItem {
   id: string
@@ -68,7 +67,6 @@ export function NotificationBell() {
   const [bookingModal, setBookingModal] = useState<BookingInfo | null>(null)
 
   const isCreation = CREATION_PAGES.some((p) => pathname.startsWith(p))
-  const hasSidebarPanel = PAGES_WITH_SIDEBAR_NOTIFS.includes(pathname)
 
   const locale = useLocale()
 
@@ -138,7 +136,7 @@ export function NotificationBell() {
     }
   }
 
-  if (!session?.user || hasSidebarPanel) return null
+  if (!session?.user) return null
 
   return (
     <>

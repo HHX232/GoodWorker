@@ -1,19 +1,20 @@
 'use client'
 
 import Link from 'next/link'
-import {ArrowLeft, SlidersHorizontal, ChevronDown} from 'lucide-react'
+import {ArrowLeft, Globe2, SlidersHorizontal, ChevronDown} from 'lucide-react'
 import {sendSiteActivity} from '@/shared/lib/sendSiteActivity'
 import TeacherService, {ITeacherListItem, ITeachersQuery, ITeachersResponse} from '@/features/services/TeacherService.service'
-import {CategorySelect, useCategories} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
+import {useCategories} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
 import {FlagIcon} from '@/shared/ui/FlagIcon/FlagIcon'
-import LanguageSelect, {TEACHER_LANGUAGES} from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
+import {TEACHER_LANGUAGES} from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
 import {PriceStepperUI} from '@/shared/ui/inputs/PriceStepperUI/PriceStepperUI'
 import TeacherCard from '@/shared/ui/Teacher/TeacherCard/TeacherCard'
 import {NavBar} from '@/widgets/BaseUI'
-import {NotificationsPanel} from '@/widgets/NotificationsPanel/NotificationsPanel'
+import {SelectUI} from '@/shared/ui/inputs/SelectUI/SelectUI'
+import {useCatalogBooking} from './CatalogBooking'
 import {useLocale, useTranslations} from 'next-intl'
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {useSearchParams} from 'next/navigation'
+import {useRouter, useSearchParams} from 'next/navigation'
 import {toast} from 'sonner'
 import styles from './TeachersPage.module.scss'
 
@@ -39,7 +40,7 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
   const t = useTranslations('TeachersPage')
   const searchParams = useSearchParams()
   const {data: categories = []} = useCategories(useLocale())
-  const quickSubjects = categories.filter(c => !c.parentId).slice(0, 10)
+  const quickSubjects = categories.filter(c => !c.parentId)
   const [teachers, setTeachers] = useState<ITeacherListItem[]>(initialData.teachers)
   const [page, setPage] = useState(1)
   const [canLoadMore, setCanLoadMore] = useState(
@@ -48,11 +49,16 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
   const [isLoading, setIsLoading] = useState(false)
 
   const [search, setSearch] = useState(searchParams.get('q') ?? '')
-  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const router = useRouter()
+  const [categoryIds, setCategoryIds] = useState<string[]>(() => subject ? [] : searchParams.getAll('categoryId'))
   const [languages, setLanguages] = useState<string[]>([])
-  const selectedLanguages = TEACHER_LANGUAGES.filter(lang => languages.includes(lang.code))
   const [maxPrice, setMaxPrice] = useState(0)
 
+  const booking = useCatalogBooking(maxPrice)
+  const toggleSubject = (id: string) => {
+    if (subject) return router.push('/teachers?categoryId=' + encodeURIComponent(id))
+    setCategoryIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])
+  }
   const [filtersOpen, setFiltersOpen] = useState(!subject)
   const filterCount = [search.trim(), categoryIds.length, languages.length, maxPrice].filter(Boolean).length
   const sentinelRef = useRef<HTMLDivElement>(null)
@@ -75,11 +81,11 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
       setCanLoadMore(res.pagination.page < res.pagination.totalPages)
       toast.dismiss(TOAST_ID)
     } catch {
-      if (ticket === request.current) toast.error('Не удалось загрузить учителей. Повторная попытка...', {id: TOAST_ID, duration: 6000})
+      if (ticket === request.current) toast.error(t('loadFailed'), {id: TOAST_ID, duration: 6000})
     } finally {
       if (ticket === request.current) setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current)
@@ -181,50 +187,51 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
                 </span>
               </label>
 
-              {!subject && <div className={styles.field}>
-                <span className={styles.field_label}>{t('subjectFieldLabel')}</span>
-                <CategorySelect
-                  placeholder={t('categoryPlaceholder')}
-                  canSelectMany muted
-                  value={categoryIds}
-                  onChange={setCategoryIds}
-                />
-              </div>}
-
               <div className={styles.field}>
                 <PriceStepperUI step={5} placeholder={t('noBudgetLimit')} label={t('maxPriceLabel')} value={maxPrice} onChange={setMaxPrice} />
+              </div>
+              <div className={styles.field}>
+                <span className={styles.field_label}>{t('teachingLanguage')}</span>
+                <SelectUI className={styles.lang} ariaLabel={t('teachingLanguage')}
+                  value={languages[0] ?? ''} onChange={code => setLanguages(code ? [code] : [])}
+                  options={[
+                    {value: '', label: t('anyLanguage'), icon: <Globe2 size={17} />},
+                    ...TEACHER_LANGUAGES.map(lang => ({
+                      value: lang.code, label: lang.native, icon: <FlagIcon code={lang.flag} width={18} />
+                    }))
+                  ]} />
               </div>
             </div>
 
             {!subject && quickSubjects.length > 0 && (
               <div className={styles.subjects} role="group" aria-label={t('subjectFieldLabel')}>
+                <button type="button" aria-pressed={!categoryIds.length} onClick={() => setCategoryIds([])}>
+                  {t('allSubjects')}
+                </button>
                 {quickSubjects.map(({id, name}) => (
                   <button type="button" key={id} aria-pressed={categoryIds.includes(id)}
-                    onClick={() => setCategoryIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])}>
+                    onClick={() => toggleSubject(id)}>
                     {name}
                   </button>
                 ))}
               </div>
             )}
-            <details className={styles.languages_row}>
-              <summary>
-                <span>{t('languagesLabel')}</span>
-                {selectedLanguages.slice(0, 3).map(lang => (
-                  <span key={lang.code} className={styles.preview}>
-                    <FlagIcon code={lang.flag} width={17} />{lang.native}
-                  </span>
-                ))}
-                {selectedLanguages.length > 3 && <span>+{selectedLanguages.length - 3}</span>}
-                <ChevronDown size={16} aria-hidden />
-              </summary>
-              <LanguageSelect muted label={t('languagesLabel')} value={languages} onChange={setLanguages} />
-            </details>
           </div>
         </section>
 
-        <div className={styles.grid}>
+        <div className={styles.grid} data-design="classic">
           {teachers.map((teacher) => (
-            <TeacherCard key={teacher.id} teacher={teacher} />
+            <div key={teacher.id} className={styles.cardSlot}>
+              <TeacherCard teacher={teacher} catalog={{
+                onSubject: id => {
+                  toggleSubject(id)
+                  setFiltersOpen(true)
+                  document.getElementById('catalog-filters')?.parentElement?.scrollIntoView({block: 'start'})
+                },
+                onBook: booking.start,
+                busy: booking.busy
+              }} />
+            </div>
           ))}
           {isLoading && (
             <>
@@ -245,9 +252,7 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
         )}
       </div>
 
-      <div className={styles.sidebar}>
-        <NotificationsPanel />
-      </div>
+      {booking.modal}
 
       <div className='mobile_padding' />
     </div>

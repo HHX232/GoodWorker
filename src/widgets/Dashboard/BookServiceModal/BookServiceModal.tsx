@@ -1,8 +1,7 @@
 'use client'
 
-import { reachGoal } from '@/shared/lib/analytics'
-
 import { useEffect, useState } from 'react'
+import { reachGoal } from '@/shared/lib/analytics'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -41,6 +40,7 @@ interface ServiceInfo {
 interface Props {
   open: boolean
   onClose: () => void
+  trial?: boolean
   service: ServiceInfo | null
 }
 
@@ -85,7 +85,8 @@ function IconCheck() {
   )
 }
 
-export function BookServiceModal({ open, onClose, service }: Props) {
+export function BookServiceModal({ open, onClose, service, trial = false }: Props) {
+  const card = useTranslations('TeacherCard')
   const t = useTranslations('dashboard.bookService')
   const [promoInput, setPromoInput] = useState('')
   const [promoApplied, setPromoApplied] = useState(false)
@@ -172,8 +173,8 @@ export function BookServiceModal({ open, onClose, service }: Props) {
         toast.error(msg, { id: tid })
         return
       }
-      toast.success(t('successTitle'), { id: tid })
       reachGoal('gw_lesson_booked')
+      toast.success(t('successTitle'), { id: tid })
       setSuccess(true)
     } catch {
       setError(t('errorNetwork'))
@@ -222,7 +223,9 @@ export function BookServiceModal({ open, onClose, service }: Props) {
                   <span className={styles.metaBadge}>{service.timeFrom}–{service.timeTo}</span>
                 </div>
                 <div className={styles.priceRow}>
-                  {promoApplied ? (
+                  {trial ? (
+                    <span className={styles.priceBase}>{card('trialLesson')}</span>
+                  ) : promoApplied ? (
                     <>
                       <span className={styles.priceFinal}>{Math.round(finalPrice).toLocaleString('ru-RU')} <CurrencyBadge currency={currency} /></span>
                       <span className={styles.priceOld}>{basePrice.toLocaleString('ru-RU')} <CurrencyBadge currency={currency} /></span>
@@ -248,7 +251,7 @@ export function BookServiceModal({ open, onClose, service }: Props) {
               </div>
 
               {/* Promo code */}
-              <div className={styles.field}>
+              {!trial && <div className={styles.field}>
                 <label className={styles.label}>{t('promoLabel')}</label>
                 {promoApplied ? (
                   <div className={styles.promoSuccess}>{t('promoApplied', {code: promoInput.toUpperCase(), discount})}</div>
@@ -273,7 +276,7 @@ export function BookServiceModal({ open, onClose, service }: Props) {
                   </div>
                 )}
                 {promoError && <div className={styles.error}>{promoError}</div>}
-              </div>
+              </div>}
 
               {error && <div className={styles.error}>{error}</div>}
             </div>
@@ -281,7 +284,7 @@ export function BookServiceModal({ open, onClose, service }: Props) {
             <div className={styles.footer}>
               <button className={styles.cancelBtn} onClick={onClose} disabled={submitting}>{t('cancel')}</button>
               <button className={styles.submitBtn} onClick={handleBook} disabled={submitting}>
-                {submitting ? t('booking') : `${t('bookFor', {price: Math.round(finalPrice).toLocaleString()})} ${CURRENCY_SYMBOLS[currency] ?? currency}`}
+                {submitting ? t('booking') : trial ? card('bookTrial') : `${t('bookFor', {price: Math.round(finalPrice).toLocaleString()})} ${CURRENCY_SYMBOLS[currency] ?? currency}`}
               </button>
             </div>
           </>
