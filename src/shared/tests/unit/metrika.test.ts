@@ -39,3 +39,21 @@ test('no subsequent hits after withdrawal or if blocked', () => {
   trackMetrikaPage()
   expect(ym).toHaveBeenCalledTimes(2)
 })
+
+test.each([
+  [true, 'https://metrika.yandex.ru/', '?_ym_debug=1', true],
+  [false, 'https://metrika.yandex.ru/', '?_ym_debug=1', false],
+  [true, 'https://example.org/', '?_ym_debug=1', false],
+  [true, 'https://metrika.yandex.ru/', '', false],
+])('tag timing in frame=%s from %s with %s', (frame, referrer, search, delayed) => {
+  const events = new EventTarget()
+  const win = Object.assign(events, {location: {search}, ym, setTimeout: (fn: () => void) => fn()})
+  Object.assign(win, {parent: frame ? {} : win})
+  const appendChild = jest.fn()
+  const doc = {referrer, readyState: 'loading', scripts: [], head: {appendChild}, createElement: () => ({})}
+  new Function('window', 'document', 'ym', metrikaScript)(win, doc, ym)
+  expect(appendChild).toHaveBeenCalledTimes(delayed ? 0 : 1)
+  events.dispatchEvent(new Event('load'))
+  events.dispatchEvent(new Event('load'))
+  expect(appendChild).toHaveBeenCalledTimes(1)
+})

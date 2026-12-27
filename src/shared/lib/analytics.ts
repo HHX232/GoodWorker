@@ -48,11 +48,22 @@ export function reachGoal(goal: Goal) {
 }
 
 // Start the first view alongside init, even before React hydrates in test mode.
-export const metrikaScript = `(function(m,e,t,r,i,k,a){
+export const metrikaScript = `(function(m,e,t,r,i,k){
     m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
     m[i].l=1*new Date();
     for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    function loadTag() {
+      k=e.createElement(t);
+      k.async=true;
+      k.src=r;
+      e.head.appendChild(k);
+    }
+    // In the Metrika viewer, connect once the parent has received the frame load.
+    var viewer=m.parent!==m && new URLSearchParams(m.location.search).get('_ym_debug')==='1'
+      && e.referrer.indexOf('https://metrika.yandex.ru/')===0;
+    if (viewer && e.readyState!=='complete') {
+      m.addEventListener('load',function(){m.setTimeout(loadTag,0)}, {once:true});
+    } else loadTag();
 })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=${YANDEX_METRIKA_ID}', 'ym');
 
 ym(${YANDEX_METRIKA_ID}, 'init', {defer:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true});
