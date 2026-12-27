@@ -10,7 +10,7 @@
     border-left: 4px solid #bd9afa;
     padding-left: clamp(14px, 2vw, 26px);
     span { color: #68748e; font-size: 14px; font-weight: 600; }
-    h2 { font-weight: 700; margin: 8px 0 14px; font-size: clamp(26px, 3vw, 40px); letter-spacing: -.035em; line-height: 1.13; }
+    h2 { text-wrap: balance; overflow-wrap: anywhere; font-weight: 700; margin: 8px 0 14px; font-size: clamp(26px, 3vw, 40px); letter-spacing: -.035em; line-height: 1.13; }
     p { max-width: 74ch; color: #205ac5; font-weight: 500; }
   }
 }

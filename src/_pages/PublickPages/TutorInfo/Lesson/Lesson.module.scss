@@ -228,7 +228,7 @@
 }
 @media (max-width: 600px) {
   .intro .lessonButtons { flex-direction: column; max-width: 300px; margin: auto; }
-  .modes { font-size: 14px; gap: 0; padding: 8px 2px; button { flex: 1; flex-direction: column; padding: 7px; } }
+  .modes { font-size: 14px; gap: 0; padding: 8px 2px; button { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; flex-direction: column; padding: 7px 3px; } }
   .tools {
     flex-wrap: wrap;
     width: 288px;

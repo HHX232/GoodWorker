@@ -47,8 +47,8 @@ export function Notes() {
   return (
     <article className={s.notes}>
       <header>
-        <span>{t('math10')}</span>
-        <h2>{t('derivative')}</h2>
+        <span>{t('math10')} · {t('derivative')}</span>
+        <h2>{t('autoNotesHeading')}</h2>
         <p>{t('definition')}</p>
       </header>
       <div className={s.spread}>

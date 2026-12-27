@@ -78,10 +78,11 @@ test('добавленное занятие сохраняется при воз
 })
 
 test('в конспекте есть формулы производной и график с секущей', () => {
-  click('Конспект')
-  expect(button('Конспект')).toHaveAttribute('aria-pressed', 'true')
+  click('Автоконспект')
+  expect(button('Автоконспект')).toHaveAttribute('aria-pressed', 'true')
   const notes = container.querySelector('article')!
   expect(notes.closest('[hidden]')).toBeNull()
+  expect(notes.querySelector('h2')).toHaveTextContent('Этот конспект создан автоматически во время урока')
   expect(notes.textContent).toContain('Геометрический смысл производной')
   expect(notes.querySelectorAll('math')).toHaveLength(2)
   expect(notes.querySelector('svg[role="img"]')).toHaveTextContent('x + Δx')
