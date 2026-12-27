@@ -23,8 +23,8 @@ if (window.parent !== window && document.referrer && new URL(document.referrer).
   window.addEventListener('error',()=>note('error'))
   let count = 0
   window.addEventListener('message',e=>{
-    if(e.source === parent && ++count <= 5) note('parent')
-  })
+    if(e.source === parent && [1,2,5,10,20,40].includes(++count)) note("parent"+count)
+  });
   ${mode === 'basic' ? basic : metrikaScript}
   ym(${YANDEX_METRIKA_ID},'getClientID',()=>note('ready'))
   ${mode === 'history' ? "setTimeout(()=>{history.replaceState({},'',location.href);note('replace')},1500)" : ''}
