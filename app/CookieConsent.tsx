@@ -1,15 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { flushGoals, YANDEX_METRIKA_ID } from '@/shared/lib/analytics'
+import { Suspense, useEffect, useState } from 'react'
+import { trackMetrikaPage, metrikaScript } from '@/shared/lib/analytics'
 import { CookieBanner } from './CookieBanner'
 import Script from 'next/script'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 
 const GTM_ID = 'GTM-TRVK6CGM'
 
 const CLARITY_KEY = 'gw-clarity-consent'
 const ANALYTICS_KEY = 'gw-analytics-consent'
+
+function MetrikaNavigation() {
+  const path = usePathname()
+  const search = useSearchParams()
+  useEffect(() => {
+    trackMetrikaPage()
+  }, [path, search])
+  return null
+}
 
 function revokeClarity() {
   const { clarity } = window as Window & { clarity?: (method: string, value: object) => void }
@@ -101,23 +110,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           }}
         />
 
-        {/* Yandex.Metrika counter */}
-        <Script
+        {!testMode && <Script
           id="yandex-metrika"
-          onReady={flushGoals}
           strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `(function(m,e,t,r,i,k,a){
-    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-    m[i].l=1*new Date();
-    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=${YANDEX_METRIKA_ID}', 'ym');
-
-ym(${YANDEX_METRIKA_ID}, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});`
-          }}
-        />
-
+          dangerouslySetInnerHTML={{ __html: metrikaScript }}
+        />}
+        <Suspense fallback={null}><MetrikaNavigation /></Suspense>
     </>}
   </>
 }

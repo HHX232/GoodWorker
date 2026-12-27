@@ -1,5 +1,6 @@
 declare global {
   interface Window {
+    gwMetrikaPage?: string
     dataLayer: Record<string, unknown>[]
   }
 }
@@ -44,4 +45,33 @@ export function reachGoal(goal: Goal) {
     pending.push(goal)
     flushGoals()
   } catch {}
+}
+
+// Start the first view alongside init, even before React hydrates in test mode.
+export const metrikaScript = `(function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=${YANDEX_METRIKA_ID}', 'ym');
+
+ym(${YANDEX_METRIKA_ID}, 'init', {defer:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true});
+window.gwMetrikaPage = location.origin + location.pathname + location.search;
+ym(${YANDEX_METRIKA_ID}, 'hit', window.gwMetrikaPage, {referer: document.referrer, title: document.title});`
+
+type PageCounter = (id: number, method: 'hit', url: string, options: { referer: string; title: string }) => void
+
+export function trackMetrikaPage() {
+  try {
+    const { ym, gwMetrikaPage: previous } = window as Window & { ym?: PageCounter }
+    if (!ym || !previous || !analyticsEnabled()) return
+    const url = location.origin + location.pathname + location.search
+    if (url !== previous) {
+      ym(YANDEX_METRIKA_ID, 'hit', url, { referer: previous, title: document.title })
+      window.gwMetrikaPage = url
+    }
+    flushGoals()
+  } catch {
+    // A blocked counter must not interfere with navigation.
+  }
 }

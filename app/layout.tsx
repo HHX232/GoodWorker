@@ -18,6 +18,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages } from 'next-intl/server'
 import { Roboto } from 'next/font/google'
 import { analyticsTestMode } from '@/shared/lib/analyticsMode'
+import Script from 'next/script'
+import { metrikaScript } from '@/shared/lib/analytics'
 import CookieConsent from './CookieConsent'
 
 
@@ -60,6 +62,8 @@ export default async function RootLayout({
   return (
     <html data-analytics-test={testMode || undefined} lang={locale} translate="no">
       <body data-clarity-mask="true" className={`${robotoSans.variable} `}>
+        {testMode && <Script id="yandex-metrika" strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: metrikaScript }} />}
         <NextIntlClientProvider messages={messages}>
           <CookieConsent testMode={testMode} />
           <SiteVisit />
