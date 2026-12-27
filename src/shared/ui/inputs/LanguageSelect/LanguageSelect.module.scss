@@ -91,3 +91,10 @@
 
   .flagIcon { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
 }
+
+.wrapper[data-muted] .chip.selected {
+  border-color: #8962ef;
+  background: #8865da16;
+  color: inherit;
+  box-shadow: none;
+}

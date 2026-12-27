@@ -4,13 +4,14 @@ import Link from 'next/link'
 import {ArrowLeft, SlidersHorizontal, ChevronDown} from 'lucide-react'
 import {sendSiteActivity} from '@/shared/lib/sendSiteActivity'
 import TeacherService, {ITeacherListItem, ITeachersQuery, ITeachersResponse} from '@/features/services/TeacherService.service'
-import {CategorySelect} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
-import LanguageSelect from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
+import {CategorySelect, useCategories} from '@/shared/ui/inputs/CategorySelect/CategorySelect'
+import {FlagIcon} from '@/shared/ui/FlagIcon/FlagIcon'
+import LanguageSelect, {TEACHER_LANGUAGES} from '@/shared/ui/inputs/LanguageSelect/LanguageSelect'
 import {PriceStepperUI} from '@/shared/ui/inputs/PriceStepperUI/PriceStepperUI'
 import TeacherCard from '@/shared/ui/Teacher/TeacherCard/TeacherCard'
 import {NavBar} from '@/widgets/BaseUI'
 import {NotificationsPanel} from '@/widgets/NotificationsPanel/NotificationsPanel'
-import {useTranslations} from 'next-intl'
+import {useLocale, useTranslations} from 'next-intl'
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {useSearchParams} from 'next/navigation'
 import {toast} from 'sonner'
@@ -37,6 +38,8 @@ interface Props {
 function TeachersPage({initialData, subject, studyHeader}: Props) {
   const t = useTranslations('TeachersPage')
   const searchParams = useSearchParams()
+  const {data: categories = []} = useCategories(useLocale())
+  const quickSubjects = categories.filter(c => !c.parentId).slice(0, 10)
   const [teachers, setTeachers] = useState<ITeacherListItem[]>(initialData.teachers)
   const [page, setPage] = useState(1)
   const [canLoadMore, setCanLoadMore] = useState(
@@ -47,6 +50,7 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
   const [search, setSearch] = useState(searchParams.get('q') ?? '')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [languages, setLanguages] = useState<string[]>([])
+  const selectedLanguages = TEACHER_LANGUAGES.filter(lang => languages.includes(lang.code))
   const [maxPrice, setMaxPrice] = useState(0)
 
   const [filtersOpen, setFiltersOpen] = useState(!subject)
@@ -55,10 +59,13 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const currentQuery = useRef<ITeachersQuery>({subject: subject?.slug})
 
+  const request = useRef(0)
   const fetchTeachers = useCallback(async (query: ITeachersQuery, append = false) => {
+    const ticket = ++request.current
     setIsLoading(true)
     try {
       const res = await withRetry(() => TeacherService.getList(query))
+      if (ticket !== request.current) return
       if (append) {
         setTeachers((prev) => [...prev, ...res.teachers])
       } else {
@@ -68,9 +75,9 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
       setCanLoadMore(res.pagination.page < res.pagination.totalPages)
       toast.dismiss(TOAST_ID)
     } catch {
-      toast.error('Не удалось загрузить учителей. Повторная попытка...', {id: TOAST_ID, duration: 6000})
+      if (ticket === request.current) toast.error('Не удалось загрузить учителей. Повторная попытка...', {id: TOAST_ID, duration: 6000})
     } finally {
-      setIsLoading(false)
+      if (ticket === request.current) setIsLoading(false)
     }
   }, [])
 
@@ -81,7 +88,7 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
         page: 1,
         search: search || undefined,
         subject: subject?.slug,
-        categoryId: categoryIds[0] ?? undefined,
+        categoryIds,
         languages: languages.length ? languages : undefined,
         maxPrice: maxPrice > 0 ? maxPrice : undefined
       }
@@ -94,12 +101,12 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
     }
   }, [subject, search, categoryIds, languages, maxPrice, fetchTeachers])
 
-  const handleResetFilters = useCallback(() => {
+  function handleResetFilters() {
     setSearch('')
     setCategoryIds([])
     setLanguages([])
     setMaxPrice(0)
-  }, [])
+  }
 
   const loadMore = useCallback(async () => {
     if (isLoading || !canLoadMore) return
@@ -178,7 +185,7 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
                 <span className={styles.field_label}>{t('subjectFieldLabel')}</span>
                 <CategorySelect
                   placeholder={t('categoryPlaceholder')}
-                  canSelectMany={false}
+                  canSelectMany muted
                   value={categoryIds}
                   onChange={setCategoryIds}
                 />
@@ -189,9 +196,29 @@ function TeachersPage({initialData, subject, studyHeader}: Props) {
               </div>
             </div>
 
-            <div className={styles.languages_row}>
-              <LanguageSelect value={languages} onChange={setLanguages} label={t('languagesLabel')} />
-            </div>
+            {!subject && quickSubjects.length > 0 && (
+              <div className={styles.subjects} role="group" aria-label={t('subjectFieldLabel')}>
+                {quickSubjects.map(({id, name}) => (
+                  <button type="button" key={id} aria-pressed={categoryIds.includes(id)}
+                    onClick={() => setCategoryIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <details className={styles.languages_row}>
+              <summary>
+                <span>{t('languagesLabel')}</span>
+                {selectedLanguages.slice(0, 3).map(lang => (
+                  <span key={lang.code} className={styles.preview}>
+                    <FlagIcon code={lang.flag} width={17} />{lang.native}
+                  </span>
+                ))}
+                {selectedLanguages.length > 3 && <span>+{selectedLanguages.length - 3}</span>}
+                <ChevronDown size={16} aria-hidden />
+              </summary>
+              <LanguageSelect muted label={t('languagesLabel')} value={languages} onChange={setLanguages} />
+            </details>
           </div>
         </section>
 

@@ -40,6 +40,7 @@ function getRootId(id: string, categories: CategoryOption[]): string {
 
 interface CategorySelectProps {
   langCode?: string
+  muted?: boolean
   canSelectMany?: boolean
   maxLevel?: number
   /** Restrict the tree to these top-level category ids and their descendants (e.g. a teacher's own registered subjects). */
@@ -90,6 +91,7 @@ export function useCategories(langCode: string) {
 
 export function CategorySelect({
   langCode,
+  muted = false,
   canSelectMany = true,
   maxLevel,
   allowedRootIds,
@@ -229,7 +231,9 @@ export function CategorySelect({
                 key={cat.id}
                 type='button'
                 className={`${styles.child_chip} ${isActive ? styles.child_chip_active : ''}`}
-                style={isActive ? {background: '#EC972A', borderColor: '#EC972A'} : {}}
+                data-muted={muted || undefined}
+                aria-pressed={isActive}
+                style={isActive && !muted ? {background: '#EC972A', borderColor: '#EC972A'} : {}}
                 onClick={() => toggle(cat.id)}
               >
                 {cat.name}
@@ -253,7 +257,8 @@ export function CategorySelect({
               type='button'
               className={`${styles.row_label} ${isActive ? styles.row_label_active : ''}`}
               aria-pressed={isActive}
-              style={isActive && !single ? {color, borderColor: color} : {}}
+              data-muted={muted || undefined}
+              style={isActive && !single && !muted ? {color, borderColor: color} : {}}
               onClick={() => toggle(cat.id)}
             >
               {cat.name}
@@ -315,7 +320,8 @@ export function CategorySelect({
               <span
                 key={cat.id}
                 className={styles.tag}
-                style={{
+                data-muted={muted || undefined}
+                style={muted ? undefined : {
                   background: getColorForId(cat.id),
                   color: '#fff'
                 }}

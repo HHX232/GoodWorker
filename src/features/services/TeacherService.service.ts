@@ -30,6 +30,7 @@ export interface ITeachersQuery {
   limit?: number
   search?: string
   categoryId?: string
+  categoryIds?: string[]
   subject?: string
   languages?: string[]
   maxPrice?: number
@@ -53,6 +54,7 @@ const TeacherService = {
     if (query.search) params.set('search', query.search)
     if (query.subject) params.set('subject', query.subject)
     if (query.categoryId) params.set('categoryId', query.categoryId)
+    for (const id of query.categoryIds ?? []) params.append('categoryId', id)
     if (query.languages) {
       for (const lang of query.languages) params.append('languages', lang)
     }

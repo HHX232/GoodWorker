@@ -32,6 +32,7 @@ interface Props {
   value: string[]
   onChange: (langs: string[]) => void
   label?: string
+  muted?: boolean
 }
 
 const CheckIcon = () => (
@@ -40,7 +41,7 @@ const CheckIcon = () => (
   </svg>
 )
 
-const LanguageSelect: FC<Props> = ({ value, onChange, label = 'Языки преподавания' }) => {
+const LanguageSelect: FC<Props> = ({ value, onChange, muted, label = 'Языки преподавания' }) => {
   const toggle = (code: string) => {
     onChange(
       value.includes(code)
@@ -50,8 +51,8 @@ const LanguageSelect: FC<Props> = ({ value, onChange, label = 'Языки пре
   }
 
   return (
-    <div className={styles.wrapper}>
-      {label && <label className={styles.label}>{label}</label>}
+    <div className={styles.wrapper} data-muted={muted || undefined}>
+      {label && !muted && <label className={styles.label}>{label}</label>}
       <div className={styles.grid} role='group' aria-label={label}>
         {TEACHER_LANGUAGES.map((lang) => {
           const selected = value.includes(lang.code)

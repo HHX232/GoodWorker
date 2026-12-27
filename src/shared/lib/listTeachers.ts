@@ -69,23 +69,37 @@ export async function listTeachers(searchParams: URLSearchParams) {
   const page = Math.max(1, Number(searchParams.get('page') ?? 1))
   const limit = Math.min(20, Math.max(1, Number(searchParams.get('limit') ?? 12)))
   const search = searchParams.get('search') ?? ''
-  const categoryId = searchParams.get('categoryId') ?? ''
+  const categoryIds = searchParams.getAll('categoryId').filter(Boolean)
   const languages = searchParams.getAll('languages').filter(Boolean)
   const maxPrice = Number(searchParams.get('maxPrice'))
   const sort = searchParams.get('sort') ?? 'default'
 
   const where: Prisma.TeacherWhereInput = {...listedTeacher, isBanned: false}
 
-  if (search) {
-    where.name = {contains: search, mode: 'insensitive'}
+  const words = search.trim().split(/\s+/).filter(Boolean).slice(0, 8)
+  if (words.length) {
+    where.AND = words.map(word => {
+      const match = {contains: word.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive'} as const
+      const topic = {translations: {some: {name: match}}}
+      const category = {OR: [topic, {parent: topic}, {parent: {parent: topic}}]}
+      return {OR: [
+        {name: match}, {nameTransliterated: match}, {bio: match},
+        {categories: {some: {category}}},
+        {services: {some: {targetStudentId: null, isPersonal: false,
+          OR: [{title: match}, {description: match}, {category}]}}},
+      ]}
+    })
   }
 
   const slug = searchParams.get('subject')
   if (slug) {
     const subject = (await teacherSubjects()).find(item => item.slug === slug)
     where.categories = {some: {categoryId: {in: subject?.ids ?? []}}}
-  } else if (categoryId) {
-    where.categories = {some: {categoryId}}
+  } else if (categoryIds.length) {
+    const selected = {in: categoryIds}
+    where.categories = {some: {OR: [
+      {categoryId: selected}, {category: {parentId: selected}}, {category: {parent: {parentId: selected}}}
+    ]}}
   }
 
   if (languages.length) {

@@ -305,3 +305,17 @@
     &:hover:not(.child_chip_active) { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); }
   }
 }
+.tag[data-muted] {
+  background: #8865da16;
+  color: inherit;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.tags { min-width: 0; }
+.child_chip_active[data-muted], .row_label_active[data-muted] {
+  background: #8865da16;
+  border-color: #8962ef;
+  color: inherit;
+}
