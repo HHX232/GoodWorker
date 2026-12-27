@@ -10,20 +10,48 @@ import { MAX_FILE_MB_RANGE, QUOTA_GB_RANGE } from '@/shared/lib/tutorFiles/const
 const MAX_PRICE_CENTS = 100_000
 
 // GET /api/admin/storage — settings (quota, per-file cap, price when billing
-// is on), totals and every tutor with files, heaviest first.
+// is on), totals and owners with files, folders or notes, heaviest first.
 export async function GET() {
   const denied = await requireAdmin()
   if (denied) return denied
   try {
-    const [limits, pricing, usage, folderCounts, unindexed, studentSettings] = await Promise.all([
+    const [limits, pricing, usage, folderCounts, unindexed, studentSettings, studentFiles, studentFolders, notes] = await Promise.all([
       getStorageLimits(),
       getStoragePricing(),
       prisma.tutorFile.groupBy({ by: ['teacherId'], _sum: { sizeBytes: true }, _count: { _all: true } }),
       prisma.tutorFolder.groupBy({ by: ['teacherId'], _count: { _all: true } }),
       prisma.tutorFile.count({ where: { teacher: listedTeacher, contentText: null } }),
       prisma.storageSettings.findUnique({ where: { id: 'global' }, select: { studentQuotaGb: true } }),
+      prisma.studentFile.groupBy({ by: ['studentId'], _sum: { sizeBytes: true }, _count: true }),
+      prisma.studentFolder.groupBy({ by: ['studentId'], _count: true }),
+      // Match lectureStorageBytes in bulk. An exported recording is already in file usage.
+      prisma.$queryRaw<{ ownerId: string; ownerRole: string; count: number; bytes: number }[]>`
+        WITH media AS (
+          SELECT "lectureId", sum("sizeBytes") AS bytes FROM "LecturePhoto" GROUP BY 1
+          UNION ALL
+          SELECT c."lectureId", sum(c."audioBytes") FROM "LectureChunk" c
+          JOIN "LectureNote" n ON n.id = c."lectureId"
+          WHERE c."audioKey" IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM "StudentFile" WHERE "lectureNoteId" = n.id AND "studentId" = n."ownerId"
+              AND n."ownerRole" = 'STUDENT' AND "mimeType" LIKE 'audio/%'
+            UNION ALL
+            SELECT 1 FROM "TutorFile" WHERE "lectureNoteId" = n.id AND "teacherId" = n."ownerId"
+              AND n."ownerRole" = 'TEACHER' AND "mimeType" LIKE 'audio/%'
+          ) GROUP BY 1
+        )
+        SELECT "ownerId", "ownerRole"::text AS "ownerRole", count(DISTINCT id)::int AS count, coalesce(sum(bytes),0)::float8 AS bytes
+        FROM "LectureNote" LEFT JOIN media ON "lectureId" = id GROUP BY 1,2
+      `,
     ])
-    const ids = [...new Set([...usage.map(u => u.teacherId), ...folderCounts.map(f => f.teacherId)])]
+    const teacherNotes = new Map(notes.filter(n => n.ownerRole === 'TEACHER').map(n => [n.ownerId, n]))
+    const studentNotes = new Map(notes.filter(n => n.ownerRole === 'STUDENT').map(n => [n.ownerId, n]))
+    const filesByStudent = new Map(studentFiles.map(f => [f.studentId, f]))
+    const foldersByStudent = new Map(studentFolders.map(f => [f.studentId, f._count]))
+    const students = await prisma.student.findMany({
+      where: { id: { in: [...filesByStudent.keys(), ...foldersByStudent.keys(), ...studentNotes.keys()] } },
+      select: { id: true, name: true, email: true, avatarUrl: true, isVip: true, vipExpiresAt: true },
+    })
+    const ids = [...new Set([...teacherNotes.keys(), ...usage.map(u => u.teacherId), ...folderCounts.map(f => f.teacherId)])]
     const teachers = await prisma.teacher.findMany({
       where: { ...listedTeacher, id: { in: ids } },
       select: { id: true, name: true, email: true, avatarUrl: true, isVip: true, vipExpiresAt: true },
@@ -34,6 +62,8 @@ export async function GET() {
     const usageBy = new Map(usage.map(u => [u.teacherId, u]))
     const tutors = teachers
       .map(t => ({
+        role: 'TEACHER',
+        notes: teacherNotes.get(t.id)?.count ?? 0,
         id: t.id,
         name: t.name,
         email: t.email,
@@ -41,10 +71,21 @@ export async function GET() {
         isVip: t.isVip && (t.vipExpiresAt === null || t.vipExpiresAt > now),
         isAdmin: adminIds.has(t.id),
         quotaBytes: adminIds.has(t.id) ? ADMIN_QUOTA_GB * GB : limits.quotaBytes,
-        usedBytes: usageBy.get(t.id)?._sum.sizeBytes ?? 0,
+        usedBytes: (usageBy.get(t.id)?._sum.sizeBytes ?? 0) + (teacherNotes.get(t.id)?.bytes ?? 0),
         files: usageBy.get(t.id)?._count._all ?? 0,
         folders: foldersBy.get(t.id) ?? 0,
       }))
+      .concat(students.map(t => ({
+        role: 'STUDENT',
+        id: t.id, name: t.name, email: t.email, avatarUrl: t.avatarUrl,
+        isVip: t.isVip && (t.vipExpiresAt === null || t.vipExpiresAt > now),
+        isAdmin: false,
+        quotaBytes: (studentSettings?.studentQuotaGb ?? 5) * GB,
+        usedBytes: (filesByStudent.get(t.id)?._sum.sizeBytes ?? 0) + (studentNotes.get(t.id)?.bytes ?? 0),
+        files: filesByStudent.get(t.id)?._count ?? 0,
+        folders: foldersByStudent.get(t.id) ?? 0,
+        notes: studentNotes.get(t.id)?.count ?? 0,
+      })))
       .sort((a, b) => b.usedBytes - a.usedBytes)
 
     return NextResponse.json({
@@ -57,6 +98,7 @@ export async function GET() {
         files: tutors.reduce((n, t) => n + t.files, 0),
         folders: tutors.reduce((n, t) => n + t.folders, 0),
         tutors: tutors.length,
+        notes: tutors.reduce((n, t) => n + t.notes, 0),
         overQuota: tutors.filter(t => t.usedBytes > t.quotaBytes).length,
         unindexed,
       },

@@ -1,14 +1,14 @@
 'use client'
 
 import {
-  ArrowLeft, BadgeCheck, BarChart3, Bell, Crown, FileText, HardDrive, MessageSquareWarning, ShieldCheck, Users, Wallet,
+  ArrowLeft, NotebookText, BadgeCheck, BarChart3, Bell, Crown, FileText, HardDrive, MessageSquareWarning, ShieldCheck, Users, Wallet,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { ComponentType } from 'react'
 import styles from './AdminSidebar.module.scss'
 
-export type AdminTab = 'stats' | 'users' | 'content' | 'complaints' | 'promo' | 'storage' | 'notifications' | 'verifications' | 'admin-emails' | 'chess'
+export type AdminTab = 'stats' | 'users' | 'content' | 'complaints' | 'promo' | 'storage' | 'notes' | 'notifications' | 'verifications' | 'admin-emails' | 'chess'
 
 type Item = { key: AdminTab; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }> }
 
@@ -47,6 +47,7 @@ export function AdminSidebar({ active, onSelect, badges = {} }: {
       label: t('groupPlatform'),
       items: [
         { key: 'promo', label: t('tabPromo'), icon: Wallet },
+        { key: 'notes', label: t('tabNotes'), icon: NotebookText },
         { key: 'storage', label: t('tabStorage'), icon: HardDrive },
         { key: 'chess', label: tc('admin_tab'), icon: Crown },
       ],

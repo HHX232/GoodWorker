@@ -3,6 +3,8 @@
 import { Check, Minus } from 'lucide-react'
 import { NavBar } from '@/widgets/BaseUI'
 import { AdminSidebar, type AdminTab } from './AdminSidebar/AdminSidebar'
+import { Activity, Scale, ArrowUpRight } from 'lucide-react'
+import { NotesTab } from './StorageAdminTab/NotesTab'
 import { StorageAdminTab } from './StorageAdminTab/StorageAdminTab'
 import { ChessAdminTab } from './ChessAdminTab/ChessAdminTab'
 import { useTranslations } from 'next-intl'
@@ -21,6 +23,7 @@ const TAB_TITLE_KEYS: Record<Exclude<AdminTab, 'chess'>, string> = {
   complaints: 'tabComplaints',
   promo: 'tabPromo',
   storage: 'tabStorage',
+  notes: 'tabNotes',
   notifications: 'tabNotifications',
   verifications: 'tabVerifications',
   'admin-emails': 'tabAdminEmails',
@@ -2740,9 +2743,9 @@ export function AdminPage() {
       <div className={styles.content}>
         <div className={styles.page_header}>
           <h1 className={styles.page_title}>{activeTab === 'chess' ? tc('admin_title') : t(TAB_TITLE_KEYS[activeTab])}</h1>
-          <nav className={styles.admin_shortcuts} aria-label="Разделы админки">
-            <a href="/admin/activity">Журнал действий</a>
-            <a href="/admin/documents">Юридические документы</a>
+          <nav className={styles.admin_shortcuts} aria-label={t('adminLinks')}>
+            <a href="/admin/activity"><Activity size={17} />{t('activityLink')}<ArrowUpRight size={14} /></a>
+            <a href="/admin/documents"><Scale size={17} />{t('documentsLink')}<ArrowUpRight size={14} /></a>
           </nav>
         </div>
 
@@ -2754,6 +2757,7 @@ export function AdminPage() {
         {activeTab === 'notifications' && <NotificationsTab />}
         {activeTab === 'verifications' && <VerificationsTab />}
         {activeTab === 'admin-emails' && <AdminEmailsTab />}
+        {activeTab === 'notes' && <NotesTab />}
         {activeTab === 'storage' && <StorageAdminTab />}
         {activeTab === 'chess' && <ChessAdminTab />}
       </div>

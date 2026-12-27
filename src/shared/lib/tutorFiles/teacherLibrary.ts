@@ -15,7 +15,7 @@ export type LibraryError = { status: 403 | 404; error: string }
  * the tutor's GET /library and the admin's read-only view of any tutor
  * (GET /api/admin/tutor-files/library) — neither records anything.
  */
-export async function buildTeacherLibrary(teacherId: string, folderId: string | null): Promise<LibraryResponse | LibraryError> {
+export async function buildTeacherLibrary(teacherId: string, folderId: string | null, includeBooksAsFiles = false): Promise<LibraryResponse | LibraryError> {
   const [allFolders, isVip, limits] = await Promise.all([
     prisma.tutorFolder.findMany({ where: { teacherId }, orderBy: { name: 'asc' } }),
     hasStorageAccess(teacherId),
@@ -35,11 +35,11 @@ export async function buildTeacherLibrary(teacherId: string, folderId: string | 
       orderBy: { name: 'asc' },
     }),
     prisma.tutorFile.findMany({
-      where: { teacherId, folderId, isBook: false }, // books have their own section, not repeated among files
+      where: { teacherId, folderId, isBook: includeBooksAsFiles ? undefined : false }, // books have their own section, not repeated among files
       include: { grants: { include: grantStudentSelect, orderBy: { grantedAt: 'asc' } }, review: true },
       orderBy: { createdAt: 'desc' },
     }),
-    folderId ? [] : loadBooksFor({ id: teacherId, role: 'TEACHER' }),
+    folderId || includeBooksAsFiles ? [] : loadBooksFor({ id: teacherId, role: 'TEACHER' }),
   ])
 
   const [opened, progress, nested] = await Promise.all([

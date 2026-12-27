@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const teacherId = req.nextUrl.searchParams.get('teacherId')
   if (!teacherId) return NextResponse.json({ error: 'teacherId required' }, { status: 400 })
   try {
-    const body = await buildTeacherLibrary(teacherId, req.nextUrl.searchParams.get('folderId') || null)
+    const body = await buildTeacherLibrary(teacherId, req.nextUrl.searchParams.get('folderId') || null, true)
     if ('status' in body) return NextResponse.json({ error: body.error }, { status: body.status })
     // The admin never uploads/manages here.
     return NextResponse.json({ ...body, canUpload: false })

@@ -9,10 +9,14 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
+import { StudentBrowser } from './StudentBrowser'
+import { NotesTab } from './NotesTab'
 import { LectureTariffCard } from './LectureTariffCard'
 import styles from './StorageAdminTab.module.scss'
 
-interface AdminTutorRow {
+interface OwnerRow {
+  role: 'STUDENT' | 'TEACHER'
+  notes: number
   id: string
   name: string
   email: string
@@ -31,16 +35,17 @@ interface AdminStorageResponse {
   adminQuotaGb: number
   billingEnabled: boolean
   priceCentsPerGbMonth: number | null
-  totals: { usedBytes: number; files: number; folders: number; tutors: number; overQuota: number; unindexed: number }
-  tutors: AdminTutorRow[]
+  totals: { notes: number; usedBytes: number; files: number; folders: number; tutors: number; overQuota: number; unindexed: number }
+  tutors: OwnerRow[]
 }
 
 const QUERY_KEY = ['admin', 'storage']
 
 /** Full-screen read-only library of one tutor — silent: reads via /api/admin/*, records nothing. */
-function TutorLibraryOverlay({ tutor, onClose }: { tutor: AdminTutorRow; onClose: () => void }) {
+function LibraryOverlay({ tutor, onClose }: { tutor: OwnerRow; onClose: () => void }) {
   const t = useTranslations('admin')
   const [folderId, setFolderId] = useState<string | null>(null)
+  const [notes, setNotes] = useState(tutor.notes > 0 && !tutor.files && !tutor.folders)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   useEffect(() => {
@@ -54,10 +59,12 @@ function TutorLibraryOverlay({ tutor, onClose }: { tutor: AdminTutorRow; onClose
       <div className={styles.overlayBar}>
         <Eye size={16} />
         <span className={styles.overlayTitle}>{t('storageSilentView', { name: tutor.name })}</span>
+        {!!tutor.notes && <button className={styles.view} onClick={() => setNotes(!notes)}>{t(notes ? 'tabStorage' : 'tabNotes')}</button>}
         <button type="button" className={styles.overlayClose} onClick={onClose} aria-label={t('storageClose')}><X size={18} /></button>
       </div>
       <div className={styles.overlayBody}>
-        <FilesShell role="teacher" folderId={folderId} onNavigate={setFolderId} admin={{ teacherId: tutor.id, teacherName: tutor.name }} />
+        {notes ? <NotesTab owner={tutor} /> : tutor.role === 'STUDENT' ? <StudentBrowser studentId={tutor.id} /> :
+          <FilesShell role="teacher" folderId={folderId} onNavigate={setFolderId} admin={{ teacherId: tutor.id, teacherName: tutor.name }} />}
       </div>
     </div>,
     document.getElementById('modal_portal') ?? document.body,
@@ -86,7 +93,7 @@ export function StorageAdminTab() {
   const [studentQuotaGb, setStudentQuotaGb] = useState('')
   const [price, setPrice] = useState('')
   const [saving, setSaving] = useState(false)
-  const [viewing, setViewing] = useState<AdminTutorRow | null>(null)
+  const [viewing, setViewing] = useState<OwnerRow | null>(null)
   const [filter, setFilter] = useState('')
   const [reindexing, setReindexing] = useState<number | null>(null)
 
@@ -135,7 +142,8 @@ export function StorageAdminTab() {
     }
   }
 
-  if (isLoading || !data) return <div className={styles.loading}>{t('loading')}</div>
+  if (!isLoading && !data) return <p>{t('driveError')}</p>
+  if (!data) return <div className={styles.loading}>{t('loading')}</div>
 
   const size = (b: number) => formatBytes(b, locale)
   const rows = data.tutors.filter(r => `${r.name} ${r.email}`.toLowerCase().includes(filter.trim().toLowerCase()))
@@ -193,7 +201,7 @@ export function StorageAdminTab() {
 
       <div className={styles.stats}>
         <div className={styles.stat}><span className={styles.statLabel}>{t('storageTotalUsed')}</span><span className={styles.statValue}>{size(data.totals.usedBytes)}</span></div>
-        <div className={styles.stat}><span className={styles.statLabel}>{t('storageTutors')}</span><span className={styles.statValue}>{data.totals.tutors}</span></div>
+        <div className={styles.stat}><span className={styles.statLabel}>{t('storageTutors')}</span><span className={styles.statValue}>{data.totals.tutors}</span><span className={styles.statSub}>{t('tabNotes')} · {data.totals.notes}</span></div>
         <div className={styles.stat}><span className={styles.statLabel}>{t('storageFiles')}</span><span className={styles.statValue}>{data.totals.files}</span><span className={styles.statSub}>{t('storageFoldersSub', { n: data.totals.folders })}</span></div>
         <div className={styles.stat}><span className={styles.statLabel}>{t('storageOverQuota')}</span><span className={`${styles.statValue} ${data.totals.overQuota ? styles.warn : ''}`}>{data.totals.overQuota}</span></div>
       </div>
@@ -221,20 +229,20 @@ export function StorageAdminTab() {
               const pct = Math.min(100, (r.usedBytes / r.quotaBytes) * 100)
               const over = r.usedBytes > r.quotaBytes
               return (
-                <div key={r.id} className={styles.row}>
+                <div key={r.role + r.id} className={styles.row}>
                   {r.avatarUrl
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={r.avatarUrl} alt="" className={styles.avatar} />
                     : <span className={styles.avatar}>{initials(r.name)}</span>}
                   <span className={styles.who}>
                     <span className={styles.name}>{r.name} {r.isVip && <span className={styles.vip}>VIP</span>}{r.isAdmin && <span className={styles.adminBadge}>{t('storageAdminBadge')}</span>}</span>
-                    <span className={styles.email}>{r.email}</span>
+                    <span className={styles.email}>{t(r.role === 'STUDENT' ? 'driveStudent' : 'driveTeacher')} · {r.email}</span>
                   </span>
                   <span className={styles.usage}>
                     <span className={styles.usageText}>{size(r.usedBytes)} <span className={styles.muted}>/ {size(r.quotaBytes)}</span></span>
                     <span className={styles.bar}><span className={over ? styles.barOver : ''} style={{ width: `${pct}%` }} /></span>
                   </span>
-                  <span className={styles.counts}>{t('storageCounts', { files: r.files, folders: r.folders })}</span>
+                  <span className={styles.counts}>{t('storageCounts', { files: r.files, folders: r.folders })}{!!r.notes && <small className={styles.statSub}>{t('tabNotes')} · {r.notes}</small>}</span>
                   <button type="button" className={styles.view} onClick={() => setViewing(r)}><Eye size={15} /> {t('storageView')}</button>
                 </div>
               )
@@ -243,7 +251,7 @@ export function StorageAdminTab() {
         )}
       </section>
 
-      {viewing && <TutorLibraryOverlay tutor={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <LibraryOverlay tutor={viewing} onClose={() => setViewing(null)} />}
     </div>
   )
 }
