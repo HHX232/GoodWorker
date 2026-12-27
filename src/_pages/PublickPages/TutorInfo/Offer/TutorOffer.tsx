@@ -129,7 +129,7 @@ function Preview({subject, duration, price}: {subject: string; duration: number;
   )
 }
 
-export function TutorOffer() {
+export function TutorOffer({children}: {children: React.ReactNode}) {
   const t = useTranslations('tutorOffer')
   const locale = useLocale()
   const catalog = useOfferSubject(undefined, true)
@@ -172,6 +172,7 @@ export function TutorOffer() {
           </TutorAction>
         </div>
       </section>
+      {children}
       <section className={s.journey}>
         <h2>{t('journey')}</h2>
         <Link href="/info-teachers/board" prefetch={false}>

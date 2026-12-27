@@ -361,18 +361,20 @@ export default function TaskHome({sections, access}: {access: Access; sections: 
   )
 }
 
-export function ToolShowcase({sections, labels, selection}: {
+export function ToolShowcase({sections, labels, selection, calendarFirst = false}: {
   sections: Record<SectionId, ReactNode>
   labels: typeof copy.ru
+  calendarFirst?: boolean
   selection?: [number, (index: number) => void]
 }) {
   const localSelection = useState(0)
   const [active, setActive] = selection ?? localSelection
-  const [id, , href] = tools[active]
+  const items = calendarFirst ? [...tools.slice(1), tools[0]] : tools
+  const [id, , href] = items[active]
   return (
     <div className={s.showcase}>
       <div className={s.tabs}>
-        {tools.map(([key, Icon], i) => (
+        {items.map(([key, Icon], i) => (
           <button key={key} aria-pressed={i === active} onClick={() => setActive(i)}>
             <Icon size={21} />
             {labels[key === 'pdf' ? 'quiz' : key]}

@@ -1,3 +1,4 @@
+import {TutorTools} from '@/_pages/PublickPages/LandingPage/TutorTools'
 import {useLocale, useTranslations} from 'next-intl'
 import {Demo} from '@/_pages/PublickPages/TutorInfo/Lesson/Demo'
 import {todayFont} from '@/shared/lib/today/todayFont'
@@ -20,6 +21,7 @@ export default function LessonPage() {
     <main className={s.lesson + ' ' + todayFont.variable} lang={useLocale()}>
       <Hero />
       <Demo notes={<Notes />} />
+      <TutorTools />
       <Comparison />
       <section className={s.offer}>
         <h2>{t('offerHeading')}</h2>

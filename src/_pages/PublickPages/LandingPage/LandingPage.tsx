@@ -1654,10 +1654,8 @@ function Divider() {
 const TaskHome = dynamic(() => import('./TaskHome'))
 const StudyHome = dynamic(() => import('./StudyHome'))
 
-export default function LandingPage({ audience = null, fontClass, taskHome }: { taskHome?: {signedIn: boolean; guestFileUsed: boolean; subjects?: {slug: string; name: string}[]}; audience?: Audience | null; fontClass: string }) {
-  const following: SectionId[] = taskHome?.subjects ? [] : taskHome ? ['teachers']
-    : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo' && id !== 'posts')
-  const sections: Record<SectionId, React.ReactNode> = {
+export function landingSections(): Record<SectionId, React.ReactNode> {
+  return {
     promo: null,
     video: <VideoSection />,
     calendar: <CalendarSection />,
@@ -1669,6 +1667,12 @@ export default function LandingPage({ audience = null, fontClass, taskHome }: { 
     pdf: <PdfTestPromo />,
     posts: <PostsSlider />,
   }
+}
+
+export default function LandingPage({ audience = null, fontClass, taskHome }: { taskHome?: {signedIn: boolean; guestFileUsed: boolean; subjects?: {slug: string; name: string}[]}; audience?: Audience | null; fontClass: string }) {
+  const following: SectionId[] = taskHome?.subjects ? [] : taskHome ? ['teachers']
+    : SECTION_ORDER[audience ?? 'newUser'].filter(id => id !== 'promo' && id !== 'posts')
+  const sections = landingSections()
   return (
     <>
     <TeacherAppointmentBar />
