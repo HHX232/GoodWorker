@@ -1,5 +1,6 @@
 'use client'
 
+import { currentCampaign } from '@/shared/lib/activityCampaign'
 import { ArrowUpRight, BookOpen, Presentation, Send, X } from 'lucide-react'
 import { getProviders, signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -44,6 +45,7 @@ export default function SocialAuth({ target, referralCode }: { target: string; r
     setBusy(true)
     setFailed(false)
     const attributes = '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '')
+    document.cookie = 'gw-social-campaign=' + encodeURIComponent(currentCampaign()) + '; Max-Age=600' + attributes
     document.cookie = 'gw-social-role=' + role + '; Max-Age=600' + attributes
     document.cookie = 'gw-social-ref=' + encodeURIComponent(referralCode || '') +
       '; Max-Age=' + (referralCode ? '600' : '0') + attributes

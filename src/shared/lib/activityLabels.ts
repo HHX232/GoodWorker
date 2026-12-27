@@ -1,4 +1,6 @@
 export const activityLabels: Record<string, string> = {
+  tutor_offer: 'Репетиторы · показ страницы с анкетой',
+  tutor_lesson: 'Репетиторы · показ страницы с уроком',
   tutor_view: 'Открытие анкеты репетитора',
   notes_view: 'Конспект · открыли страницу',
   notes_demo: 'Конспект · пауза или запуск демо (архив)',

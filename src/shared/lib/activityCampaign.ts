@@ -1,12 +1,16 @@
 // Keep campaign and creative together in SiteActivity.campaign. Never store raw URLs or search terms.
 export function validCampaign(value: unknown): string {
-  return typeof value === 'string' && /^(?:\d{1,15}|by_(?:notes|tutors)_search_\d{1,15})(?:\|[a-z][a-z0-9_]{0,48}_\d{1,15}_\d{1,22})?$/.test(value) ? value : ''
+  if (value === 'tutor_lesson' || value === 'tutor_offer') return value
+  return typeof value === 'string' && /^(?:\d{1,15}|by_(?:notes|tutors)_search_\d{1,15})(?:\|[a-z][a-z0-9_]{0,48}_\d{1,15}_\d{1,22})?(?:\|tutor_(?:offer|lesson))?$/.test(value) ? value : ''
 }
 
 export function currentCampaign() {
   const params = new URLSearchParams(location.search)
-  const campaign = validCampaign(params.get('utm_campaign'))
-  const tag = validCampaign(campaign + '|' + params.get('utm_content')) || campaign
+  const raw = params.get('utm_campaign') ?? ''
+  const campaign = raw.includes('|') || raw.startsWith('tutor_') ? '' : validCampaign(raw)
+  const base = validCampaign(campaign + '|' + params.get('utm_content')) || campaign
+  const variant = document.querySelector('[data-tutor-visit]')?.getAttribute('data-tutor-visit')
+  const tag = validCampaign((base ? base + '|' : '') + 'tutor_' + variant) || base
   const key = 'gw-ad-visit'
   try {
     const now = Date.now()

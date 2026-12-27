@@ -1,3 +1,5 @@
+import { trackTutorTrial } from '@/shared/lib/tutorMetrics'
+import { recordSiteActivity } from './siteActivity'
 import { registrationCredit } from '@/shared/lib/registrationCredit'
 import { randomUUID } from 'node:crypto'
 import { applyReferralCode } from '@/lib/applyReferralCode'
@@ -13,6 +15,7 @@ type SocialProfile = {
   email?: string | null
   avatarUrl?: string | null
   phone?: string | null
+  campaign?: string
   referralCode?: string | null
   telegramChatId?: bigint | null
 }
@@ -65,5 +68,10 @@ export async function resolveSocialUser(profile: SocialProfile) {
   })
   const referralCode = profile.referralCode?.trim()
   if (created && referralCode) await applyReferralCode(user.id, user.role, referralCode).catch(() => null)
+  if (created) {
+    const audience = user.role === 'TEACHER' ? 'teacher' : 'student'
+    if (audience === 'teacher') await trackTutorTrial(provider)
+    await recordSiteActivity('signup_' + audience, user.id, audience, profile.campaign ?? '')
+  }
   return user
 }

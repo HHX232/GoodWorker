@@ -1,3 +1,4 @@
+import { trackTutorTrial } from '@/shared/lib/tutorMetrics'
 import { validCampaign } from '@/shared/lib/activityCampaign'
 import { recordSiteActivity } from '@/shared/lib/siteActivity'
 import { trackHome } from '@/shared/lib/homeMetrics'
@@ -221,6 +222,7 @@ function emailAlreadyRegistered(lang: string) {
     const audience = body.userType === 'Teacher' ? 'teacher' : 'student'
     const campaign = validCampaign(req.headers.get('x-gw-campaign'))
     await recordSiteActivity('signup_' + audience, user.id, audience, campaign)
+    if (audience === 'teacher') await trackTutorTrial('email')
     await trackHome(audience, campaign)
     return NextResponse.json({ ...user, promoResult, referralResult }, { status: 201 })
 

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { TUTOR_COOKIE, tutorGroup } from '@/shared/lib/tutorExperiment'
+import { TutorVisit } from './TutorVisit'
 import Header from '@/widgets/BaseUI/Header/Header'
 import LessonPage from './lesson/page'
 import { tutorMetadata } from './metadata'
@@ -15,6 +16,6 @@ export async function generateMetadata() {
 }
 
 export default async function TutorPage() {
-  if (await isLesson()) return <><LessonPage /><BoardEntry /></>
-  return <><Header tutorOffer /><OfferPage /></>
+  if (await isLesson()) return <><TutorVisit variant="lesson" /><LessonPage /><BoardEntry /></>
+  return <><TutorVisit variant="offer" /><Header tutorOffer /><OfferPage /></>
 }

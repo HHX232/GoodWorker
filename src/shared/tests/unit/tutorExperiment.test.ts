@@ -48,3 +48,33 @@ test.each(['Googlebot', 'YandexBot', 'facebookexternalhit', 'Twitterbot'])('serv
   expect(response.cookies.has(TUTOR_COOKIE)).toBe(false)
   expect(req.cookies.has(TUTOR_COOKIE)).toBe(false)
 })
+
+test.each(['lesson','offer'])('ad variant %s overrides previous assignment', variant => {
+  const req = request(TUTOR_PATH, variant === 'offer' ? 'lesson' : 'offer')
+  req.nextUrl.searchParams.set('variant', variant)
+  const response = tutorRouting(req, true)!
+  expect(response.cookies.get(TUTOR_COOKIE)?.value).toBe(variant)
+  expect(response.headers.get('x-middleware-request-cookie')).toContain(TUTOR_COOKIE + '=' + variant)
+})
+
+test.each([0.1,0.8])('Direct assigns once, independently of previous preview (%s)', sample => {
+  const ad = () => new NextRequest('https://example.org/info-teachers?utm_campaign=717962537&utm_content=tools_5850543594_1930696908902687027')
+  const req = ad()
+  const group = sample < 0.5 ? 'offer' : 'lesson'
+  const other = group === 'offer' ? 'lesson' : 'offer'
+  req.cookies.set(TUTOR_COOKIE,other)
+  jest.spyOn(Math,'random').mockReturnValue(sample)
+  const id = tutorRouting(req,true)!.cookies.get('gw-tutor-direct-v1')!.value
+  expect(id.split('.')[0]).toBe(group)
+  expect(req.cookies.get(TUTOR_COOKIE)?.value).toBe(group)
+  const repeat = ad()
+  repeat.cookies.set('gw-tutor-direct-v1',id)
+  jest.mocked(Math.random).mockReturnValue(1-sample)
+  expect(tutorRouting(repeat,true)!.cookies.has('gw-tutor-direct-v1')).toBe(false)
+  expect(repeat.cookies.get(TUTOR_COOKIE)?.value).toBe(group)
+})
+
+test.each(['&variant=offer','&_ym_debug=1'])('exclude previews %s', extra => {
+  const req = new NextRequest('https://example.org/info-teachers?utm_campaign=717962537&utm_content=tools_5850543594_1930696908902687027'+extra)
+  expect(tutorRouting(req,true)!.cookies.has('gw-tutor-direct-v1')).toBe(false)
+})

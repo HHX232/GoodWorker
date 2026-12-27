@@ -7,6 +7,7 @@ import type { Provider } from "next-auth/providers"
 import { cookies } from "next/headers"
 import { createRemoteJWKSet, jwtVerify } from "jose"
 import { telegramBotLink } from "@/shared/lib/telegramBotLink"
+import { validCampaign } from "@/shared/lib/activityCampaign"
 import { resolveSocialUser } from "@/shared/lib/socialUser"
 import { z } from "zod"
 
@@ -158,6 +159,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     const jar = await cookies()
     const choice = jar.get("gw-social-role")?.value
     const referralCode = jar.get("gw-social-ref")?.value
+    const campaign = validCampaign(jar.get("gw-social-campaign")?.value)
+    jar.delete("gw-social-campaign")
     jar.delete("gw-social-role")
     jar.delete("gw-social-ref")
     const role = choice === "STUDENT" || choice === "TEACHER" ? choice : null
@@ -198,6 +201,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         phone,
         telegramChatId,
         referralCode,
+        campaign,
       })
       Object.assign(user, localUser)
     } catch (error) {

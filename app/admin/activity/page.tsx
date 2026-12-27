@@ -1,4 +1,5 @@
 import { withoutSeed } from '@/shared/lib/siteActivity'
+import { TutorResults } from './TutorResults'
 import { HomeResults } from './HomeResults'
 import { auth } from '../../../auth'
 import { prisma } from '@/shared/prisma/prisma'
@@ -24,7 +25,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
       WHERE (${user}::text IS NULL OR "userId" = ${user})
       AND ${withoutSeed}
       AND (${tag}::text = '' OR strpos(lower(campaign), lower(${tag}::text)) > 0)
-      AND left(action,6) <> 'home1_'
+      AND left(action,6) <> 'home1_' AND left(action,5) <> 'tab1_'
       AND (${category ?? null}::text IS NULL OR action = ${category ?? null})
       ORDER BY id DESC LIMIT ${user ? 20 : 500}
     `,
@@ -34,7 +35,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
       AND (${user}::text IS NULL OR "userId" = ${user})
       AND ${withoutSeed}
       AND (${tag}::text = '' OR strpos(lower(campaign), lower(${tag}::text)) > 0)
-      AND left(action,6) <> 'home1_'
+      AND left(action,6) <> 'home1_' AND left(action,5) <> 'tab1_'
       AND (${category ?? null}::text IS NULL OR action = ${category ?? null})
       GROUP BY action, audience, campaign ORDER BY action, total DESC
     `,
@@ -45,6 +46,7 @@ export default async function ActivityPage({searchParams}: {searchParams: Promis
     <header className={styles.header}><div><Activity size={26}/><h1>Журнал действий</h1></div>
       <p>Конспекты, регистрации, анкеты и занятия. Считаются события, включая повторные действия.</p>
     </header>
+    <TutorResults />
     <HomeResults />
     <form className={styles.filters} key={JSON.stringify([user,category,tag])}>
       <label>Пользователь<input name="user" placeholder="ID пользователя" defaultValue={user ?? ''}/></label>

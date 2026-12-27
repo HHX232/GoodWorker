@@ -1,3 +1,5 @@
+import { trackTutorTrial } from '@/shared/lib/tutorMetrics'
+import { directEntry } from '@/shared/lib/tutorTrial'
 import { validCampaign } from '@/shared/lib/activityCampaign'
 import { trackHome } from '@/shared/lib/homeMetrics'
 import { activityLabels } from '@/shared/lib/activityLabels'
@@ -19,6 +21,15 @@ export async function POST(request: Request) {
   const campaign = validCampaign(body.campaign)
   if (!session?.user && body.action === 'landing') await trackHome('view', campaign)
   if (body.action === 'catalog') await trackHome('catalog')
+  if (!session?.user && (body.action === 'tutor_lesson' || body.action === 'tutor_offer')) {
+    const ref = request.headers.get('referer')
+    if (ref) {
+      const url = new URL(ref, request.url)
+      if (url.pathname === '/info-teachers' && directEntry(url.searchParams)) {
+        await trackTutorTrial('view', body.action.slice(6))
+      }
+    }
+  }
   const recorded = await recordSiteActivity(body.action, session?.user?.id ?? null, audience, campaign)
   return new Response(null, {status: recorded ? 204 : 503})
 }

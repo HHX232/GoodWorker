@@ -1,3 +1,4 @@
+import { directEntry, TRIAL_COOKIE, trialGroup } from './tutorTrial'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export const TUTOR_COOKIE = 'gw-tutor-v1'
@@ -25,11 +26,18 @@ export function tutorRouting(req: NextRequest, production = process.env.NODE_ENV
   }
 
   const saved = tutorGroup(req.cookies.get(TUTOR_COOKIE)?.value)
-  const group = saved ?? (Math.random() < 0.5 ? 'offer' : 'lesson')
+  const forced = tutorGroup(req.nextUrl.searchParams.get('variant') ?? undefined)
+  const assigned = trialGroup(req.cookies.get(TRIAL_COOKIE)?.value)
+  const enroll = !assigned && directEntry(req.nextUrl.searchParams) &&
+    req.method === 'GET' && !req.headers.has('next-router-prefetch') && req.headers.get('purpose') !== 'prefetch'
+  const group = forced ?? assigned ?? (enroll ? undefined : saved) ?? (Math.random() < 0.5 ? 'offer' : 'lesson')
   // Render the same group on the first request that we persist for subsequent visits.
-  if (!saved) req.cookies.set(TUTOR_COOKIE, group)
+  if (group !== saved) req.cookies.set(TUTOR_COOKIE, group)
   const response = NextResponse.next({ request: { headers: req.headers } })
-  if (!saved) response.cookies.set(TUTOR_COOKIE, group, {
+  if (enroll) response.cookies.set(TRIAL_COOKIE, group + '.' + crypto.randomUUID().replaceAll('-', ''), {
+    path: '/', httpOnly: true, sameSite: 'lax', secure: production, maxAge: 30 * 86400
+  })
+  if (group !== saved) response.cookies.set(TUTOR_COOKIE, group, {
     path: TUTOR_PATH, httpOnly: true, sameSite: 'lax', secure: production, maxAge: 30 * 86400
   })
   response.headers.set('Cache-Control', 'private, no-store')
