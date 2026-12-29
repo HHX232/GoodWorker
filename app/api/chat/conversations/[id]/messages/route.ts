@@ -1,5 +1,6 @@
 import { prisma } from '@/shared/prisma/prisma'
-import { NextRequest, NextResponse } from 'next/server'
+import { notifyBookingAdmin, sendTelegramMessage } from '@/lib/telegram'
+import { after, NextRequest, NextResponse } from 'next/server'
 import {
   MAX_ATTACHMENT_BYTES,
   getChatSessionUser,
@@ -86,8 +87,16 @@ export async function POST(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Attachment exceeds 10MB limit' }, { status: 400 })
     }
 
-    const [message] = await prisma.$transaction([
-      prisma.chatMessage.create({
+    const { message, notify, first } = await prisma.$transaction(async tx => {
+      // The update locks this dialogue until the new message is committed.
+      await tx.conversation.update({ where: { id }, data: { lastMessageAt: new Date() } })
+      const previous = user.role === 'STUDENT' ? await tx.chatMessage.findFirst({
+        where: { conversationId: id, eventType: null },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      }) : null
+      const now = new Date()
+      const message = await tx.chatMessage.create({
         data: {
           conversationId: id,
           senderRole: user.role,
@@ -96,13 +105,35 @@ export async function POST(req: NextRequest, { params }: Params) {
           attachmentType,
           attachmentName,
           attachmentSize,
+          createdAt: now,
         },
-      }),
-      prisma.conversation.update({
-        where: { id },
-        data: { lastMessageAt: new Date() },
-      }),
-    ])
+      })
+      return { message, first: user.role === 'STUDENT' && !previous, notify: user.role === 'STUDENT' &&
+        (!previous || +now - +previous.createdAt >= 3 * 60 * 60 * 1000) }
+    })
+
+    if (notify) after(async () => {
+      const teacher = await prisma.teacher.findUnique({
+        where: { id: guard.conversation.teacherId },
+        select: { name: true, telegramChatId: true, isBanned: true },
+      })
+      if (first) {
+        const { studentId, teacherId } = guard.conversation
+        const student = await prisma.student.findUnique({ where: { id: studentId }, select: { name: true } })
+        const site = (process.env.NEXT_PUBLIC_APP_URL || 'https://goodworker.online').replace(/\/$/, '')
+        await notifyBookingAdmin('chat', [
+          'Ученик начал переписку с репетитором',
+          `Ученик: ${student?.name || 'Студент'}`,
+          `${site}/users/${studentId}`,
+          `Репетитор: ${teacher?.name || 'Репетитор'}`,
+          `${site}/users/${teacherId}`,
+        ].join('\n'))
+      }
+      if (!teacher?.telegramChatId || teacher.isBanned) return
+      const url = new URL('/chats', process.env.NEXT_PUBLIC_APP_URL || 'https://goodworker.online')
+      url.searchParams.set('conversationId', id)
+      await sendTelegramMessage(teacher.telegramChatId, `У вас новое сообщение от ученика в GoodWorker.\nОткрыть чат: ${url.href}`, 'plain')
+    })
 
     return NextResponse.json({ message })
   } catch (e) {

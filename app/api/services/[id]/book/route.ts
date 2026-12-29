@@ -1,11 +1,11 @@
 import { trackHome } from '@/shared/lib/homeMetrics'
+import { recordSiteActivity } from '@/shared/lib/siteActivity'
 import { prisma } from '@/shared/prisma/prisma'
 import { tplServiceBooking } from '@/shared/lib/notificationTemplates'
 import { enrichNotificationWithAI } from '@/lib/postAI'
-import { NextRequest, NextResponse } from 'next/server'
+import { notifyBookingAdmin } from '@/lib/telegram'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../../auth'
-
-import { recordSiteActivity } from '@/shared/lib/siteActivity'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
@@ -17,7 +17,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const service = await prisma.service.findUnique({
     where: { id: serviceId },
-    include: { promoCodes: true },
+    include: {
+      promoCodes: true,
+      teacher: { select: { name: true, email: true, phone: true } },
+    },
   })
   if (!service) return NextResponse.json({ error: 'Service not found' }, { status: 404 })
   if (service.teacherId === session.user.id) return NextResponse.json({ error: 'Cannot book own service' }, { status: 400 })
@@ -69,7 +72,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   let notifIdRef: string | null = null
 
-  const booking = await prisma.$transaction(async (tx) => {
+  const { booking, studentName } = await prisma.$transaction(async (tx) => {
     const booking = await tx.serviceBooking.create({
       data: {
         serviceId,
@@ -119,12 +122,33 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     })
     notifIdRef = createdNotif.id
 
-    return booking
+    return { booking, studentName: student?.name }
   })
   await trackHome('booking')
   await recordSiteActivity('booking', studentId)
 
   if (notifIdRef) enrichNotificationWithAI(notifIdRef).catch(() => {})
+
+  after(async () => {
+    const profileUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://goodworker.online').replace(/\/$/, '')
+    const { teacher } = service
+    const text = [
+      'Новая заявка к репетитору',
+      `Ученик: ${studentName || 'Студент'}`,
+      `${profileUrl}/users/${studentId}`,
+      `Репетитор: ${teacher.name}`,
+      `${profileUrl}/users/${service.teacherId}`,
+      teacher.phone && `Телефон: ${teacher.phone}`,
+      !teacher.email.endsWith('@social.invalid') && `Email: ${teacher.email}`,
+      `Услуга: ${service.title}`,
+      `Стоимость: ${finalPrice} ${service.currency}`,
+      booking.desiredDate && `Желаемая дата: ${booking.desiredDate}`,
+      booking.desiredTime && `Желаемое время: ${booking.desiredTime}`,
+      `Заявка: ${booking.id}`,
+    ].filter(Boolean).join('\n')
+
+    await notifyBookingAdmin('booking', text)
+  })
 
   return NextResponse.json({ booking, finalPrice })
 }
