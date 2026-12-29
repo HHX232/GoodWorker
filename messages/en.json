@@ -4322,6 +4322,19 @@
     "driveSearchPlaceholder": "Search my files"
   },
   "lecture": {
+    "paper": {
+      "plain": "Plain",
+      "grid": "Grid",
+      "lines": "Lines",
+      "dots": "Dots",
+      "settings": "Settings",
+      "pattern": "Pattern",
+      "spacing": "Spacing",
+      "weight": "Thickness",
+      "opacity": "Opacity",
+      "margin": "Red margin",
+      "reset": "Reset"
+    },
     "pageTitle": "Lecture notes",
     "homeTitle": "Lecture notes",
     "homeSubtitle": "Tap and put your phone on the desk. The AI listens to the lecturer, filters out side talk and builds the notes with formulas.",

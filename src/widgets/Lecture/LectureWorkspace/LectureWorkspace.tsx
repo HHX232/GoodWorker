@@ -4,14 +4,14 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import {
   AlertTriangleIcon, AudioLinesIcon, CameraIcon, ChevronLeftIcon, PenToolIcon, CloudOffIcon, CrownIcon, DownloadIcon, FileTextIcon, FolderInputIcon, MicIcon, NotebookPenIcon,
-  PrinterIcon, ScrollTextIcon, Share2Icon, SparklesIcon, SquareIcon, WandSparklesIcon,
+  Grid3X3Icon, AlignJustifyIcon, Settings2Icon, PrinterIcon, ScrollTextIcon, Share2Icon, SparklesIcon, SquareIcon, WandSparklesIcon,
 } from 'lucide-react'
 import Link from 'next/link'
 import { authLink } from '@/shared/lib/authReturn'
 import { requestClaim, importDraft } from '../Draft/storage'
 import { useTranslations } from 'next-intl'
 import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { collectNotes } from '../editor/docOps'
 import { ShareLinks } from './ShareLinks'
@@ -28,6 +28,29 @@ import { TranscriptModal } from './TranscriptModal'
 import { formatClock } from './format'
 import { useLectureSession } from './useLectureSession'
 import styles from './LectureWorkspace.module.scss'
+
+const patterns = ['plain', 'grid', 'lines', 'dots'] as const
+const defaultPaper = { kind: 'plain' as typeof patterns[number], grid: 15, lines: 30, dots: 15, weight: 1, opacity: 35, margin: true }
+
+function paperStyle(paper: typeof defaultPaper) {
+  if (paper.kind === 'plain') return
+  const step = paper[paper.kind]
+  const stroke = `#378cda${Math.round(paper.opacity * 2.55).toString(16).padStart(2, '0')}`
+  const rule = `transparent calc(100% - ${paper.weight}px), ${stroke} 0`
+  const horizontal = `linear-gradient(${rule})`
+  const pattern = {
+    lines: horizontal,
+    grid: `${horizontal}, linear-gradient(90deg, ${rule})`,
+    dots: `radial-gradient(circle, ${stroke} ${paper.weight}px, transparent ${paper.weight + 0.5}px)`,
+  }
+  return {
+    '--paper-pattern': pattern[paper.kind],
+    '--paper-step': step + 'px',
+    '--paper-leading': step * Math.ceil(24 / step) + 'px',
+    '--paper-margin': paper.margin ? 'clamp(14px, 3vw, 40px)' : '0px',
+    '--paper-red': paper.margin ? '#eea19a' : 'transparent',
+  } as CSSProperties
+}
 
 /** Matches the photo-merge API's limit (MAX_PHOTOS in photoInput.ts). */
 const MAX_BOARD_PHOTOS = 6
@@ -47,7 +70,12 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
     if(signedIn) {requestClaim(lectureId);void importDraft(lectureId).then(()=>location.reload()).catch(()=>toast.error('Сохранить не удалось. Попробуйте ещё раз.'));return}
     gate.current?.showModal()
   }
-  const [paper, setPaper] = useState(false)
+  const [paper, setPaper] = useState(defaultPaper)
+  const [settings, setSettings] = useState(false)
+  const updatePaper = (patch: Partial<typeof defaultPaper>) => {
+    if (paper.kind === 'plain' && patch.kind && patch.kind !== 'plain') sendSiteActivity('notes_paper')
+    setPaper({ ...paper, ...patch })
+  }
   const [editor, setEditor] = useState<Editor | null>(null)
   const [transcriptOpen, setTranscriptOpen] = useState(false)
   const [exporting, setExporting] = useState<null | 'files' | 'word'>(null)
@@ -335,7 +363,7 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
 
         {/* ── Centre: the document ── */}
         <main data-lecture-scroll className={styles.center}>
-          <div className={`${styles.docCard} ${styles.printArea} ${paper ? styles.paperMode : ''}`}>
+          <div className={`${styles.docCard} ${styles.printArea} ${paper.kind !== 'plain' ? styles.paperMode : ''}`} style={paperStyle(paper)}>
             <div className={styles.docHead}>
               <span className={styles.crumb}>{t('crumb')}</span>
               <span className={styles.crumbSep}>/</span>
@@ -359,11 +387,38 @@ export function LectureWorkspace({ lectureId, guest=false, signedIn=true }: { le
             )}
             {!guest && <ContextBar raw={lecture.context} onSave={s.setContext} editable />}
             <div className={styles.paperTools}>
-              <button type="button" aria-pressed={paper} onClick={() => {
-                if (!paper) sendSiteActivity('notes_paper')
-                setPaper(!paper)
-              }}><NotebookPenIcon size={17} />Тетрадный лист</button>
+              {(['grid', 'lines'] as const).map(kind => (
+                <button key={kind} type="button" aria-pressed={paper.kind === kind}
+                  onClick={() => updatePaper({ kind: paper.kind === kind ? 'plain' : kind })}>
+                  {kind === 'grid' ? <Grid3X3Icon size={17} /> : <AlignJustifyIcon size={17} />}
+                  {t(`paper.${kind}`)}
+                </button>
+              ))}
+              <button type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
+                <Settings2Icon size={17} />{t('paper.settings')}
+              </button>
               <button type="button" onClick={printPdf}><PrinterIcon size={17} />PDF</button>
+              {settings && (
+                <div className={styles.paperSettings}>
+                  <label>{t('paper.pattern')}
+                    <select value={paper.kind} onChange={e => updatePaper({ kind: e.target.value as typeof paper.kind })}>
+                      {patterns.map(kind => <option key={kind} value={kind}>{t(`paper.${kind}`)}</option>)}
+                    </select>
+                  </label>
+                  {paper.kind !== 'plain' && <>
+                    {([paper.kind, 'weight', 'opacity'] as const).map(key => (
+                      <label key={key}>
+                        {t(key === 'weight' ? 'paper.weight' : key === 'opacity' ? 'paper.opacity' : 'paper.spacing')} · {paper[key]}{key === 'opacity' ? '%' : ' px'}
+                        <input type="range" min={key === 'weight' ? 1 : key === 'opacity' ? 10 : key === 'lines' ? 24 : 8}
+                          max={key === 'weight' ? 3 : key === 'opacity' ? 80 : 48}
+                          value={paper[key]} onChange={e => updatePaper({ [key]: e.target.valueAsNumber })} />
+                      </label>
+                    ))}
+                    <label><input type="checkbox" checked={paper.margin} onChange={e => updatePaper({ margin: e.target.checked })} /> {t('paper.margin')}</label>
+                    <button type="button" onClick={() => setPaper({ ...defaultPaper, kind: paper.kind })}>{t('paper.reset')}</button>
+                  </>}
+                </div>
+              )}
             </div>
             <h1 className={styles.printTitle}>{lecture.title || t('untitled')}</h1>
             <LectureEditor lectureId={lectureId} initialDoc={s.initialDoc as never} editable canUseAi={canUseAi} onReady={onReady} onChange={s.onDocChange} />
