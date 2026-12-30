@@ -240,11 +240,10 @@ export function useVideoRoom({ roomName, userName, localAvatarUrl, onDataMessage
     if (!roomName.trim()) return
     setStatus('Подключаемся...')
     try {
-      const be = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'https://goodworker-api.up.railway.app'
-      const res = await fetch(`${be}/token`, {
+      const res = await fetch('/api/livekit/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomName: roomName.trim(), participantName: userName }),
+        body: JSON.stringify({ roomName: roomName.trim() }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.errorMessage ?? data.error ?? 'Token error')

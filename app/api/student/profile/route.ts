@@ -1,3 +1,4 @@
+import {studentLessons} from '@/shared/lib/videoRoom/getTeacherCallStats'
 import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
@@ -86,7 +87,7 @@ export async function GET() {
         },
       }),
       prisma.studentError.findMany({ where: { studentId }, select: { isCorrection: true } }),
-      prisma.conferenceParticipant.count({ where: { studentId, role: 'STUDENT' } }),
+      studentLessons(studentId).then(calls=>calls.length),
       prisma.service.findMany({
         where: {
           targetStudentId: studentId,

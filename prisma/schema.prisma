@@ -1298,6 +1298,7 @@ model Notification {
 }
 
 model VideoCallRoom {
+  attendance CallAttendance[]
   id            String    @id @default(cuid())
   name          String    @unique
   ownerIdentity String
@@ -1717,4 +1718,18 @@ model TopicQuiz {
   updatedAt DateTime @updatedAt
 
   @@index([createdAt])
+}
+
+model CallAttendance {
+  id           String @id
+  roomId       String
+  room         VideoCallRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sessionId    String
+  connectionId String
+  userId       String
+  role         String
+  event        String
+  at           DateTime @db.Timestamptz(6)
+  @@index([roomId, sessionId, at])
+  @@index([userId])
 }

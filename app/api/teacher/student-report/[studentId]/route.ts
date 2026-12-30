@@ -1,3 +1,4 @@
+import {studentLessons} from '@/shared/lib/videoRoom/getTeacherCallStats'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../../auth'
@@ -97,11 +98,7 @@ export async function GET(
         orderBy: { viewedAt: 'asc' },
         select: { viewedAt: true },
       }),
-      prisma.conferenceParticipant.findMany({
-        where: { studentId, role: 'STUDENT' },
-        orderBy: { joinedAt: 'asc' },
-        select: { joinedAt: true },
-      }),
+      studentLessons(studentId,teacherId),
     ])
 
     const totalCorrected = errors.filter(e => e.isCorrection).length

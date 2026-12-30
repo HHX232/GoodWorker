@@ -1,5 +1,5 @@
 import { prisma } from '@/shared/prisma/prisma'
-import { MAX_HOURS_PER_CALL } from '@/shared/lib/videoRoom/getTeacherCallStats'
+import { videoStats } from '@/shared/lib/videoRoom/getTeacherCallStats'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
 import { eventAmount, eventStudentIds, isBillableEvent, isEventPaidForStudent } from '@/shared/helpers/calendar/eventBilling'
@@ -35,20 +35,7 @@ export async function GET(
     })
     if (!teacher) return NextResponse.json({ error: 'Teacher not found' }, { status: 404 })
 
-    // All completed calls owned by this teacher — no ownerRole filter: an
-    // admin account backed by a teacher record creates rooms with
-    // ownerRole 'ADMIN', not 'TEACHER', so filtering on role dropped those
-    // calls even though ownerId already scopes this to the right teacher.
-    // `participants: { some: {} }` excludes rooms that were created but
-    // never actually joined and only got endedAt from the close-stale-rooms
-    // cron, sometimes days later — see getTeacherCallStats for the same fix.
-    const calls = await prisma.videoCallRoom.findMany({
-      where: { ownerId: teacherId, endedAt: { not: null }, participants: { some: {} } },
-      include: {
-        participants: { select: { userId: true, userRole: true, identity: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    })
+    const {lessons: calls} = await videoStats(teacherId)
 
     // Aggregated counts
     const studentCount = await prisma.teacherStudent.count({ where: { teacherId } })
@@ -94,14 +81,9 @@ export async function GET(
       totalProgress,
     }
 
-    // Compute per-call durations (hours), clamped so one bad row can't skew the total
-    const callsWithDuration = calls.map((c) => {
-      const ms = c.endedAt!.getTime() - c.createdAt.getTime()
-      return { ...c, durationHours: Math.min(Math.max(0, ms / (1000 * 60 * 60)), MAX_HOURS_PER_CALL) }
-    })
 
     const totalCalls = calls.length
-    const totalHours = callsWithDuration.reduce((s, c) => s + c.durationHours, 0)
+    const totalHours = calls.reduce((s, c) => s + c.durationHours, 0)
 
     // ── Monthly chart data (last 6 months) ──────────────────────────────────
     const monthsData: Record<string, { day: string; hours: number }[]> = {}
@@ -118,7 +100,7 @@ export async function GET(
     }
 
     // Fill in actual call hours
-    for (const call of callsWithDuration) {
+    for (const call of calls) {
       const d = call.createdAt
       const key = isoMonthKey(d)
       if (!monthsData[key]) continue
@@ -131,7 +113,7 @@ export async function GET(
     // ── Subject/topic breakdown ──────────────────────────────────────────────
     const subjectMap: Record<string, { hours: number; count: number }> = {}
 
-    for (const call of callsWithDuration) {
+    for (const call of calls) {
       const topic = call.topic?.trim() || 'Без темы'
       if (!subjectMap[topic]) subjectMap[topic] = { hours: 0, count: 0 }
       subjectMap[topic].hours += call.durationHours
@@ -148,7 +130,7 @@ export async function GET(
       .sort((a, b) => b.hours - a.hours)
 
     // ── Recent calls ────────────────────────────────────────────────────────
-    const recentCalls = callsWithDuration.slice(0, 40).map((c) => ({
+    const recentCalls = calls.slice(0, 40).map((c) => ({
       id: c.id,
       name: c.name,
       topic: c.topic ?? null,
@@ -177,7 +159,7 @@ export async function GET(
     studentsInfo.forEach((s) => { studentInfoMap[s.id] = { name: s.name, avatarUrl: s.avatarUrl } })
 
     const eightWeeksAgo = new Date(now.getTime() - 56 * 24 * 60 * 60 * 1000)
-    const calendarLessons = callsWithDuration
+    const calendarLessons = calls
       .filter((c) => c.createdAt >= eightWeeksAgo)
       .map((c) => {
         const sp = c.participants.find((p) => p.userRole === 'STUDENT')

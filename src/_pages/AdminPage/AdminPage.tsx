@@ -2434,6 +2434,7 @@ function UsersTab() {
 // ─── Stats tab ────────────────────────────────────────────
 
 interface StatsData {
+  video: {solo:number;short:number;trialMinutes:number;count:number;minutes:number;teachers:number;students:number;unknown:number}
   users: {
     totalStudents: number; totalTeachers: number
     newStudentsWeek: number; newTeachersWeek: number
@@ -2495,10 +2496,22 @@ function StatsTab() {
     )
   }
 
-  const { users, content, complaints, promos, recentTransactions } = data
+  const { users, content, complaints, promos, recentTransactions, video } = data
+  const minutes = (m:number) => Math.floor(m/60)+' ч '+m%60+' мин'
+
 
   return (
     <div className={styles.tab_content}>
+      <section className={styles.stats_section}>
+        <h2 className={styles.stats_section_title}>Видеозвонки · за всё время</h2>
+        <div className={styles.stats_grid}>
+          <StatCard title="Пробные звонки" value={video.solo + video.short} sub={video.solo+' без ученика · '+video.short+' короче 5 минут'} />
+          <StatCard title="Время преподавателей на пробах" value={minutes(video.trialMinutes)} />
+          <StatCard title="Проведённые занятия" value={video.count} sub={video.teachers+' преподавателей · '+video.students+' учеников'} />
+          <StatCard title="Время вместе на занятиях" value={minutes(video.minutes)} />
+        </div>
+        <small>Занятие засчитывается от 5 минут совместного присутствия. В группе время считается один раз. Внутренние аккаунты и комнаты без подтверждённых подключений исключены. Неполных сессий с данными о входе — {video.unknown}.</small>
+      </section>
       {/* Users section */}
       <div className={styles.stats_section}>
         <p className={styles.stats_section_title}>{t('statsUsers')}</p>
