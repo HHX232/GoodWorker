@@ -1,3 +1,4 @@
+import {adminVideoStats} from '@/shared/lib/videoRoom/getTeacherCallStats'
 import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextResponse } from 'next/server'
@@ -22,7 +23,7 @@ export async function GET() {
     publishedRoadmaps, pendingRoadmaps, blockedRoadmaps,
     pendingComplaints, totalComplaints,
     totalPromos, activePromos,
-    recentTransactions,
+    video, recentTransactions,
   ] = await Promise.all([
     prisma.student.count(),
     prisma.teacher.count({where: listedTeacher}),
@@ -46,6 +47,7 @@ export async function GET() {
     prisma.complaint.count(),
     prisma.promoCode.count(),
     prisma.promoCode.count({ where: { isActive: true } }),
+    adminVideoStats(),
     prisma.vipTransaction.findMany({
       where: { OR: [{ teacherId: null }, { teacher: listedTeacher }] },
       take: 8,
@@ -60,6 +62,7 @@ export async function GET() {
   ])
 
   return NextResponse.json({
+    video,
     users: { totalStudents, totalTeachers, newStudentsWeek, newTeachersWeek, newStudentsMonth, newTeachersMonth, vipStudents, vipTeachers, bannedStudents: bannedStudents as number, bannedTeachers: bannedTeachers as number },
     content: { totalPosts, totalRoadmaps, publishedPosts, pendingPosts: pendingPosts as number, blockedPosts: blockedPosts as number, publishedRoadmaps, pendingRoadmaps: pendingRoadmaps as number, blockedRoadmaps: blockedRoadmaps as number },
     complaints: { pending: pendingComplaints, total: totalComplaints },

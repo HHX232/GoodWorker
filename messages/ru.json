@@ -1023,7 +1023,7 @@
     "expVerified": "Подтверждено",
     "subjectsLabel": "Предметы",
     "aboutLabel": "О преподавателе",
-    "hoursLabel": "{count} проведённых занятий",
+    "hoursLabel": "{count, plural, one {# проведённое занятие} few {# проведённых занятия} other {# проведённых занятий}}",
     "roadmapsLabel": "Курсы и материалы",
     "services": {
       "individual": {

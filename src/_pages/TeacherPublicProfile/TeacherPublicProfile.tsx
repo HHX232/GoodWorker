@@ -78,7 +78,6 @@ export function TeacherPublicProfile({
           studentCount={studentCount}
           postCount={postCount}
           callCount={callCount}
-          totalHours={totalHours}
           categories={categories}
           locale={locale}
           bio={bio}
