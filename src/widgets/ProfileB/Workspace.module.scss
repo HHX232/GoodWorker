@@ -451,18 +451,26 @@
 .teaching > details {
   grid-column: 1/-1;
 }
-.teaching summary {
+.teaching details > summary {
+  border-radius: 9px;
   color: var(--pb-deep);
   font-weight: 600;
-  padding: 9px 12px;
+  padding: 12px 16px;
   font-size: 15px;
 }
-.teaching > details > summary {
-  padding-left: 0;
+.teaching details > summary:is(:hover, :focus-visible),
+.teaching textarea:is(:hover, :focus) {
+  background: var(--pb-wash);
 }
 .teaching textarea {
+  padding: 12px 16px;
   resize: vertical;
   min-height: 96px;
+}
+@media (max-width: 780px) {
+  .teaching details > summary, .teaching textarea {
+    padding: 10px 12px;
+  }
 }
 .sheet {
   position: fixed;
