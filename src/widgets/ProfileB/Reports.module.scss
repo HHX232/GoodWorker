@@ -1,0 +1,18 @@
+.links {
+  display: flex;
+  gap: 4px 24px;
+  flex-wrap: wrap;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    font-size: 15px;
+    color: var(--pb-deep);
+    font-weight: 600;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

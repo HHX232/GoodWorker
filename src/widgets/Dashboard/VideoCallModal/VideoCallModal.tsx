@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
+import { StudentAvatar } from '@/widgets/ProfileB/StudentAvatar'
+import { useCallLabels } from './copy'
 import styles from './VideoCallModal.module.scss'
 
 interface MyStudent {
@@ -18,14 +20,19 @@ interface Props {
   defaultName: string
   onClose: () => void
   isStudent?: boolean
+  initialStudentId?: string
+  initialStudentIds?: string[]
+  initialTopic?: string
 }
 
 type Step = 'name' | 'details'
 type AccessType = 'ALL' | 'MY_STUDENTS' | 'SELECTED'
 
-export function VideoCallModal({ defaultName, onClose, isStudent = false }: Props) {
+export function VideoCallModal({ defaultName, onClose, isStudent = false, initialStudentId, initialStudentIds, initialTopic }: Props) {
   const t = useTranslations('dashboard.videoCallModal')
   const router = useRouter()
+  const label = useCallLabels()
+  const [roster] = useState(() => new Set(isStudent ? [] : [...(initialStudentIds ?? []), ...(initialStudentId ? [initialStudentId] : [])]))
 
   const ACCESS_LABELS: Record<AccessType, string> = {
     ALL: t('accessAll'),
@@ -45,7 +52,8 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
   const [isEnded, setIsEnded] = useState(false)
   const [topic, setTopic] = useState('')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
-  const [accessType, setAccessType] = useState<AccessType>('ALL')
+  const [accessType, setAccessType] = useState<AccessType>(roster.size ? 'SELECTED' : 'ALL')
+  const [missing, setMissing] = useState(false)
   const [myStudents, setMyStudents] = useState<MyStudent[]>([])
   const [checkedStudents, setCheckedStudents] = useState<Set<string>>(new Set())
   const [extraEmails, setExtraEmails] = useState('')
@@ -54,22 +62,28 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
 
   const inputRef = useRef<HTMLInputElement>(null)
 
+  useEffect(() => { inputRef.current?.focus() }, [step])
   useEffect(() => {
-    inputRef.current?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
   useEffect(() => {
-    if (step !== 'details') return
-    if (myStudents.length === 0) {
-      fetch('/api/call/my-students')
-        .then(r => r.json())
-        .then(d => { if (Array.isArray(d.students)) setMyStudents(d.students) })
-        .catch(() => {})
-    }
-  }, [step, myStudents.length])
+    if (step !== 'details' || isStudent || myStudents.length) return
+    const controller = new AbortController()
+    fetch('/api/call/my-students', {signal: controller.signal})
+      .then(r => r.json())
+      .then(({students}: {students: MyStudent[]}) => {
+        if (!Array.isArray(students) || controller.signal.aborted) return
+        const invited = students.filter(s => roster.has(s.id))
+        setMissing(invited.length !== roster.size)
+        setCheckedStudents(new Set(invited.map(s => s.email)))
+        setMyStudents([...invited, ...students.filter(s => !roster.has(s.id))])
+      })
+      .catch(() => { if (!controller.signal.aborted) setStep2Error(t('errorConnection')) })
+    return () => controller.abort()
+  }, [step, myStudents.length, isStudent, roster, t])
 
   const toggleStudent = (email: string) => {
     setCheckedStudents(prev => {
@@ -89,6 +103,7 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
     try {
       const res = await fetch(`/api/call/rooms?name=${encodeURIComponent(name)}`)
       const data = await res.json()
+      if (!res.ok) throw new Error('Room unavailable')
       if (data.status === 'active') {
         if (data.hasAccess) {
           router.push(`/call/${data.id}`)
@@ -97,10 +112,10 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
         }
       } else if (data.status === 'ended') {
         setIsEnded(true)
-        setTopic(name)
+        setTopic(initialTopic || name)
         setStep('details')
       } else {
-        setTopic(name)
+        setTopic(initialTopic || name)
         setIsEnded(false)
         setStep('details')
       }
@@ -113,7 +128,6 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
-    setCreating(true)
     setStep2Error(null)
     const typedEmails = extraEmails
       .split(/[\n,;]+/)
@@ -122,6 +136,11 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
     const allEmails = accessType === 'SELECTED'
       ? [...Array.from(checkedStudents), ...typedEmails]
       : []
+    if (accessType === 'SELECTED' && !allEmails.length) {
+      setStep2Error(label('required'))
+      return
+    }
+    setCreating(true)
     const tid = toast.loading(t('creating'))
     try {
       const res = await fetch('/api/call/rooms', {
@@ -154,8 +173,8 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
 
   return (
     <div className={styles.overlay} onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className={styles.modal}>
-        <button className={styles.closeBtn} onClick={onClose} aria-label="Закрыть">
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-label={label('title')}>
+        <button className={styles.closeBtn} onClick={onClose} aria-label={label('close')}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -171,21 +190,21 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
         {/* ── Step 1 ── */}
         {step === 'name' && (
           <>
-            <h2 className={styles.title}>Видеозвонок</h2>
-            <p className={styles.subtitle}>Введите название комнаты, чтобы войти или создать</p>
+            <h2 className={styles.title}>{label('title')}</h2>
+            <p className={styles.subtitle}>{label('hint')}</p>
             <form onSubmit={handleCheck} className={styles.form}>
               <input
                 ref={inputRef}
                 className={styles.input}
                 type="text"
-                placeholder="Название комнаты"
+                aria-label={label('name')} placeholder={label('name')}
                 value={roomName}
                 onChange={e => { setRoomName(e.target.value); setStep1Error(null) }}
                 disabled={checking}
               />
               {step1Error && <p className={styles.error}>{step1Error}</p>}
               <button type="submit" className={styles.submitBtn} disabled={checking || !roomName.trim()}>
-                {checking ? 'Проверка...' : 'Продолжить'}
+                {label(checking ? 'checking' : 'continue')}
               </button>
             </form>
           </>
@@ -194,41 +213,40 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
         {/* ── Step 2 ── */}
         {step === 'details' && (
           <>
-            <h2 className={styles.title}>{isEnded ? 'Создать новую комнату' : 'Настройки комнаты'}</h2>
+            <h2 className={styles.title}>{label(isEnded ? 'new' : 'settings')}</h2>
             <p className={styles.subtitle}>
-              {isEnded
-                ? `Комната «${roomName}» завершена — создайте новую`
-                : `Новая комната «${roomName}»`}
+              {label(isEnded ? 'ended':'room')} «{roomName}»
             </p>
             <form onSubmit={handleCreate} className={styles.form}>
               <button type="button" className={styles.backBtn} onClick={() => { setStep('name'); setStep2Error(null) }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
-                Назад
+                {label('back')}
               </button>
 
               <div className={styles.divider} />
 
-              <span className={styles.fieldLabel}>Тема встречи</span>
+              <span className={styles.fieldLabel}>{label('topic')}</span>
               <input
                 className={styles.input}
                 type="text"
-                placeholder="О чём встреча?"
+                aria-label={label('topic')} placeholder={label('placeholder')}
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
                 disabled={creating}
               />
 
-              <span className={styles.fieldLabel}>Предмет</span>
+              <span className={styles.fieldLabel}>{label('subject')}</span>
               <CategorySelect
+                placeholder={label('subject')}
                 value={categoryIds}
                 onChange={setCategoryIds}
                 canSelectMany={false}
                 maxLevel={2}
               />
 
-              <span className={styles.fieldLabel}>Доступ</span>
+              <span className={styles.fieldLabel}>{label('access')}</span>
               <div className={styles.accessRow}>
                 {availableAccessTypes.map(type => (
                   <button
@@ -245,9 +263,10 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
 
               {accessType === 'SELECTED' && (
                 <div className={styles.selectedPanel}>
+                  {missing && <p className={styles.error}>{label('missing')}</p>}
                   {myStudents.length > 0 && (
                     <>
-                      <span className={styles.selectedLabel}>Мои ученики</span>
+                      <span className={styles.selectedLabel}>{label('students')}</span>
                       <div className={styles.studentList}>
                         {myStudents.map(s => (
                           <label key={s.id} className={styles.studentRow}>
@@ -258,6 +277,7 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
                               onChange={() => toggleStudent(s.email)}
                               disabled={creating}
                             />
+                            <StudentAvatar name={s.name} avatarUrl={s.avatarUrl} size={28}/>
                             <span className={styles.studentRowName}>{s.name}</span>
                             <span className={styles.studentRowEmail}>{s.email}</span>
                           </label>
@@ -265,8 +285,8 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
                       </div>
                     </>
                   )}
-                  <span className={styles.selectedLabel}>Другие (email через запятую)</span>
-                  <textarea
+                  <span className={styles.selectedLabel}>{label('extra')}</span>
+                  <textarea aria-label={label('extra')}
                     className={styles.textarea}
                     rows={2}
                     placeholder="user@example.com, another@example.com"
@@ -276,7 +296,7 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
                   />
                   {checkedStudents.size > 0 && (
                     <span className={styles.selectedCount}>
-                      Выбрано учеников: {checkedStudents.size}
+                      {label('count')}: {checkedStudents.size}
                     </span>
                   )}
                 </div>
@@ -284,7 +304,7 @@ export function VideoCallModal({ defaultName, onClose, isStudent = false }: Prop
 
               {step2Error && <p className={styles.error}>{step2Error}</p>}
               <button type="submit" className={styles.submitBtn} disabled={creating}>
-                {creating ? 'Создание...' : 'Создать и войти'}
+                {creating ? t('creating') : label('create')}
               </button>
             </form>
           </>

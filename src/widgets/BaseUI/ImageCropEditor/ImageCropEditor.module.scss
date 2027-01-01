@@ -272,3 +272,11 @@
     font-size: 14px;
   }
 }
+
+.canvas{touch-action:none;max-width:100%;height:auto;}
+.header{flex-wrap:wrap;gap:8px;small{color:#56526a}}
+@media(max-width:600px){
+  .overlay{padding:10px}
+  .modal{width:100%}
+  .header{padding:14px;small{order:3;flex-basis:100%}}
+}

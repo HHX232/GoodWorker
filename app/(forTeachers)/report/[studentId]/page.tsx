@@ -17,5 +17,5 @@ export default async function ReportPage({ params }: { params: Promise<{ student
   if (!session) redirect('/login')
   const role = (session.user as { role: string }).role
   if (role !== 'TEACHER' && role !== 'ADMIN') redirect('/')
-  return <StudentReportPage studentId={studentId} />
+  return <StudentReportPage studentId={studentId} teacherId={session.user.id} />
 }

@@ -3,6 +3,7 @@
 import { sendSiteActivity } from '@/shared/lib/sendSiteActivity'
 import { reachGoal } from '@/shared/lib/analytics'
 
+import { Storefront, type Audience } from '@/widgets/ProfileB/Storefront'
 import { DashboardCenter } from '@/widgets/Dashboard/DashboardCenter/DashboardCenter'
 import { PublicReviewsSidebar } from '@/widgets/Dashboard/PublicReviewsSidebar/PublicReviewsSidebar'
 import { PublicTeacherPanel } from '@/widgets/Dashboard/PublicTeacherPanel/PublicTeacherPanel'
@@ -23,6 +24,7 @@ interface Category {
 }
 
 interface Props {
+  storefront?: Audience
   teacherId: string
   name: string
   avatarUrl: string | null
@@ -43,17 +45,17 @@ interface Props {
 }
 
 export function TeacherPublicProfile({
-  teacherId, name, avatarUrl, isVip, createdAt,
+  storefront, teacherId, name, avatarUrl, isVip, createdAt,
   studentCount, postCount, callCount, totalHours, categories, locale,
   bio, coverPhotoUrl, socialLinks, experiences, serviceLabels, identityConfirmed,
 }: Props) {
   const lastViewed = useRef<string | null>(null)
   useEffect(() => {
-    if (lastViewed.current === teacherId) return
+    if (storefront?.viewerId === teacherId || lastViewed.current === teacherId) return
     lastViewed.current = teacherId
     sendSiteActivity('tutor_view')
     reachGoal('gw_tutor_profile')
-  }, [teacherId])
+  }, [teacherId, storefront?.viewerId])
 
   useEffect(() => {
     const header = document.querySelector('header') as HTMLElement | null
@@ -64,12 +66,7 @@ export function TeacherPublicProfile({
   const [chessBook, setChessBook] = useState<(() => void) | null>(null)
   const onChessBooking = useCallback((book: (() => void) | null) => setChessBook(() => book), [])
 
-  return (
-    <div className={styles.wrapper}>
-      <ProfileSubNav />
-      <div className={styles.dashboard}>
-        <PublicReviewsSidebar teacherId={teacherId} />
-        <DashboardCenter statsId={teacherId} studentCount={studentCount} callCount={callCount} totalHours={totalHours} onChessBooking={onChessBooking} />
+  const details = (
         <PublicTeacherPanel
           name={name}
           avatarUrl={avatarUrl}
@@ -89,6 +86,22 @@ export function TeacherPublicProfile({
         >
           {categories.some(c => c.slug === 'chess') && <ChessTutorBlock teacherId={teacherId} onBook={chessBook} />}
         </PublicTeacherPanel>
+  )
+  if (storefront) return (
+    <Storefront key={teacherId} teacherId={teacherId} name={name} avatarUrl={avatarUrl} bio={bio}
+      categories={categories} verified={identityConfirmed} studentCount={studentCount} callCount={callCount}
+      totalHours={totalHours} audience={storefront} onChessBooking={onChessBooking}>
+      {details}
+    </Storefront>
+  )
+
+  return (
+    <div className={styles.wrapper}>
+      <ProfileSubNav />
+      <div className={styles.dashboard}>
+        <PublicReviewsSidebar teacherId={teacherId} />
+        <DashboardCenter statsId={teacherId} studentCount={studentCount} callCount={callCount} totalHours={totalHours} onChessBooking={onChessBooking} />
+        {details}
       </div>
     </div>
   )

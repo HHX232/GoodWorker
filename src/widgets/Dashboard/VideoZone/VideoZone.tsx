@@ -1,5 +1,6 @@
 'use client'
 
+import {CallLauncher} from './CallLauncher'
 import { VideoCallModal } from '@/widgets/Dashboard/VideoCallModal/VideoCallModal'
 import { TranscriptsModal } from '@/widgets/Forms/ProfileEditForm/TranscriptsModal'
 import { useLocale, useTranslations } from 'next-intl'
@@ -18,6 +19,7 @@ interface Room {
 }
 
 interface Props {
+  compact?: boolean
   ownerName?: string
   isStudent?: boolean
 }
@@ -51,7 +53,8 @@ async function probeMediaDevices(): Promise<boolean> {
   return audio || video
 }
 
-export function VideoZone({isStudent = false}: Props) {
+export function VideoZone({isStudent = false, compact = false}: Props) {
+  const [expanded,setExpanded] = useState(false)
   const t = useTranslations('videoZone')
   const locale = useLocale()
   const router = useRouter()
@@ -196,11 +199,12 @@ export function VideoZone({isStudent = false}: Props) {
 
   // Auto-check camera/mic on mount — informational only, never blocks the flow below.
   useEffect(() => {
+    if (compact) return
     setMediaStatus('checking')
     probeMediaDevices().then((ready) => {
       setMediaStatus(ready ? 'ready' : 'denied')
     })
-  }, [])
+  }, [compact])
 
   const handleCheckMedia = async () => {
     setMediaStatus('checking')
@@ -236,8 +240,26 @@ export function VideoZone({isStudent = false}: Props) {
 
   return (
     <>
-      <section className={`${styles.vz} ${styles.vzThreed}`}>
-        {/* ── Left: purple CTA ── */}
+      <section className={compact?styles.compact:`${styles.vz} ${styles.vzThreed}`}>
+        {compact ? (
+          <CallLauncher
+            student={isStudent}
+            create={handleCreateClick}
+            join={handleJoin}
+            code={joinCode}
+            setCode={(value) => {setJoinCode(value); setJoinError('')}}
+            joining={joining}
+            error={joinError}
+            mediaStatus={mediaStatus}
+            checkMedia={handleCheckMedia}
+            active={activeRooms.length}
+            expanded={expanded}
+            toggleHistory={() => {
+              if (!expanded) setActiveTab(activeRooms.length ? 'active' : 'recent')
+              setExpanded(!expanded)
+            }}
+          />
+        ) : (
         <div className={styles.vzCta}>
           {/* 3D canvas overlay */}
           <div ref={canvasRef} className={styles.vzCanvas} />
@@ -335,7 +357,8 @@ export function VideoZone({isStudent = false}: Props) {
           </button>
         </div>
 
-        {/* ── Right: call list ── */}
+        )}
+        {(!compact || expanded) && (
         <div className={styles.vzPanel}>
           <div className={styles.vzTabs}>
             <button
@@ -479,7 +502,7 @@ export function VideoZone({isStudent = false}: Props) {
               ))
             )}
           </div>
-        </div>
+        </div>)}
       </section>
 
       {transcriptRoom && (

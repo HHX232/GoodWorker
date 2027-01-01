@@ -16,7 +16,13 @@
   border-radius: 16px;
   padding: 32px 28px 28px;
   width: 100%;
-  max-width: 400px;
+  max-width: 460px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  @media(max-width: 480px) { padding: 26px 16px 18px; }
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -62,7 +68,7 @@
 
 .subtitle {
   font-size: 12px;
-  color: #999;
+  color: #626076;
   margin: 0 0 6px;
   text-align: center;
   line-height: 1.5;
@@ -110,7 +116,7 @@
 
 .fieldLabel {
   font-size: 11.5px;
-  color: #999;
+  color: #626076;
   font-weight: 500;
   align-self: flex-start;
   margin-bottom: -4px;
@@ -193,7 +199,7 @@
 .backBtn {
   background: none;
   border: none;
-  color: #999;
+  color: #626076;
   font-size: 12.5px;
   cursor: pointer;
   display: flex;
@@ -221,7 +227,7 @@
 
 .selectedLabel {
   font-size: 11px;
-  color: #aaa;
+  color: #626076;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -271,7 +277,10 @@
 
 .studentRowEmail {
   font-size: 11px;
-  color: #bbb;
+  color: #626076;
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -285,25 +294,25 @@
 // ─── Dark theme ───────────────────────────────────────────────────────────────
 :global(html.theme-dark), :global(html.pomodoro-dark) {
   .modal { background: #1e2030; border-color: rgba(255,255,255,0.08); box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
-  .closeBtn { color: rgba(255,255,255,0.3); &:hover { color: #e8eaf0; } }
+  .closeBtn { color: rgba(255,255,255,0.72); &:hover { color: #e8eaf0; } }
   .icon { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); }
   .title { color: #e8eaf0; }
-  .subtitle { color: rgba(255,255,255,0.3); }
-  .input { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #e8eaf0; &::placeholder { color: rgba(255,255,255,0.2); } &:focus { border-color: rgba(255,255,255,0.3); } }
+  .subtitle { color: rgba(255,255,255,0.72); }
+  .input { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #e8eaf0; &::placeholder { color: rgba(255,255,255,0.2); } &:focus { border-color: rgba(255,255,255,0.72); } }
   .select { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #e8eaf0; }
-  .fieldLabel { color: rgba(255,255,255,0.3); }
-  .accessBtn { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); &:hover { border-color: rgba(255,255,255,0.3); color: #e8eaf0; } }
-  .accessBtnActive { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); color: #e8eaf0; }
-  .textarea { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #e8eaf0; &::placeholder { color: rgba(255,255,255,0.2); } &:focus { border-color: rgba(255,255,255,0.3); } }
+  .fieldLabel { color: rgba(255,255,255,0.72); }
+  .accessBtn { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); &:hover { border-color: rgba(255,255,255,0.72); color: #e8eaf0; } }
+  .accessBtnActive { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.72); color: #e8eaf0; }
+  .textarea { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: #e8eaf0; &::placeholder { color: rgba(255,255,255,0.2); } &:focus { border-color: rgba(255,255,255,0.72); } }
   .error { background: rgba(220,38,38,0.1); border-color: rgba(239,68,68,0.2); color: #f87171; }
   .submitBtn { background: rgba(255,255,255,0.1); color: #e8eaf0; border: 1px solid rgba(255,255,255,0.15); &:hover:not(:disabled) { background: rgba(255,255,255,0.18); } }
-  .backBtn { color: rgba(255,255,255,0.3); &:hover { color: #e8eaf0; } }
+  .backBtn { color: rgba(255,255,255,0.72); &:hover { color: #e8eaf0; } }
   .divider { background: rgba(255,255,255,0.07); }
   .selectedLabel { color: rgba(255,255,255,0.2); }
   .studentList { border-color: rgba(255,255,255,0.1); }
   .studentRow { &:hover { background: rgba(255,255,255,0.04); } }
   .checkbox { accent-color: #818cf8; }
   .studentRowName { color: #e8eaf0; }
-  .studentRowEmail { color: rgba(255,255,255,0.25); }
-  .selectedCount { color: rgba(255,255,255,0.3); }
+  .studentRowEmail { color: rgba(255,255,255,0.72); }
+  .selectedCount { color: rgba(255,255,255,0.72); }
 }

@@ -2,6 +2,7 @@
 
 import { CreateServiceModal } from '@/widgets/Dashboard/CreateServiceModal/CreateServiceModal'
 import { ChatBubbleIcon, ChatCloseIcon } from '@/widgets/Chat/icons'
+import { StudentAvatar } from '@/widgets/ProfileB/StudentAvatar'
 import { HomeworkTab } from './HomeworkTab'
 import {getDisplayName} from '@/shared/utils/transliterate'
 import {formatGradeLabel} from '@/shared/lib/formatGrade'
@@ -261,9 +262,10 @@ export function StudentDetailModal({
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.studentInfo}>
+            {student?.avatarUrl ? <StudentAvatar name={displayName} avatarUrl={student.avatarUrl} size={44}/> :
             <div className={styles.avatar} style={{ background: avatarColor, color: avatarTextColor }}>
               {studentInitials}
-            </div>
+            </div>}
             <div>
               <div className={styles.studentNameRow}>
                 <div className={styles.studentName}>{displayName}</div>

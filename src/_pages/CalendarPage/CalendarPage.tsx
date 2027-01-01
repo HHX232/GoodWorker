@@ -33,7 +33,7 @@ import {MonthCalendar} from '@/widgets/Calendar/MonthCalendar/MonthCalendar'
 import {WeekCalendar} from '@/widgets/Calendar/WeekCalendar/WeekCalendar'
 import {useLocale, useTranslations} from 'next-intl'
 import {toast} from 'sonner'
-import {useEffect, useRef, useState, type MouseEvent} from 'react'
+import {useEffect, useMemo, useRef, useState, type MouseEvent} from 'react'
 import styles from './CalendarPage.module.scss'
 
 function menuPosition(event: MouseEvent) {
@@ -103,6 +103,7 @@ export function CalendarPage({ teacherId, isVip = false, linearEnabled = false }
   const [fileDeadlines, setFileDeadlines] = useState<SubmissionStatus[]>([])
   const [deadlineStatus, setDeadlineStatus] = useState<SubmissionStatus | null>(null)
 
+  const openedLesson = useRef<string | null>(null)
   const loadedCalendar = useRef<{events: CalendarEvent[]; tasks: CalendarTask[]} | null>(null)
   useEffect(() => {
     const request = new AbortController()
@@ -115,6 +116,15 @@ export function CalendarPage({ teacherId, isVip = false, linearEnabled = false }
         loadedCalendar.current = {events: d.events, tasks: d.tasks}
         setEvents(d.events)
         setTasks(d.tasks)
+        // Resolve links only against this freshly authorized calendar, never stale Redux events.
+        const lessonId = new URLSearchParams(location.search).get('editEvent')
+        const lesson = lessonId && d.events.find((event: CalendarEvent) => event.id === lessonId)
+        if (lesson && lessonId !== openedLesson.current) {
+          openedLesson.current = lessonId
+          setCurrentDate(new Date(lesson.date + 'T12:00').toISOString())
+          selectEvent(null)
+          openCreateModal({editEventId: lesson.id})
+        }
         if (Array.isArray(d.categoryIds)) setTeacherCategoryIds(d.categoryIds)
         if (Array.isArray(d.paymentDueEventIds)) setPaymentDueEventIds(new Set(d.paymentDueEventIds))
       })
@@ -159,25 +169,35 @@ export function CalendarPage({ teacherId, isVip = false, linearEnabled = false }
       .then(d => { if (Array.isArray(d.deadlines)) setFileDeadlines(d.deadlines) })
       .catch(() => {})
     return () => request.abort()
-  }, [setEvents, setTasks, setStudents, teacherId, locale])
+  }, [setEvents, setTasks, setStudents, teacherId, locale, setCurrentDate, selectEvent, openCreateModal])
 
   const tasks = useTypedSelector(selectTasks)
   const visibleTasks = useTypedSelector(selectVisibleTasks)
 
-  // Save to DB whenever events or tasks change (debounced 1.5s)
+  // A tutor can go straight back to their profile after saving a linked lesson.
+  // Don't discard that explicit save when the normal debounce timer unmounts.
+  const saveLinkedEdit = useRef(false)
   useEffect(() => {
     const loaded = loadedCalendar.current
     if (!loaded || (events === loaded.events && tasks === loaded.tasks)) return
-    const saveTimer = setTimeout(() => {
+    const save = () => {
       fetch(`/api/teacher/calendar?teacherId=${teacherId}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({events, tasks}),
       }).catch(() => {})
-    }, 1500)
+    }
+    if (saveLinkedEdit.current) {
+      saveLinkedEdit.current = false
+      save()
+      return
+    }
+    const saveTimer = setTimeout(save, 1500)
     return () => clearTimeout(saveTimer)
   }, [events, tasks, teacherId])
   const students = useTypedSelector(selectStudents)
+  const studentOptions = useMemo(() => students.map(({id, name, schoolGrade, courseNumber}) =>
+    ({id, name, schoolGrade, courseNumber})), [students])
   const selectedEvent = useTypedSelector(selectSelectedEvent)
   const selectedTask = useTypedSelector(selectSelectedTask)
   const createModal = useTypedSelector(selectCreateModal)
@@ -281,6 +301,7 @@ export function CalendarPage({ teacherId, isVip = false, linearEnabled = false }
 
   const handleSaveEvent = (eventData: Omit<CalendarEvent, 'id'> & {id?: string}) => {
     if (eventData.id) {
+      saveLinkedEdit.current = openedLesson.current === eventData.id
       updateEvent(eventData as CalendarEvent)
     } else {
       addEvent(eventData)
@@ -576,7 +597,7 @@ export function CalendarPage({ teacherId, isVip = false, linearEnabled = false }
         onSave={handleSaveEvent}
         onSaveMany={handleSaveManyEvents}
         teacherServices={teacherServices}
-        teacherStudents={students.map(s => ({ id: s.id, name: s.name, schoolGrade: s.schoolGrade, courseNumber: s.courseNumber }))}
+        teacherStudents={studentOptions}
         teacherCategoryIds={teacherCategoryIds}
         isVip={isVip}
         initialStudentId={createModal.initialStudentId}

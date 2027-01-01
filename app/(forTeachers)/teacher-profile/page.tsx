@@ -1,3 +1,4 @@
+import { profileVariant } from '@/shared/lib/profileVariant'
 import { prisma } from "@/shared/prisma/prisma"
 import { TeacherDashboard } from "@/_pages/TeacherDashboard/TeacherDashboard"
 import { getTeacherCallStats } from "@/shared/lib/videoRoom/getTeacherCallStats"
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 
 interface TeacherProfilePageProps {
-  searchParams: Promise<{ id?: string; createService?: string }>
+  searchParams: Promise<{ id?: string; profileVariant?: string; createService?: string }>
 }
 
 export default async function TeacherProfilePage({ searchParams }: TeacherProfilePageProps) {
@@ -25,7 +26,7 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
   const role = session.user.role as string
   if (role === "STUDENT") redirect("/student-profile")
 
-  const { id: requestedId, createService } = await searchParams
+  const { id: requestedId, createService, profileVariant: preview } = await searchParams
   if (requestedId && requestedId !== session.user.id) redirect(`/users/${requestedId}`)
 
   const id = session.user.id
@@ -43,7 +44,7 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
     avatarUrl: null,
   }
 
-  const [studentCount, { totalCalls: callCount }, todayLessons] = await Promise.all([
+  const [studentCount, { totalCalls: callCount, totalHours }, todayLessons] = await Promise.all([
     prisma.teacherStudent.count({ where: { teacherId: id } }).catch(() => 0),
     getTeacherCallStats(id).catch(() => ({ totalCalls: 0, totalHours: 0 })),
     getTodayLessonsCount(id).catch(() => 0),
@@ -58,6 +59,8 @@ export default async function TeacherProfilePage({ searchParams }: TeacherProfil
   return (
     <TeacherDashboard
       initialData={teacherData}
+      variant={profileVariant(id,preview)}
+      totalHours={totalHours}
       statsId={id}
       studentCount={studentCount}
       callCount={callCount}

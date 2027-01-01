@@ -1,8 +1,9 @@
 import {FC, useState, useRef, useEffect, useCallback} from 'react'
 import styles from './ImageCropEditor.module.scss'
-import {useTranslations} from 'next-intl'
+import {useCopy} from '@/widgets/ProfileB/copy'
 
 interface ImageCropEditorProps {
+  hint?: string
   imageUrl: string
   isOpen: boolean
   onClose: () => void
@@ -13,6 +14,7 @@ interface ImageCropEditorProps {
 }
 
 const ImageCropEditor: FC<ImageCropEditorProps> = ({
+  hint,
   imageUrl,
   isOpen,
   onClose,
@@ -21,7 +23,7 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
   cropSize = 300,
   aspectRatio = 1
 }) => {
-  const t = useTranslations('cropEditor')
+  const t = useCopy()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [image, setImage] = useState<HTMLImageElement | null>(null)
@@ -31,6 +33,15 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
   const [dragStart, setDragStart] = useState({x: 0, y: 0})
   const [imageLoaded, setImageLoaded] = useState(false)
   const [canvasSize, setCanvasSize] = useState({width: 600, height: 600})
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleClose = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleClose)
+    return () => window.removeEventListener('keydown', handleClose)
+  }, [isOpen, onClose])
 
   // Динамический расчет размера canvas на основе viewport
   useEffect(() => {
@@ -170,20 +181,21 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
     drawCanvas()
   }, [drawCanvas])
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleMouseDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
     setIsDragging(true)
     setDragStart({
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
+      x: e.clientX * e.currentTarget.width / e.currentTarget.clientWidth - position.x,
+      y: e.clientY * e.currentTarget.height / e.currentTarget.clientHeight - position.y
     })
   }
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleMouseMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDragging) return
 
     setPosition({
-      x: e.clientX - dragStart.x,
-      y: e.clientY - dragStart.y
+      x: e.clientX * e.currentTarget.width / e.currentTarget.clientWidth - dragStart.x,
+      y: e.clientY * e.currentTarget.height / e.currentTarget.clientHeight - dragStart.y
     })
   }
 
@@ -280,7 +292,7 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
     <div className={styles.overlay}>
       <div className={styles.modal}>
         <div className={styles.header}>
-          <h2 className={styles.title}>Редактировать изображение</h2>
+          <h2 className={styles.title}>{t('crop')}</h2>{hint && <small>{hint}</small>}
           <button className={styles.closeButton} onClick={onClose}>
             <svg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>
               <path d='M18 6L6 18M6 6L18 18' stroke='currentColor' strokeWidth='2' strokeLinecap='square' />
@@ -294,10 +306,10 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
             width={canvasSize.width}
             height={canvasSize.height}
             className={styles.canvas}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
+            onPointerDown={handleMouseDown}
+            onPointerMove={handleMouseMove}
+            onPointerUp={handleMouseUp}
+            onPointerCancel={handleMouseUp}
             onWheel={handleWheel}
           />
         </div>
@@ -318,7 +330,7 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
           </div>
 
           <button className={styles.resetButton} onClick={handleReset}>
-            {t('sbros')}
+            {t('reset')}
           </button>
         </div>
 
@@ -327,7 +339,7 @@ const ImageCropEditor: FC<ImageCropEditorProps> = ({
             {t('cancel')}
           </button>
           <button className={styles.saveButton} onClick={handleSave}>
-            {t('submit')}
+            {t('save')}
           </button>
         </div>
       </div>

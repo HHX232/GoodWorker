@@ -1,5 +1,7 @@
 'use client'
 
+import { covers, offerCopy, placeholder } from '@/widgets/ProfileB/offerCopy'
+import { OfferCard } from '@/widgets/ProfileB/OfferCard'
 import type { TutorDraft } from '@/shared/lib/tutorDraft'
 import { Sparkles } from 'lucide-react'
 import { CategorySelect } from '@/shared/ui/inputs/CategorySelect/CategorySelect'
@@ -20,6 +22,7 @@ interface CategoryOption {
 }
 
 interface EditServiceData {
+  description?: string | null
   id: string
   title: string
   photoUrl: string | null
@@ -29,10 +32,13 @@ interface EditServiceData {
   isGroup: boolean
   price: number
   currency?: string
-  category?: { translations: { langCode: string; name: string }[] } | null
+  category?: { id?: string; translations: { langCode: string; name: string }[] } | null
 }
 
 interface Props {
+  variantB?: boolean
+  startImport?: boolean
+  startPromo?: boolean
   open: boolean
   onClose: () => void
   teacherId: string
@@ -109,14 +115,18 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
   )
 }
 
-export function CreateServiceModal({ open, onClose, teacherId, onCreated, initialStudentId, initialIsPersonal, editService, tutorDraft }: Props) {
+export function CreateServiceModal({ open, variantB, startImport, startPromo, onClose, teacherId, onCreated, initialStudentId, initialIsPersonal, editService, tutorDraft }: Props) {
   const locale = useLocale()
   const t = useTranslations('dashboard.createService')
+  const label = offerCopy(locale)
+  const dashboard = useTranslations('dashboard')
+  const promoInput = useRef<HTMLInputElement>(null)
+  const [illustration, setIllustration] = useState(() => editService ? placeholder(editService.id) : covers[Math.floor(Math.random() * covers.length)])
   const defaultCurrency = LOCALE_DEFAULT_CURRENCY[locale] ?? 'BYN'
   const isEditing = !!editService
 
   const serviceImport = useTranslations('serviceImport')
-  const [importSource, setImportSource] = useState<'kufar' | 'ai' | null>(null)
+  const [importSource, setImportSource] = useState<'kufar' | 'ai' | null>(startImport ? 'kufar' : null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
@@ -126,7 +136,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const [timeTo, setTimeTo] = useState('21:00')
   const [isGroup, setIsGroup] = useState(false)
   const [price, setPrice] = useState('')
-  const [promoOpen, setPromoOpen] = useState(false)
+  const [promoOpen, setPromoOpen] = useState(!!startPromo)
   const [promoCode, setPromoCode] = useState('')
   const [promoDiscount, setPromoDiscount] = useState('')
   const [promoLimit, setPromoLimit] = useState('')
@@ -149,6 +159,10 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
 
   const [photoBusy, setPhotoBusy] = useState(false)
 
+  const image = photoUrl || (variantB ? illustration : null)
+  useEffect(() => {
+    if (open && startPromo) promoInput.current?.focus()
+  }, [open, startPromo])
   // Body scroll lock
   useEffect(() => {
     if (open) {
@@ -201,15 +215,16 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
       setCurrency(defaultCurrency)
     } else if (editService) {
       setTitle(editService.title)
-      setDescription('')
-      setPhotoUrl(editService.photoUrl)
+      setDescription(editService.description ?? '')
+      if (variantB && editService.photoUrl && covers.includes(editService.photoUrl)) setIllustration(editService.photoUrl)
+      else setPhotoUrl(editService.photoUrl)
       setDuration(editService.duration)
       setTimeFrom(editService.timeFrom)
       setTimeTo(editService.timeTo)
       setIsGroup(editService.isGroup)
       setPrice(String(editService.price))
       setCurrency(editService.currency ?? defaultCurrency)
-      const catId = editService.category?.translations?.[0] ? undefined : undefined
+      const catId = editService.category?.id
       if (catId) setCategoryIds([catId])
     } else if (initialIsPersonal) {
       setIsPersonal(true)
@@ -234,6 +249,9 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
     e.preventDefault()
     if (photoBusy || waitingForCategory) return
     if (!title.trim()) { setError(t('errorTitle')); return }
+    if (variantB && timeTo <= timeFrom) { setError(label('invalidTime')); return }
+    if (isPersonal && !personalStudentId) { setError(t('selectStudent')); return }
+    if (promoOpen && (promoCode || promoDiscount) && (!promoCode.trim() || !(Number(promoDiscount) >= 1 && Number(promoDiscount) <= 100))) { setError(label('promoError')); return }
     if (!price || Number(price) <= 0) { setError(t('errorPrice')); return }
 
     setSubmitting(true)
@@ -242,9 +260,9 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
     try {
       const body: Record<string, unknown> = {
         title: title.trim(),
-        description: description.trim() || undefined,
-        photoUrl,
-        categoryId: categoryIds[0] || undefined,
+        description: description.trim() || (variantB ? null : undefined),
+        photoUrl: image,
+        categoryId: categoryIds[0] || (variantB ? null : undefined),
         duration,
         timeFrom,
         timeTo,
@@ -266,17 +284,17 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
       }
       const res = await fetch(isEditing ? `/api/services/${editService!.id}` : '/api/services', {
         method: isEditing ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Expected-Teacher': teacherId },
         body: JSON.stringify(body),
       })
       const data = await res.json()
       if (!res.ok) {
-        const msg = data.error ?? t('errorCreate')
+        const msg = data.error === 'promoExists' ? label('promoExists') : (data.error ?? t('errorCreate'))
         setError(msg)
         toast.error(msg, { id: tid })
         return
       }
-      toast.success(t('created'), { id: tid })
+      toast.success(isEditing ? dashboard('saveSuccessShort') : t('created'), { id: tid })
       onCreated(data.service)
       onClose()
     } catch {
@@ -296,12 +314,12 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
   const selectedCategory = categories.find(c => c.id === categoryIds[0]) ?? null
 
   return (
-    <div className={styles.overlay} onClick={importSource ? undefined : onClose}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+    <div className={styles.overlay} onClick={importSource || submitting || photoBusy ? undefined : onClose}>
+      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="create-service-title" onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className={styles.header}>
-          <h2 className={styles.heading}>{t('heading')}</h2>
+          <h2 className={styles.heading} id="create-service-title">{variantB ? label(isEditing ? 'edit' : 'add') : t('heading')}</h2>
           <button className={styles.closeBtn} onClick={onClose} aria-label={t('close')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -329,6 +347,16 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
 
             <div className={styles.field}>
               <span className={styles.label}>{t('photoLabel')}</span>
+              {variantB && <>
+                <small className={styles.sampleHint}>{label('gallery')}</small>
+                <div className={styles.samples}>
+                  {covers.map((src,i) => <button key={src} type="button" disabled={photoBusy || submitting}
+                    aria-pressed={src === image} aria-label={label('cover') + ' ' + (i + 1)}
+                    onClick={()=>{setPhotoUrl(null); setIllustration(src)}}>
+                    <img alt="" src={src}/>
+                  </button>)}
+                </div>
+              </>}
               <ServicePhotoPicker value={photoUrl} onChange={setPhotoUrl} disabled={submitting} onBusy={setPhotoBusy} />
             </div>
 
@@ -418,13 +446,14 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
                 <input
                   className={styles.input}
                   type="number"
-                  min={0}
-                  step={1}
+                  min={0.01}
+                  step={0.01}
                   value={price}
                   onChange={e => setPrice(e.target.value)}
                   placeholder="0"
                 />
                 <select
+                  aria-label={serviceImport('currency')}
                   className={styles.currencySelect}
                   value={currency}
                   onChange={e => setCurrency(e.target.value)}
@@ -438,7 +467,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
             </div>
 
             {/* Personal service */}
-            <div className={styles.personalSection}>
+            {!isEditing && <div className={styles.personalSection}>
               <label className={styles.personalToggle}>
                 <input
                   type="checkbox"
@@ -465,6 +494,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
                   ) : (
                     <select
                       className={styles.input}
+                      aria-label={t('selectStudent')}
                       value={personalStudentId}
                       onChange={e => setPersonalStudentId(e.target.value)}
                     >
@@ -476,7 +506,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
                   )}
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* Promo code */}
             <div className={styles.promoSection}>
@@ -495,6 +525,7 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
                         <input
                           className={styles.input}
                           type="text"
+                          ref={promoInput}
                           value={promoCode}
                           onChange={e => setPromoCode(e.target.value.toUpperCase())}
                           placeholder="SUMMER20"
@@ -532,13 +563,15 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
               )}
             </div>
 
-            {error && <div className={styles.error}>{error}</div>}
+
           </form>
 
           {/* ── RIGHT: Live preview ── */}
           <div className={styles.preview}>
             <div className={styles.previewLabel}>{t('preview')}</div>
             <div className={styles.previewCard}>
+              {variantB ? <OfferCard owner service={{id:'preview', title:title || t('previewTitle'), photoUrl:image,
+                description, duration, timeFrom, timeTo, isGroup, price:Number(price) || 0, currency, category:selectedCategory}} /> :
               <ServiceCard
                 id="preview"
                 title={title || t('previewTitle')}
@@ -550,16 +583,18 @@ export function CreateServiceModal({ open, onClose, teacherId, onCreated, initia
                 price={Number(price) || 0}
                 category={selectedCategory ?? null}
                 locale={locale}
-              />
+                currency={currency}
+              />}
             </div>
           </div>
         </div>
 
         {/* Footer */}
+        {error && <div className={styles.error} role="alert">{error}</div>}
         <div className={styles.footer}>
           <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={submitting}>{t('cancel')}</button>
           <button type="submit" form="service-form" className={styles.submitBtn} disabled={submitting || photoBusy || waitingForCategory}>
-            {submitting ? t('saving') : isEditing ? t('save') : t('create')}
+            {submitting ? t('saving') : isEditing ? t('save') : variantB ? label('add') : t('create')}
           </button>
         </div>
       </div>

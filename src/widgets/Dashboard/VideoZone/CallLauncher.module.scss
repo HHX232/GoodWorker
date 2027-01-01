@@ -1,0 +1,237 @@
+.launcher {
+  container-type: inline-size;
+  h2 {
+    color: inherit;
+    font-size: 23px;
+    font-weight: 750;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  p {
+    color: var(--pb-sub);
+    font-size: 15px;
+    margin: 4px 0 0;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  button,
+  input {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    background: var(--pb-bg);
+    color: var(--pb-ink);
+    padding: 10px 15px;
+    border: 1px solid var(--pb-line);
+    border-radius: 10px;
+    font: inherit;
+    min-width: 0;
+  }
+  input {
+    width: 100%;
+    flex: 1;
+  }
+  input::placeholder {
+    color: var(--pb-sub);
+  }
+  button {
+    font-size: 15px;
+    font-weight: 650;
+  }
+  button:not(:disabled):hover {
+    border-color: var(--pb-deep);
+  }
+  .create,
+  .join button {
+    background: var(--pb-brand);
+    color: #fff;
+    border-color: transparent;
+  }
+  .create:hover,
+  .join button:not(:disabled):hover {
+    background: #4027b7;
+  }
+  button[aria-expanded='true'] svg:last-child {
+    transform: rotate(180deg);
+  }
+  header,
+  .strip,
+  .actions,
+  .tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header {
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+}
+
+.tools {
+  gap: 4px 20px;
+  button {
+    font-size: 14px;
+    background: none;
+    border: 0;
+    color: var(--pb-deep);
+    padding: 6px 0;
+    min-height: 36px;
+  }
+  button:not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  b {
+    color: var(--pb-ink);
+  }
+}
+
+.strip {
+  > div:first-child {
+    flex: 1 1 270px;
+  }
+  .tools {
+    margin-top: 3px;
+  }
+}
+
+.banner {
+  position: relative;
+  border-radius: 17px;
+  padding: 22px 26px;
+  background-color: var(--pb-soft);
+  background-image:
+    linear-gradient(to right, var(--pb-soft) 46%, transparent), linear-gradient(#8858e716 1px, transparent 1px),
+    linear-gradient(to right, #8858e716 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    22px 22px,
+    22px 22px;
+  .actions {
+    margin-top: 16px;
+  }
+  .byName {
+    color: var(--pb-deep);
+    background: var(--pb-bg);
+    border-color: transparent;
+  }
+  & + .tools {
+    margin-top: 6px;
+  }
+}
+.sketch {
+  position: absolute;
+  width: 25%;
+  max-width: 248px;
+  max-height: 92%;
+  inset: 0 3% 0 auto;
+  margin: auto;
+  display: none;
+}
+@container (min-width:780px) {
+  .sketch {
+    display: block;
+  }
+  .banner {
+    padding-right: 30%;
+  }
+}
+
+.join {
+  display: grid;
+  gap: 6px;
+  > div {
+    display: flex;
+    gap: 8px;
+  }
+  label {
+    font-size: 15px;
+    font-weight: 650;
+  }
+  p {
+    color: var(--pb-deep);
+  }
+}
+.strip + .join,
+.tools + .join {
+  max-width: 530px;
+  margin-top: 12px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  border: 1px solid var(--pb-line);
+  border-radius: 16px;
+  align-items: stretch;
+  > * {
+    padding: 18px 22px;
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  > div {
+    background: var(--pb-wash);
+    border-radius: 16px 0 0 16px;
+  }
+  .create {
+    justify-self: start;
+  }
+}
+@container (max-width:720px) {
+  .split {
+    grid-template-columns: 1fr;
+    > div {
+      border-radius: 16px 16px 0 0;
+    }
+  }
+  .strip > div:first-child {
+    flex-basis: 100%;
+  }
+}
+@container (max-width:520px) {
+  .actions {
+    width: 100%;
+    button {
+      flex: auto;
+    }
+  }
+  .tools {
+    gap: 0 16px;
+  }
+  .split > *,
+  .banner {
+    padding: 16px;
+  }
+  .split .create {
+    width: 100%;
+  }
+  .join > div {
+    flex-wrap: wrap;
+  }
+  .join input {
+    flex: 1 1 165px;
+    padding-inline: 10px;
+  }
+  .join button {
+    flex: auto;
+  }
+}
+@container (max-width:779px) {
+  .sketch {
+    display: block;
+    width: 78px;
+    top: 10px;
+    right: 12px;
+    bottom: auto;
+  }
+  .banner > div:first-child {
+    padding-right: 80px;
+  }
+}

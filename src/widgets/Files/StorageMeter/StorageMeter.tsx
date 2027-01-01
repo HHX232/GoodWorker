@@ -21,7 +21,7 @@ export function StorageMeter({ usage }: { usage: UsageResponse }) {
   const overBytes = Math.max(0, usedBytes - quotaBytes)
   // Over the limit the bar rescales to the total, so the free part and the
   // paid part are both visible and the quota mark sits where 7 GB is.
-  const scale = over ? usedBytes : quotaBytes
+  const scale = Math.max(usedBytes, quotaBytes, 1)
   const freePct = (Math.min(usedBytes, quotaBytes) / scale) * 100
   const overPct = (overBytes / scale) * 100
   const quotaPct = (quotaBytes / scale) * 100

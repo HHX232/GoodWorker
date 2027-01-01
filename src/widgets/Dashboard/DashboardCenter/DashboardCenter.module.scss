@@ -351,3 +351,5 @@
     &:disabled { opacity: .7; cursor: wait; }
   }
 }
+
+.materials { min-width: 0; .tabs { flex-wrap: wrap; height: auto; } }

@@ -44,7 +44,6 @@ function formatLocalDate(date: Date, intlLocale: string): string {
 
 const START_HOUR = 8
 const END_HOUR = 20
-const TOTAL_HOURS = END_HOUR - START_HOUR
 const HOUR_HEIGHT = 72
 const HOUR_HEIGHT_EMPTY = 38
 const COL_FLEX_BUSY = 2
@@ -87,17 +86,23 @@ function buildHourMap(weekLessons: Lesson[], weekDays: Date[]) {
     for (let h = s; h < e; h++) occupiedHours.add(h)
   }
 
+  // Include early and late lessons without extending an empty week.
+  const start = Math.min(START_HOUR, ...occupiedHours)
+  const end = Math.max(END_HOUR, ...occupiedHours)
+  const hours = Array.from({length: end - start + 1}, (_, i) => start + i)
   const tops: number[] = []
   let acc = 0
-  for (let i = 0; i <= TOTAL_HOURS; i++) {
+  for (const hour of hours) {
     tops.push(acc)
-    acc += occupiedHours.has(START_HOUR + i) ? HOUR_HEIGHT : HOUR_HEIGHT_EMPTY
+    acc += occupiedHours.has(hour) ? HOUR_HEIGHT : HOUR_HEIGHT_EMPTY
   }
 
   function topForMinute(minutes: number) {
     const h = Math.floor(minutes / 60)
     const m = minutes % 60
-    const idx = h - START_HOUR
+    const idx = h - start
+    if (idx >= tops.length) return acc
+    if (idx < 0) return 0
     const slot = occupiedHours.has(h) ? HOUR_HEIGHT : HOUR_HEIGHT_EMPTY
     return tops[idx] + (m / 60) * slot
   }
@@ -107,7 +112,7 @@ function buildHourMap(weekLessons: Lesson[], weekDays: Date[]) {
     return topForMinute(s + duration) - topForMinute(s)
   }
 
-  return {tops, totalHeight: acc, topForMinute, heightForLesson}
+  return {hours, tops, totalHeight: acc, topForMinute, heightForLesson}
 }
 
 function buildColumnFlexes(weekDays: Date[], weekLessons: Lesson[]): number[] {
@@ -204,13 +209,12 @@ export function WeekCalendar({extraClass, lessons: propLessons}: {extraClass?: s
     [allLessons, weekDays]
   )
 
-  const {tops, totalHeight, topForMinute, heightForLesson} = useMemo(
+  const {hours, tops, totalHeight, topForMinute, heightForLesson} = useMemo(
     () => buildHourMap(weekLessons, weekDays),
     [weekLessons, weekDays]
   )
 
   const colFlexes = useMemo(() => buildColumnFlexes(weekDays, weekLessons), [weekDays, weekLessons])
-  const hours = Array.from({length: TOTAL_HOURS + 1}, (_, i) => START_HOUR + i)
 
   return (
     <div className={`${styles.card} ${extraClass ?? ''}`}>
@@ -327,7 +331,7 @@ export function WeekCalendar({extraClass, lessons: propLessons}: {extraClass?: s
             (() => {
               const now = new Date()
               const nowMin = now.getHours() * 60 + now.getMinutes()
-              if (nowMin < START_HOUR * 60 || nowMin > END_HOUR * 60) return null
+              if (nowMin < hours[0] * 60 || nowMin >= (hours[hours.length - 1] + 1) * 60) return null
               return (
                 <div className={styles.now_line} style={{top: topForMinute(nowMin)}}>
                   <div className={styles.now_dot} />

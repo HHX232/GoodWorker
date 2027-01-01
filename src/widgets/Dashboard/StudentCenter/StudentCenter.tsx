@@ -97,6 +97,7 @@ interface ServiceBooking {
 }
 
 interface Props {
+  materialsOnly?: boolean
   teacherCount: number
   callCount: number
   errorCount: number
@@ -160,7 +161,7 @@ const HW_STATUS_COLORS: Record<string, { bg: string; color: string }> = {
 }
 
 export function StudentCenter({
-  teacherCount, callCount, errorCount,
+  materialsOnly = false, teacherCount, callCount, errorCount,
   roadmapAccess, serviceBookings, personalServices, loading, userName = '',
 }: Props) {
   const [localPersonalServices, setLocalPersonalServices] = useState<PersonalService[]>(personalServices)
@@ -242,7 +243,8 @@ export function StudentCenter({
   const isEmpty = !loading && !showHomework && visibleRoadmaps.length === 0 && visibleServices.length === 0 && !showErrors
 
   return (
-    <div className={styles.center}>
+    <div className={materialsOnly ? styles.materials : styles.center}>
+      {!materialsOnly && <>
 
       {/* Compact stats strip */}
       <div className={styles.statsRow}>
@@ -262,6 +264,7 @@ export function StudentCenter({
       {/* Video zone */}
       <VideoZone ownerName={userName} isStudent={true} />
 
+      </>}
       <div className={styles.tabs}>
         {TABS.map(tt => (
           <button

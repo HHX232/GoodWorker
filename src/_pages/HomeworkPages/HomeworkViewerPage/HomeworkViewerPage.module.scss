@@ -758,3 +758,10 @@
 
   .readingProgressWrap { background: rgba(255,255,255,0.06); }
 }
+
+.folderLink {
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:15px;font-weight:600;background:#534ab7;color:white;
+  padding:11px 15px;border-radius:10px;margin-top:12px;
+  &:hover {background:#4338ca}
+}

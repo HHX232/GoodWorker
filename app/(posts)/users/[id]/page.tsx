@@ -1,3 +1,4 @@
+import { profileVariant } from '@/shared/lib/profileVariant'
 import { prisma } from '@/shared/prisma/prisma'
 import { getTeacherCallStats } from '@/shared/lib/videoRoom/getTeacherCallStats'
 import { resolveTeacherCategories } from '@/shared/utils/resolveRootCategory'
@@ -8,7 +9,7 @@ import { auth } from '../../../../auth'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Metadata } from 'next'
 
-interface Props { params: Promise<{ id: string }> }
+interface Props { params: Promise<{ id: string }>; searchParams: Promise<{profileVariant?:string}> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t('teacherPublicProfile') }
 }
 
-export default async function UserPublicPage({ params }: Props) {
+export default async function UserPublicPage({ params, searchParams }: Props) {
   const { id } = await params
   const session = await auth()
 
@@ -37,6 +38,7 @@ export default async function UserPublicPage({ params }: Props) {
       isVip: true,
       createdAt: true,
       langCode: true,
+      languages: true,
       bio: true,
       coverPhotoUrl: true,
       socialLinks: true,
@@ -72,7 +74,9 @@ export default async function UserPublicPage({ params }: Props) {
   })
 
   if (teacher) {
-    const [studentCount, { totalCalls: callCount, totalHours }, experiences] = await Promise.all([
+    const variantB = profileVariant(session?.user?.id, (await searchParams).profileVariant) === 'B'
+    const student = variantB && session?.user?.role === 'STUDENT' ? session.user.id : null
+    const [studentCount, { totalCalls: callCount, totalHours }, experiences, link, pending] = await Promise.all([
       prisma.teacherStudent.count({ where: { teacherId: id } }),
       getTeacherCallStats(id),
       prisma.teacherExperience.findMany({
@@ -80,6 +84,12 @@ export default async function UserPublicPage({ params }: Props) {
         select: { id: true, title: true, organization: true, yearFrom: true, yearTo: true, description: true, verifiedAt: true, documentUrls: true },
         orderBy: { yearFrom: 'desc' },
       }),
+      student ? prisma.teacherStudent.findUnique({
+        where: { teacherId_studentId: {teacherId:id, studentId:student} }, select: {linkedAt:true},
+      }) : null,
+      student ? prisma.serviceBooking.findMany({
+        where: {studentId:student, status:'PENDING', service:{teacherId:id}}, select:{serviceId:true},
+      }) : [],
     ])
     const categories = resolveTeacherCategories(teacher.categories).map(rc => rc.category)
     const locale = session?.user ? await getLocale() : teacher.langCode
@@ -87,6 +97,10 @@ export default async function UserPublicPage({ params }: Props) {
     return (
       <TeacherPublicProfile
         teacherId={id}
+        storefront={variantB ? {
+          viewerId: session?.user?.id ?? '', student: !!student, linked: !!link,
+          pending: pending.map(booking => booking.serviceId), languages: teacher.languages,
+        } : undefined}
         name={teacher.name}
         avatarUrl={teacher.avatarUrl}
         isVip={teacher.isVip}

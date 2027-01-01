@@ -32,7 +32,7 @@ export async function GET() {
 
     const studentId = session.user.id
 
-    const [student, errorsRaw, callCount, personalServices] = await Promise.all([
+    const [student, errorsRaw, attended, personalServices] = await Promise.all([
       prisma.student.findUnique({
         where: { id: studentId },
         select: {
@@ -87,7 +87,7 @@ export async function GET() {
         },
       }),
       prisma.studentError.findMany({ where: { studentId }, select: { isCorrection: true } }),
-      studentLessons(studentId).then(calls=>calls.length),
+      studentLessons(studentId),
       prisma.service.findMany({
         where: {
           targetStudentId: studentId,
@@ -155,7 +155,8 @@ export async function GET() {
     return NextResponse.json({
       memberSince: student.createdAt.toISOString(),
       teacherCount: teachers.length,
-      callCount,
+      callCount: attended.length,
+      lessonTimes: attended.map(lesson=>lesson.joinedAt),
       errorCount,
       correctedCount,
       teachers: teachersWithSubject,

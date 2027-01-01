@@ -8,6 +8,7 @@ import StatsHeroCard from '@/shared/ui/Stats/StatsHeroCard/StatsHeroCard'
 import { SubjectsPieChart } from '@/shared/ui/Stats/SubjectsPieChart/SubjectsPieChart'
 import { WeekCalendar, CalendarLesson } from '@/shared/ui/Stats/WeekCalendar/WeekCalendar'
 import { Receipt } from '@/shared/types/Receipt/receipt.types'
+import {Assessments} from '@/widgets/ProfileB/Assessments'
 import styles from './TutorStatsPage.module.scss'
 
 interface ReceiptRow {
@@ -167,6 +168,8 @@ export default function TutorStatsPage({ teacherId }: { teacherId: string }) {
         totalHours={data.totalHours}
         heroStats={data.heroStats}
       />
+
+      <Assessments teacherId={teacherId} />
 
       <div className={styles.page}>
         <StatsHeroCard

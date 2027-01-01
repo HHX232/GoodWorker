@@ -1,3 +1,4 @@
+import { profileVariant } from '@/shared/lib/profileVariant'
 import { prisma } from "@/shared/prisma/prisma"
 import { StudentDashboard } from "@/_pages/StudentDashboard/StudentDashboard"
 import { redirect } from "next/navigation"
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 
-export default async function StudentProfilePage() {
+export default async function StudentProfilePage({searchParams}: {searchParams: Promise<{profileVariant?:string}>}) {
   const session = await auth()
 
   if (!session) redirect("/login")
@@ -35,6 +36,6 @@ export default async function StudentProfilePage() {
   if (!student) redirect("/login")
 
   return (
-    <StudentDashboard initialData={student} />
+    <StudentDashboard initialData={student} viewerId={id} variant={profileVariant(id, (await searchParams).profileVariant)} />
   )
 }

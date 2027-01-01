@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import { InfoFileListEditor } from '@/features/BlockEditors/InfoFileListEditor/InfoFileListEditor'
+import { useWorkCopy } from '@/widgets/ProfileB/workCopy'
+import { FolderOpen } from 'lucide-react'
+import Link from 'next/link'
 import { PostMiniTestViewer } from '@/widgets/PostBlocks/PostMiniTestViewer'
 import { PostTestLinkViewer } from '@/widgets/PostBlocks/PostTestLinkViewer'
 import { InfoAudioEditor } from '@/features/BlockEditors/InfoAudioEditor/InfoAudioEditor'
@@ -136,6 +140,7 @@ interface Assignment {
   gradeComment: string | null
   gradePhotos: string[]
   reviewedAt: string | null
+  folderId?: string
   homework: {
     id: string
     title: string
@@ -405,6 +410,9 @@ function HomeworkBlockWrapper({
       </div>
 
       <div className={styles.blockContent} onClick={(e) => e.stopPropagation()}>
+        {block.type === PostBlockType.FILE_LIST && (
+          <InfoFileListEditor payload={block.payload} viewOnly />
+        )}
         {block.type === PostBlockType.TEXT && (
           <InfoTextEditor payload={block.payload} viewOnly />
         )}
@@ -524,6 +532,7 @@ function TeacherReviewCard({ assignment }: { assignment: Assignment }) {
 // ── Main viewer ───────────────────────────────────────────────────────────────
 export default function HomeworkViewerPage({ assignment, viewerRole = 'STUDENT', isTeacherViewer }: Props) {
   const t = useTranslations('homework')
+  const w = useWorkCopy()
   const isTeacher = isTeacherViewer ?? viewerRole === 'TEACHER'
 
   const blocks = assignment.homework.content?.blocks ?? []
@@ -662,6 +671,10 @@ export default function HomeworkViewerPage({ assignment, viewerRole = 'STUDENT',
               </span>
             )}
           </div>
+
+          {assignment.folderId && <Link className={styles.folderLink} prefetch={false} href={'/files?folder=' + encodeURIComponent(assignment.folderId)}>
+            <FolderOpen size={17}/>{w(isTeacher ? 'answers' : 'upload')}
+          </Link>}
 
           {/* Block progress bar — only show for students */}
           {!isTeacher && (

@@ -68,6 +68,7 @@ interface ServiceItem {
 type TestItem = Omit<TestPreviewCardProps, 'isOwner' | 'onDelete'>
 
 interface Props {
+  materialsOnly?: boolean
   statsId: string
   studentCount: number
   callCount: number
@@ -122,7 +123,7 @@ function mapPost(p: PostItem) {
   }
 }
 
-export function DashboardCenter({ statsId, studentCount, callCount, totalHours = 0, todayLessons = 0, isOwner = false, ownerName = '', createServiceOnLoad = false, onChessBooking }: Props) {
+export function DashboardCenter({ materialsOnly = false, statsId, studentCount, callCount, totalHours = 0, todayLessons = 0, isOwner = false, ownerName = '', createServiceOnLoad = false, onChessBooking }: Props) {
   const t = useTranslations('dashboard')
   const tOffer = useTranslations('tutorOffer')
   const tChat = useTranslations('chat')
@@ -163,7 +164,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
   // already read their messages, on a card whose label reads "Чаты").
   const [chatCount, setChatCount] = useState(0)
   useEffect(() => {
-    if (!isOwner) return
+    if (!isOwner || materialsOnly) return
     let cancelled = false
     const fetchCount = () => {
       fetch('/api/chat/conversations')
@@ -174,7 +175,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
     fetchCount()
     const interval = setInterval(fetchCount, 15000)
     return () => { cancelled = true; clearInterval(interval) }
-  }, [isOwner])
+  }, [isOwner, materialsOnly])
 
   async function handleDeletePost(id: string) {
     if (!window.confirm(t('deleteConfirm'))) return
@@ -385,7 +386,7 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
 
   const showRoadmaps = tab === 'all' || tab === 'roadmap'
   const showPosts    = tab === 'all' || tab === 'posts'
-  const showServices = tab === 'all' || tab === 'services'
+  const showServices = !materialsOnly && (tab === 'all' || tab === 'services')
   const showTests    = tab === 'all' || tab === 'tests'
 
   const visibleRoadmaps = showRoadmaps ? (tab === 'all' ? roadmaps.slice(0, 3) : roadmaps) : []
@@ -423,7 +424,8 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
     && !isOwner
 
   return (
-    <div className={styles.center}>
+    <div className={materialsOnly ? styles.materials : styles.center}>
+      {!materialsOnly && <>
 
       {isOwner && needsOffer && !dismissed && !serviceModalOpen && !createServiceOnLoad && (
         <FirstServiceReminder onDismiss={() => setDismissed(true)} onCreate={() => {
@@ -484,8 +486,9 @@ export function DashboardCenter({ statsId, studentCount, callCount, totalHours =
       {isOwner && <VideoZone ownerName={ownerName} />}
 
       {/* Tabs */}
+      </>}
       <div className={styles.tabs} id="dashboard-content-tabs">
-        {TABS.map(tt => (
+        {TABS.filter(tt=>!materialsOnly || tt.key!=='services').map(tt => (
           <button
             key={tt.key}
             className={`${styles.tab} ${tab === tt.key ? styles.tabActive : ''}`}

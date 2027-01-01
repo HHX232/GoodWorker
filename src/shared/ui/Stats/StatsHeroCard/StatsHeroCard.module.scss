@@ -353,17 +353,27 @@
       font-weight: 600;
    }
 
+   select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      background-position: right 15px center, right 10px center;
+      text-overflow: ellipsis;
+      cursor: pointer;
+   }
    select, input {
       min-width: 0;
       width: 100%;
       padding: 7px 8px;
       border: 1px solid #e4e5eb;
       border-radius: 7px;
-      background: #f9f9fc;
+      background-color: #f9f9fc;
       color: inherit;
       font: inherit;
       font-weight: 400;
    }
+   select { padding-right: 30px; }
 }
 
 :global(html.theme-dark), :global(html.pomodoro-dark) {
@@ -380,7 +390,7 @@
       select, input {
          color-scheme: dark;
          border-color: #393d50;
-         background: #23263a;
+         background-color: #23263a;
       }
    }
 }

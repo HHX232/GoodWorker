@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
   try {
     const session = await auth()
     const viewerId = session?.user?.id ?? null
-    const isOwner = viewerId === teacherId
+    const isOwner = viewerId === teacherId && ['TEACHER','ADMIN'].includes(session?.user?.role ?? '')
+    const editing = isOwner && searchParams.get('editing') === '1'
 
     const [services, teacher] = await Promise.all([
       prisma.service.findMany({
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
         },
         include: {
           category: { include: { translations: true } },
-          promoCodes: true,
+          promoCodes: isOwner,
           targetStudent: { select: { id: true, name: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -48,9 +49,9 @@ export async function GET(req: NextRequest) {
     const localized = services.map((s) => {
       const originalLangCode = s.originalLang ?? teacher?.langCode ?? 'ru'
       return {
-        ...localizeService(s, lang),
+        ...(editing ? s : localizeService(s, lang)),
         originalLangCode,
-        isTranslated: !!(s.titleTranslations) && lang !== originalLangCode,
+        isTranslated: !editing && !!(s.titleTranslations) && lang !== originalLangCode,
         isPersonal: s.isPersonal,
         isPersonalForMe: s.isPersonal && s.targetStudentId === viewerId,
       }

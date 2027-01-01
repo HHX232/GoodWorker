@@ -724,3 +724,22 @@
     .vzPanel { border-top-color: rgba(255, 255, 255, 0.08); }
   }
 }
+
+.compact {
+  margin: 28px 0 16px;
+  color: var(--pb-ink);
+
+  .vzPanel {
+    margin-top: 12px;
+    border: 1px solid var(--pb-line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .vzEmpty, .vzTab, .vzCallDate { color: var(--pb-sub); }
+  .vzTabOn { color: var(--pb-deep); background: var(--pb-soft); }
+  .vzCallTitle { color: var(--pb-ink); }
+  .vzCallNext { background: var(--pb-wash); }
+  .vzCall, .vzCallActions, .vzTabs { flex-wrap: wrap; }
+  .vzCallInfo { min-width: 90px; }
+  .vzCallActions { min-width: 0; }
+}

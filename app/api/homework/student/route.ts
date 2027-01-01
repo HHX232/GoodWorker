@@ -16,12 +16,18 @@ export async function GET(req: NextRequest) {
     }
 
     // Teacher can view their student's homework; student can view their own
-    if (session.user.role === 'STUDENT' && session.user.id !== studentId) {
+    const pupil = session.user.role === 'STUDENT'
+    if (pupil ? session.user.id !== studentId : !['TEACHER', 'ADMIN'].includes(session.user.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const assignments = await prisma.homeworkAssignment.findMany({
-      where: { studentId },
+      where: {
+        studentId,
+        homework: pupil
+          ? { OR: [{sendAt: null}, {sendAt: {lte: new Date()}}] }
+          : {teacherId: session.user.id},
+      },
       orderBy: { createdAt: 'desc' },
       include: {
         homework: {
@@ -44,6 +50,7 @@ export async function GET(req: NextRequest) {
       return {
         id: a.id,
         status: a.status,
+        grade: a.grade,
         startedAt: a.startedAt,
         submittedAt: a.submittedAt,
         createdAt: a.createdAt,

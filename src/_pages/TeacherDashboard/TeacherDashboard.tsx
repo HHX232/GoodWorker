@@ -1,5 +1,10 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+import {pushDataLayerEvent} from '@/shared/lib/analytics'
+import {useCopy} from '@/widgets/ProfileB/copy'
+const Workspace = dynamic(()=>import('@/widgets/ProfileB/Workspace'))
+
 import { useSearchParams } from 'next/navigation'
 import OtpModal from '@/shared/ui/Modals/OtpModal/OtpModal'
 import { TeacherDashboardTutorial } from '@/widgets/Tutorial/TeacherDashboardTutorial'
@@ -43,6 +48,8 @@ interface ProfileData {
 }
 
 interface Props {
+  variant?: "A"|"B"
+  totalHours?: number
   initialData: ProfileData
   statsId: string
   studentCount: number
@@ -54,9 +61,13 @@ interface Props {
   vipExpiresAt?: string | null
 }
 
-export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount, callCount, todayLessons, requiresSubjects, createServiceOnLoad, isVip = false, vipExpiresAt = null }) => {
+export const TeacherDashboard: FC<Props> = ({ variant="A", totalHours=0, initialData, statsId, studentCount, callCount, todayLessons, requiresSubjects, createServiceOnLoad, isVip = false, vipExpiresAt = null }) => {
   const params = useSearchParams()
+  const copy = useCopy()
   const t = useTranslations('dashboard')
+  useEffect(()=>{
+    pushDataLayerEvent('profile_view_variant',{variant, role:'teacher',forced:new URLSearchParams(location.search).has('profileVariant')})
+  },[variant])
   const { mutateAsync: updateProfile } = useUpdateProfile('Teacher')
 
   // ── Resizable columns ──────────────────────────────────────
@@ -115,7 +126,9 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [servicesSuccess, setServicesSuccess] = useState(false)
 
+  const [uploading, setUploading] = useState(false)
   const [cropSrc, setCropSrc] = useState<string | null>(null)
+  const [saved, setSaved] = useState({name, phone, avatarUrl})
   const [cropOpen, setCropOpen] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -139,6 +152,11 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if(variant==='B' && (!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5242880)){
+      toast.error(copy('invalidPhoto'))
+      e.target.value=''
+      return
+    }
     const url = URL.createObjectURL(file)
     setCropSrc(url)
     setCropOpen(true)
@@ -149,13 +167,14 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
     setCropOpen(false)
     if (cropSrc) URL.revokeObjectURL(cropSrc)
     setCropSrc(null)
+    setUploading(true)
     try {
       const url = await uploadFile(croppedFile, 'avatars')
       setAvatarUrl(url)
       setPersonalDirty(true)
     } catch {
       toast.error(t('saveErrorMsg'))
-    }
+    } finally {setUploading(false)}
   }
 
   const handleSavePersonal = async () => {
@@ -166,6 +185,7 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
     try {
       await updateProfile({ name: name.trim(), phone: phone.trim() || null, avatarUrl })
       setPersonalDirty(false)
+      setSaved({name, phone, avatarUrl})
       setSaveSuccess(true)
       toast.success(t('saveSuccessShort'), { id: tid })
       setTimeout(() => setSaveSuccess(false), 3000)
@@ -239,6 +259,89 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
     toast.success(t('passwordUpdated'))
     setNewPassword('')
   }
+
+  const dialogs = <>
+      <input
+        ref={avatarInputRef}
+        type="file"
+        accept="image/jpeg,image/jpg,image/png,image/webp"
+        style={{ display: 'none' }}
+        onChange={handleAvatarFileChange}
+      />
+
+      <TranscriptsModal isOpen={transcriptsOpen} onClose={() => setTranscriptsOpen(false)} />
+      <BookmarksModal isOpen={bookmarksOpen} onClose={() => setBookmarksOpen(false)} />
+
+      {cropSrc && (
+        <ImageCropEditor
+          imageUrl={cropSrc}
+          isOpen={cropOpen}
+          onClose={() => { setCropOpen(false); if (cropSrc) URL.revokeObjectURL(cropSrc); setCropSrc(null) }}
+          onSave={handleCropSave}
+          hint={variant==='B'?'JPG, PNG, WebP · 5 MB':undefined}
+          cropShape="circle"
+          cropSize={300}
+          aspectRatio={1}
+        />
+      )}
+
+      <OtpModal
+        isOpen={emailModalOpen}
+        onClose={() => { setEmailModalOpen(false); setNewEmail('') }}
+        title={t('changeEmailTitle')}
+        description={t('changeEmailDesc')}
+        onSendCode={handleSendEmailOtp}
+        onVerify={handleVerifyEmailOtp}
+        extraField={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '11px', fontWeight: 600, color: '#8A8A9A', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('newEmail')}</label>
+            <input
+              style={{ border: '1px solid #EBEBEB', borderRadius: '10px', padding: '9px 13px', fontSize: '13px', outline: 'none', fontFamily: 'inherit' }}
+              type="email"
+              value={newEmail}
+              onChange={e => setNewEmail(e.target.value)}
+              placeholder="new@email.com"
+            />
+          </div>
+        }
+      />
+
+      <OtpModal
+        isOpen={passwordModalOpen}
+        onClose={() => { setPasswordModalOpen(false); setNewPassword('') }}
+        title={t('changePasswordTitle')}
+        description={t('changePasswordDesc')}
+        onSendCode={handleSendPasswordOtp}
+        onVerify={handleVerifyPasswordOtp}
+        extraField={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '11px', fontWeight: 600, color: '#8A8A9A', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('newPassword')}</label>
+            <input
+              style={{ border: '1px solid #EBEBEB', borderRadius: '10px', padding: '9px 13px', fontSize: '13px', outline: 'none', fontFamily: 'inherit' }}
+              type="password"
+              value={newPassword}
+              onChange={e => setNewPassword(e.target.value)}
+              placeholder="••••••"
+            />
+          </div>
+        }
+      />
+    </>
+  if(variant==='B') return <>
+    <Workspace
+      name={name} phone={phone} email={initialData.email} avatarUrl={avatarUrl}
+      onName={setName} onPhone={setPhone} onEmail={()=>setEmailModalOpen(true)}
+      onPassword={()=>setPasswordModalOpen(true)} onPhoto={()=>avatarInputRef.current?.click()}
+      onRemove={()=>setAvatarUrl(null)} onTranscripts={()=>setTranscriptsOpen(true)} onBookmarks={()=>setBookmarksOpen(true)}
+      dirty={name!==saved.name || phone!==saved.phone || avatarUrl!==saved.avatarUrl}
+      reset={()=>{setName(saved.name);setPhone(saved.phone);setAvatarUrl(saved.avatarUrl)}}
+      teacher teacherId={statsId} saving={savingPersonal||uploading} save={handleSavePersonal}
+      createOnLoad={createServiceOnLoad && params.get('createService')==='1'} requiresSubjects={requiresSubjects}
+      studentCount={studentCount} callCount={callCount} totalHours={totalHours} isVip={isVip} vipExpiresAt={vipExpiresAt}
+      materials={<DashboardCenter materialsOnly statsId={statsId} studentCount={studentCount} callCount={callCount} isOwner ownerName={name}/>}
+    />
+    {dialogs}
+  </>
 
   return (
     <div className={styles.wrapper}>
@@ -321,70 +424,7 @@ export const TeacherDashboard: FC<Props> = ({ initialData, statsId, studentCount
         serviceLabels={serviceLabels}
       />
 
-      <input
-        ref={avatarInputRef}
-        type="file"
-        accept="image/jpeg,image/jpg,image/png,image/webp"
-        style={{ display: 'none' }}
-        onChange={handleAvatarFileChange}
-      />
-
-      <TranscriptsModal isOpen={transcriptsOpen} onClose={() => setTranscriptsOpen(false)} />
-      <BookmarksModal isOpen={bookmarksOpen} onClose={() => setBookmarksOpen(false)} />
-
-      {cropSrc && (
-        <ImageCropEditor
-          imageUrl={cropSrc}
-          isOpen={cropOpen}
-          onClose={() => { setCropOpen(false); if (cropSrc) URL.revokeObjectURL(cropSrc); setCropSrc(null) }}
-          onSave={handleCropSave}
-          cropShape="circle"
-          cropSize={300}
-          aspectRatio={1}
-        />
-      )}
-
-      <OtpModal
-        isOpen={emailModalOpen}
-        onClose={() => { setEmailModalOpen(false); setNewEmail('') }}
-        title={t('changeEmailTitle')}
-        description={t('changeEmailDesc')}
-        onSendCode={handleSendEmailOtp}
-        onVerify={handleVerifyEmailOtp}
-        extraField={
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 600, color: '#8A8A9A', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('newEmail')}</label>
-            <input
-              style={{ border: '1px solid #EBEBEB', borderRadius: '10px', padding: '9px 13px', fontSize: '13px', outline: 'none', fontFamily: 'inherit' }}
-              type="email"
-              value={newEmail}
-              onChange={e => setNewEmail(e.target.value)}
-              placeholder="new@email.com"
-            />
-          </div>
-        }
-      />
-
-      <OtpModal
-        isOpen={passwordModalOpen}
-        onClose={() => { setPasswordModalOpen(false); setNewPassword('') }}
-        title={t('changePasswordTitle')}
-        description={t('changePasswordDesc')}
-        onSendCode={handleSendPasswordOtp}
-        onVerify={handleVerifyPasswordOtp}
-        extraField={
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-            <label style={{ fontSize: '11px', fontWeight: 600, color: '#8A8A9A', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('newPassword')}</label>
-            <input
-              style={{ border: '1px solid #EBEBEB', borderRadius: '10px', padding: '9px 13px', fontSize: '13px', outline: 'none', fontFamily: 'inherit' }}
-              type="password"
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-              placeholder="••••••"
-            />
-          </div>
-        }
-      />
+      {dialogs}
       </div>
       </div>
     </div>

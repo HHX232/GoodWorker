@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import {useLocale} from 'next-intl'
+import {rosterText} from '@/widgets/ProfileB/rosterText'
 import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -33,6 +35,7 @@ interface ReportData {
 
 interface Props {
   studentId: string
+  teacherId: string
 }
 
 type Lang = 'ru' | 'en' | 'zh' | 'hi'
@@ -148,11 +151,12 @@ function DownloadIcon() {
   )
 }
 
-export function StudentReportPage({ studentId }: Props) {
+export function StudentReportPage({ studentId, teacherId }: Props) {
+  const locale = useLocale()
   const [data, setData] = useState<ReportData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [lang, setLang] = useState<Lang>('ru')
+  const [lang, setLang] = useState<Lang>(locale === 'en' || locale === 'hi' || locale === 'zh' ? locale : 'ru')
   const [view, setView] = useState<View>('report')
   const [homeworks, setHomeworks] = useState<HWItem[]>([])
   const [hwLoading, setHwLoading] = useState(false)
@@ -264,6 +268,14 @@ export function StudentReportPage({ studentId }: Props) {
           >
             {lang === 'ru' ? 'ДЗ' : lang === 'zh' ? '作业' : lang === 'hi' ? 'गृहकार्य' : 'HW'}
           </button>
+          <Link className={styles.langTab} target='_blank' rel='noopener noreferrer'
+            href={'/statistics/' + encodeURIComponent(teacherId) + '?receipts=1&student=' + encodeURIComponent(studentId)}>
+            {rosterText(lang)('receipts')}
+          </Link>
+          <Link className={styles.langTab} target='_blank' rel='noopener noreferrer'
+            href={'/statistics/' + encodeURIComponent(teacherId) + '?student=' + encodeURIComponent(studentId) + '#assessments'}>
+            {rosterText(lang)('tests')}
+          </Link>
         </div>
         {view === 'report' && (
           <>

@@ -37,7 +37,7 @@ function TelegramIcon({ size = 16 }: { size?: number }) {
 
 // ─── TelegramSection ──────────────────────────────────────
 
-function TelegramSection({ showWelcome, onWelcomeClose }: { showWelcome: boolean; onWelcomeClose: () => void }) {
+export function TelegramSection({ showWelcome, onWelcomeClose }: { showWelcome: boolean; onWelcomeClose: () => void }) {
   const t = useTranslations('dashboard')
   const [connected, setConnected] = useState<boolean | null>(null)
   const [linking, setLinking] = useState(false)
@@ -169,7 +169,7 @@ function TelegramWelcomeModal({ onClose, onLink }: { onClose: () => void; onLink
 
 // ─── PromoCodeSection ─────────────────────────────────────
 
-function PromoCodeSection() {
+export function PromoCodeSection() {
   const t = useTranslations('dashboard')
   const [code, setCode] = useState('')
   const [applying, setApplying] = useState(false)
@@ -248,7 +248,7 @@ interface ExpItem {
 
 // ─── ExperienceSection ────────────────────────────────────
 
-function ExperienceSection() {
+export function ExperienceSection() {
   const t = useTranslations('dashboard')
   const [items, setItems] = useState<ExpItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -436,7 +436,7 @@ function ExperienceSection() {
 
 // ─── IdentitySection ──────────────────────────────────────
 
-function IdentitySection() {
+export function IdentitySection() {
   const t = useTranslations('dashboard')
   const [docUrl, setDocUrl] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState<boolean | null>(null)
@@ -500,7 +500,7 @@ function IdentitySection() {
 
 // ─── AboutSection (bio) ────────────────────────────────────
 
-function AboutSection() {
+export function AboutSection() {
   const t = useTranslations('dashboard')
   const [bio, setBio] = useState('')
   const [initialBio, setInitialBio] = useState('')
@@ -561,7 +561,7 @@ function AboutSection() {
 
 // ─── TeachingConfigSection (languages + subjects) ─────────
 
-function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { initial: string[]; onClose: () => void; onSaved?: (ids: string[]) => void; required?: boolean }) {
+export function SubjectsEditModal({ initial, onClose, onSaved, required = false }: { initial: string[]; onClose: () => void; onSaved?: (ids: string[]) => void; required?: boolean }) {
   const t = useTranslations('dashboard')
   const [ids, setIds] = useState<string[]>(initial)
   const [saving, setSaving] = useState(false)
@@ -657,13 +657,13 @@ function TeachingPicker({ field, initial, options }: {
         setValues(event.target.checked ? [...values, option.id] : values.filter(id => id !== option.id))} />
       {option.label}
     </label>)}</div>
-    <button type="button" className={styles.saveBtn} onClick={save} disabled={busy || !values.length}>
+    {(values.length !== saved.length || values.some(id => !saved.includes(id))) && <button type="button" className={styles.saveBtn} onClick={save} disabled={busy || !values.length}>
       {t(busy ? 'saving' : 'saveChanges')}
-    </button>
+    </button>}
   </details>
 }
 
-function TeachingConfigSection() {
+export function TeachingConfigSection() {
   const locale = useLocale()
   const categories = useCategories(locale)
   const [profile, setProfile] = useState<{ languages: string[]; categoryIds: string[] } | null>(null)

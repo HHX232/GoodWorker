@@ -1,3 +1,5 @@
+import { activeGrantWhere } from '@/shared/lib/tutorFiles/access'
+import { answerFolder } from '@/shared/lib/tutorFiles/homework'
 import HomeworkViewerPage from '@/_pages/HomeworkPages/HomeworkViewerPage/HomeworkViewerPage'
 import { prisma } from '@/shared/prisma/prisma'
 import { notFound, redirect } from 'next/navigation'
@@ -40,6 +42,16 @@ export default async function HomeworkViewerServerPage({
 
   const isTeacherViewer = session.user.id === assignment.homework.teacherId
 
+  const folder = await prisma.tutorFolder.findFirst({
+    where: {
+      id: answerFolder(assignment.id),
+      teacherId: assignment.homework.teacherId,
+      restrictedToStudentId: assignment.studentId,
+      ...(isTeacherViewer ? {} : {grants: {some: {studentId: session.user.id, ...activeGrantWhere()}}}),
+    },
+    select: {id: true},
+  })
+
   // Mark as started if PENDING (only for the student, not the teacher viewing)
   if (assignment.status === 'PENDING' && !isTeacherViewer) {
     await prisma.homeworkAssignment.update({
@@ -54,6 +66,7 @@ export default async function HomeworkViewerServerPage({
       isTeacherViewer={isTeacherViewer}
       assignment={{
         ...assignment,
+        folderId: folder?.id,
         homework: {
           ...assignment.homework,
           content: assignment.homework.content as { blocks: unknown[] },

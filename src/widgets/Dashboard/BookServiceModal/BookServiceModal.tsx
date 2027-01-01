@@ -40,6 +40,7 @@ interface ServiceInfo {
 interface Props {
   open: boolean
   onClose: () => void
+  onBooked?: (id:string) => void
   trial?: boolean
   service: ServiceInfo | null
 }
@@ -85,7 +86,7 @@ function IconCheck() {
   )
 }
 
-export function BookServiceModal({ open, onClose, service, trial = false }: Props) {
+export function BookServiceModal({ open, onClose, service, onBooked, trial = false }: Props) {
   const card = useTranslations('TeacherCard')
   const t = useTranslations('dashboard.bookService')
   const [promoInput, setPromoInput] = useState('')
@@ -176,6 +177,7 @@ export function BookServiceModal({ open, onClose, service, trial = false }: Prop
       reachGoal('gw_lesson_booked')
       toast.success(t('successTitle'), { id: tid })
       setSuccess(true)
+      onBooked?.(service!.id)
     } catch {
       setError(t('errorNetwork'))
       toast.error(t('errorNetwork'), { id: tid })

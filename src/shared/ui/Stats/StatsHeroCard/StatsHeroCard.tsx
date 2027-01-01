@@ -1,5 +1,6 @@
 'use client'
 import Image from 'next/image'
+import {useSearchParams} from 'next/navigation'
 import {useRef, useState} from 'react'
 import {toast} from 'sonner'
 import {useLocale, useTranslations} from 'next-intl'
@@ -75,6 +76,9 @@ function ReceiptsListContent({
             <span>{t('filterStudent')}</span>
             <select value={filters.student} onChange={event => setFilter('student', event.target.value)}>
               <option value=''>{t('filterAll')}</option>
+              {filters.student && !students.has(filters.student) && (
+                <option value={filters.student}>{t('noReceipts')}</option>
+              )}
               {[...students].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
@@ -129,8 +133,16 @@ function StatsHeroCard({
   unpaidSummary?: {count: number; totals: {currency: string; amount: number}[]}
   onReceiptChange?: () => Promise<void>
 }) {
-  const [modal, setModal] = useState<ModalState>({type: 'none'})
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
+  const params = useSearchParams()
+  const receiptsRequested = params.get('receipts') === '1'
+  const student = receiptsRequested ? params.get('student') ?? '' : ''
+  const [modal, setModal] = useState<ModalState>(() => {
+    if (!receiptsRequested) return {type: 'none'}
+    const matches = (receipt: Receipt) => !student || receipt.studentId === student
+    const upcoming = !receipts.some(matches) && upcomingReceipts.some(matches)
+    return {type: 'list', tab: upcoming ? 'upcoming' : 'current'}
+  })
+  const [filters, setFilters] = useState<Filters>({...EMPTY_FILTERS, student})
   const [paymentBusy, setPaymentBusy] = useState(false)
   const [refreshNeeded, setRefreshNeeded] = useState(false)
   const paymentRunning = useRef(false)

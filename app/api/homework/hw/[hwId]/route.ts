@@ -1,3 +1,4 @@
+import { homeworkFolder } from '@/shared/lib/tutorFiles/homework'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../../auth'
@@ -61,14 +62,32 @@ export async function PATCH(
     })
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    const updated = await prisma.homework.update({
+    const updated = await prisma.$transaction(async tx => {
+      const row = await tx.homework.update({
       where: { id: hwId },
       data: {
         ...(title !== undefined && { title: title.trim() }),
-        ...(content !== undefined && { content }),
+        ...(Array.isArray(content?.blocks) && {content: {...(existing.content as object), blocks: content.blocks}}),
         ...(dueAt !== undefined && { dueAt: dueAt ? new Date(dueAt) : null }),
         ...(sendAt !== undefined && { sendAt: sendAt ? new Date(sendAt) : null }),
       },
+      })
+      const folderId = homeworkFolder(hwId)
+      await tx.tutorFolder.updateMany({
+        where: {id: folderId, teacherId: session.user.id, allowStudentUpload: true},
+        data: {name: row.title, submissionDeadline: row.dueAt},
+      })
+      if (sendAt !== undefined) {
+        // Preserve manually overridden storage windows.
+        await tx.tutorFolderGrant.updateMany({
+          where: {
+            availableFrom: existing.sendAt,
+            folder: {teacherId: session.user.id, OR: [{id: folderId}, {parentId: folderId, restrictedToStudentId: {not: null}}]},
+          },
+          data: {availableFrom: row.sendAt},
+        })
+      }
+      return row
     })
 
     return NextResponse.json({ homework: { id: updated.id } })

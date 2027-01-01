@@ -35,8 +35,7 @@ function round2(n: number) { return Number(n.toFixed(2)) }
 
 export function SubjectsPieChart({extraClass, data: propData}: {extraClass?: string; data?: SubjectItem[]}) {
   const t = useTranslations('statsPage.subjectsPie')
-  const fallbackData = [{name: t('noData'), hours: 1, count: 0, color: '#e0e0e0'}]
-  const data = propData && propData.length > 0 ? propData : fallbackData
+  const data = propData ?? []
   const total = round2(data.reduce((s, d) => s + d.hours, 0))
 
   const [activeIdx, setActiveIdx] = useState<number | null>(null)
@@ -52,6 +51,12 @@ export function SubjectsPieChart({extraClass, data: propData}: {extraClass?: str
     setSelected((prev) => (prev === idx ? null : idx))
   }, [])
 
+  if (!total) return (
+    <div className={`${styles.card} ${extraClass ?? ''}`}>
+      <p className={styles.title}>{t('title')}</p>
+      <p>{t('noData')}</p>
+    </div>
+  )
   const maxHours = Math.max(...data.map((d) => d.hours))
 
   return (

@@ -1,3 +1,5 @@
+import { hasStorageAccess } from '@/shared/lib/tutorFiles/access'
+import { makeHomeworkFolders } from '@/shared/lib/tutorFiles/homework'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../auth'
@@ -13,33 +15,56 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json()
-    const { title, content, sendAt, dueAt, studentIds } = body
+    const { title, content, sendAt, dueAt } = body
+    const teacherId = session.user.id
+    const template = body.template === true
+    const studentIds: string[] = template ? [] : Array.isArray(body.studentIds) ? [...new Set<string>(body.studentIds)] : []
 
-    if (!title?.trim()) {
+    if (typeof title !== 'string' || !title.trim()) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 })
     }
-    if (!Array.isArray(studentIds) || studentIds.length === 0) {
+    if (!template && (!studentIds.length || studentIds.some(id => typeof id !== 'string' || !id))) {
       return NextResponse.json({ error: 'At least one student is required' }, { status: 400 })
     }
     if (!content?.blocks || !Array.isArray(content.blocks) || content.blocks.length === 0) {
       return NextResponse.json({ error: 'At least one content block is required' }, { status: 400 })
     }
 
-    const homework = await prisma.homework.create({
-      data: {
-        teacherId: session.user.id,
-        title: title.trim(),
-        content,
-        sendAt: sendAt ? new Date(sendAt) : null,
-        dueAt: dueAt ? new Date(dueAt) : null,
-        assignments: {
-          create: studentIds.map((studentId: string) => ({ studentId })),
+    if (template) {
+      const homework = await prisma.homework.create({
+        data: {teacherId, title: title.trim(), content: {blocks: content.blocks}},
+        select: {id: true},
+      })
+      return NextResponse.json({homework})
+    }
+
+    const withStorage = body.withStorage === true && await hasStorageAccess(teacherId)
+    const lessonId = typeof body.lessonId === 'string' ? body.lessonId.slice(0, 180) : ''
+    const homework = await prisma.$transaction(async tx => {
+      const links = await tx.teacherStudent.findMany({
+        where: {teacherId, studentId: {in: studentIds}},
+        select: {studentId: true, student: {select: {name: true}}},
+      })
+      if (links.length !== studentIds.length) return null
+      const work = await tx.homework.create({
+        data: {
+          teacherId,
+          title: title.trim(),
+          content: {
+            blocks: content.blocks,
+            ...(lessonId ? {lessonId} : {}),
+            ...(body.pair === true && studentIds.length === 2 ? {pair: true} : {}),
+          },
+          sendAt: sendAt ? new Date(sendAt) : null,
+          dueAt: dueAt ? new Date(dueAt) : null,
+          assignments: {create: studentIds.map(studentId => ({studentId}))},
         },
-      },
-      include: {
-        assignments: { select: { id: true, studentId: true } },
-      },
+        include: {assignments: {select: {id: true, studentId: true}}},
+      })
+      if (withStorage) await makeHomeworkFolders(tx, work, new Map(links.map(l => [l.studentId, l.student.name])))
+      return work
     })
+    if (!homework) return NextResponse.json({error: 'Forbidden'}, {status: 403})
 
     // Send Telegram notifications to students (fire-and-forget)
     try {
@@ -134,7 +159,7 @@ export async function GET(_req: NextRequest) {
     }
 
     const homeworks = await prisma.homework.findMany({
-      where: { teacherId: session.user.id },
+      where: { teacherId: session.user.id, assignments: {some: {}} },
       orderBy: { createdAt: 'desc' },
       include: {
         assignments: {

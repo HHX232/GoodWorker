@@ -115,7 +115,15 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
     fetch('/api/student/calendar')
       .then(r => r.json())
       .then(d => {
-        if (Array.isArray(d.events) && d.events.length > 0) setEvents(d.events)
+        if (Array.isArray(d.events)) {
+          setEvents(d.events)
+          const lessonId = new URLSearchParams(location.search).get('event')
+          const lesson = lessonId && d.events.find((event: CalendarEvent) => event.id === lessonId)
+          if (lesson) {
+            setCurrentDate(new Date(lesson.date + 'T12:00').toISOString())
+            selectEvent(lesson.id)
+          }
+        }
         if (Array.isArray(d.tasks) && d.tasks.length > 0) setTasks(d.tasks)
         if (Array.isArray(d.teachers)) setTeachers(d.teachers)
       })
@@ -130,7 +138,7 @@ export function StudentCalendarPage({isVip = false, studentId}: StudentCalendarP
       .then(r => r.json())
       .then(d => { if (Array.isArray(d.deadlines)) setFileDeadlines(d.deadlines) })
       .catch(() => {})
-  }, [setEvents, setTasks])
+  }, [setEvents, setTasks, setCurrentDate, selectEvent])
 
   const handlePrev = () => {
     if (view === 'month') goToPrevMonth()

@@ -58,8 +58,8 @@ export async function videoStats(owner?: string, student?: string) {
       durationHours: result.sharedMs / 3600000,
       ownerId: r.ownerId,
       participants: [
-        {userId: r.ownerId, userRole: 'TEACHER', identity: ''},
-        ...[...result.students.keys()].map((userId) => ({userId, userRole: 'STUDENT', identity: ''}))
+        {userId: r.ownerId, userRole: 'TEACHER', identity: '', sharedMs: result.sharedMs},
+        ...[...result.students].map(([userId, sharedMs]) => ({userId, userRole: 'STUDENT', identity: '', sharedMs}))
       ]
     })
   }
