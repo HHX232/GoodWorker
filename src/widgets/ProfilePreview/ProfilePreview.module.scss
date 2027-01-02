@@ -156,7 +156,8 @@
     background: rgba(255,255,255,0.08);
   }
 }
-.compact {
+.compact,
+:global(body:has([data-profile-variant='B'])) .wrapper {
   min-width: 0;
   justify-content: flex-end;
   .info { min-width: 0; }

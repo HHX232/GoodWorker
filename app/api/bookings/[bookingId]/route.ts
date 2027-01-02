@@ -1,3 +1,4 @@
+import { declinePrefix } from '@/shared/lib/personalServiceReply'
 import { prisma } from '@/shared/prisma/prisma'
 import { tplBookingConfirmed, tplBookingRescheduled, tplBookingCancelled } from '@/shared/lib/notificationTemplates'
 import { enrichNotificationWithAI } from '@/lib/postAI'
@@ -15,6 +16,7 @@ export async function PATCH(
   }
 
   const { bookingId } = await params
+  if (bookingId.startsWith(declinePrefix)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const body = await req.json().catch(() => ({}))
   const { action, confirmedDate, confirmedTime } = body as {
     action: 'confirm' | 'reschedule' | 'cancel'

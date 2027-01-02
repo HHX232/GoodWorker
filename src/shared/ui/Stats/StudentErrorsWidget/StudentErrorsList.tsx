@@ -55,7 +55,7 @@ function IconAlertCircle() {
   )
 }
 
-function PostRecs({ categoryId, locale }: { categoryId: string; locale: string }) {
+export function PostRecs({ categoryId, locale }: { categoryId: string; locale: string }) {
   const t = useTranslations('dashboard')
   const [posts, setPosts] = useState<RecommendedPost[] | null>(null)
 

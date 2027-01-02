@@ -76,7 +76,7 @@ export default async function UserPublicPage({ params, searchParams }: Props) {
   if (teacher) {
     const variantB = profileVariant(session?.user?.id, (await searchParams).profileVariant) === 'B'
     const student = variantB && session?.user?.role === 'STUDENT' ? session.user.id : null
-    const [studentCount, { totalCalls: callCount, totalHours }, experiences, link, pending] = await Promise.all([
+    const [studentCount, { totalCalls: callCount, totalHours }, experiences, rating, pending] = await Promise.all([
       prisma.teacherStudent.count({ where: { teacherId: id } }),
       getTeacherCallStats(id),
       prisma.teacherExperience.findMany({
@@ -84,8 +84,8 @@ export default async function UserPublicPage({ params, searchParams }: Props) {
         select: { id: true, title: true, organization: true, yearFrom: true, yearTo: true, description: true, verifiedAt: true, documentUrls: true },
         orderBy: { yearFrom: 'desc' },
       }),
-      student ? prisma.teacherStudent.findUnique({
-        where: { teacherId_studentId: {teacherId:id, studentId:student} }, select: {linkedAt:true},
+      variantB ? prisma.teacherReview.aggregate({
+        where: { teacherId: id }, _avg: { stars: true }, _count: true,
       }) : null,
       student ? prisma.serviceBooking.findMany({
         where: {studentId:student, status:'PENDING', service:{teacherId:id}}, select:{serviceId:true},
@@ -98,7 +98,9 @@ export default async function UserPublicPage({ params, searchParams }: Props) {
       <TeacherPublicProfile
         teacherId={id}
         storefront={variantB ? {
-          viewerId: session?.user?.id ?? '', student: !!student, linked: !!link,
+          viewerId: session?.user?.id ?? '', student: !!student,
+          rating: rating?._avg.stars ?? null, reviews: rating?._count ?? 0,
+          experience: experiences[0]?.title,
           pending: pending.map(booking => booking.serviceId), languages: teacher.languages,
         } : undefined}
         name={teacher.name}

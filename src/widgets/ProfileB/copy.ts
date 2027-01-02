@@ -1,6 +1,9 @@
 import {useLocale} from 'next-intl'
 
 const labels = {
+  lecture: ['Автоконспект', 'Auto notes', 'ऑटो नोट्स', '自动笔记'],
+  personalOffers: ['Личные предложения', 'Personal offers', 'व्यक्तिगत ऑफ़र', '专属课程'],
+  catalog: ['Каталог репетиторов', 'Tutor directory', 'शिक्षक सूची', '老师目录'],
   students: ['Ученики', 'Students', 'विद्यार्थी', '学生'],
   teachers: ['Мои репетиторы', 'My tutors', 'मेरे शिक्षक', '我的老师'],
   tutor: ['Репетитор', 'Tutor', 'शिक्षक', '老师'],
@@ -46,6 +49,22 @@ const labels = {
     'Enter the room name from your invitation',
     'आमंत्रण से रूम का नाम दर्ज करें',
     '输入邀请中的房间名称'
+  ],
+  joinHint: ['Вход по названию комнаты', 'Join with a room name', 'रूम के नाम से जुड़ें', '输入房间名称加入'],
+  inviteHint: [
+    'Пригласите ученика по ссылке',
+    'Invite a student by link',
+    'लिंक से छात्र को बुलाएँ',
+    '通过链接邀请学生'
+  ],
+  history: ['История', 'History', 'इतिहास', '历史'],
+  createCall: ['Создать звонок', 'Create call', 'कॉल बनाएँ', '创建通话'],
+  createShort: ['Создать', 'Create', 'बनाएँ', '创建'],
+  mediaTest: [
+    'Проверить микрофон и камеру',
+    'Check microphone and camera',
+    'माइक और कैमरा जाँचें',
+    '检查麦克风和摄像头'
   ],
   manage: ['Мои звонки', 'My calls', 'मेरी कॉल', '我的通话'],
   desc: [

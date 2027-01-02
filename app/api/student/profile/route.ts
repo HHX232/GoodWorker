@@ -1,3 +1,4 @@
+import { declinePrefix } from '@/shared/lib/personalServiceReply'
 import {studentLessons} from '@/shared/lib/videoRoom/getTeacherCallStats'
 import {listedTeacher} from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
@@ -61,6 +62,7 @@ export async function GET() {
             take: 20,
           },
           serviceBookings: {
+            where: { NOT: { id: { startsWith: declinePrefix } } },
             include: {
               service: {
                 select: {
@@ -102,6 +104,8 @@ export async function GET() {
           timeFrom: true,
           timeTo: true,
           price: true,
+          currency: true,
+          isGroup: true,
           photoUrl: true,
           teacher: { select: { id: true, name: true, avatarUrl: true } },
           category: {

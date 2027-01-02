@@ -1,3 +1,4 @@
+import { checkRateLimit } from '@/shared/api/rate-limit'
 import { listedTeacher } from '@/shared/lib/listedTeacher'
 import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
@@ -49,12 +50,19 @@ export async function POST(req: NextRequest) {
     if (!(await hasTeacherStudentLink(teacherId, studentId))) {
       const enquiry = user.role === 'STUDENT' && body?.profileEnquiry === true && teacherId !== studentId &&
         await prisma.teacher.findFirst({
-          where: { id: teacherId, ...listedTeacher, isBanned: false, services: { none: {
-            OR: [{ isPersonal: false }, { targetStudentId: null }, { targetStudentId: studentId }],
-          } } },
+          where: { id: teacherId, ...listedTeacher, isBanned: false },
           select: { id: true },
         })
       if (!enquiry) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+      // Rate-limit first contacts only. Reopening an existing chat is always free.
+      const existing = await prisma.conversation.findUnique({
+        where: { teacherId_studentId: { teacherId, studentId } },
+      })
+      if (existing) return NextResponse.json({ conversation: await buildConversationSummary(existing, user.role) })
+      if (!await checkRateLimit('profile-enquiry:' + studentId, { max: 10, windowMs: 15 * 60 * 1000 })) {
+        return NextResponse.json({ error: 'Too many enquiries' }, { status: 429 })
+      }
     }
 
     const conversation = await prisma.conversation.upsert({

@@ -1,6 +1,6 @@
 import {useCallLabels} from '../VideoCallModal/copy'
 import {useCopy} from '@/widgets/ProfileB/copy'
-import {ChevronDown, History, Keyboard, Video, Webcam} from 'lucide-react'
+import {ChevronDown, History, Keyboard, Video, Mic, LoaderCircle} from 'lucide-react'
 import {useSearchParams} from 'next/navigation'
 import {useTranslations} from 'next-intl'
 import {useId, useState, type FormEventHandler} from 'react'
@@ -60,37 +60,35 @@ export function CallLauncher(p: LauncherProps) {
   const t = useTranslations('videoZone')
   const id = useId()
   const style = useSearchParams().get('videoStyle')
-  const variant = style === '2' || style === '3' ? style : '1'
+  const variant = style === '1' || style === '3' ? style : '2'
   const [joiningByName, showJoin] = useState(false)
-  const mediaLabel = {
-    idle: 'cameraCheck',
-    checking: 'cameraChecking',
-    ready: 'cameraReady',
-    denied: 'cameraNoAccess'
-  } as const
-
+  const checking = p.mediaStatus === 'checking'
+  const deviceLabel = checking ? t('cameraChecking') : c('mediaTest')
   const tools = (
     <div className={s.tools}>
       <button type='button' aria-expanded={p.expanded} onClick={p.toggleHistory}>
         <History size={17} />
-        {c('manage')}
-        {p.active > 0 && (
-          <b>
-            {t('tabActive')} · {p.active}
-          </b>
-        )}
+        {variant === '2' ? c('history') : c('manage')}
+        {p.active > 0 && <b aria-label={t('tabActive') + ' ' + p.active}>{p.active}</b>}
         <ChevronDown size={16} />
       </button>
-      <button type='button' aria-live='polite' disabled={p.mediaStatus === 'checking'} onClick={p.checkMedia}>
-        <Webcam size={17} />
-        {t(mediaLabel[p.mediaStatus])}
+      <button type='button' className={s.devices} aria-label={deviceLabel} disabled={checking} onClick={p.checkMedia}>
+        {checking ? <LoaderCircle size={18} /> : <Mic size={18} />}
+        <span>{deviceLabel}</span>
       </button>
     </div>
   )
   const create = (
-    <button type='button' className={s.create} onClick={p.create}>
+    <button type='button' className={s.create} onClick={p.create} aria-label={c('call')}>
       <Video size={20} />
-      {c('call')}
+      {variant === '2' ? (
+        <>
+          <span>{c('createCall')}</span>
+          <span>{c('createShort')}</span>
+        </>
+      ) : (
+        c('call')
+      )}
     </button>
   )
   const byName = (
@@ -138,18 +136,18 @@ export function CallLauncher(p: LauncherProps) {
       ) : (
         <>
           <div className={variant === '1' ? s.strip : s.banner}>
-            <div>
+            {variant === '2' && <RoomSketch />}
+            <div className={s.caption}>
               <h2>{c('video')}</h2>
-              <p>{p.student ? c('code') : c('desc')}</p>
+              <p>{variant === '2' ? c(p.student ? 'joinHint' : 'inviteHint') : p.student ? c('code') : c('desc')}</p>
               {variant === '1' && tools}
             </div>
             <div className={s.actions}>
               {create}
               {joinButton}
             </div>
-            {variant === '2' && <RoomSketch />}
+            {variant === '2' && tools}
           </div>
-          {variant === '2' && tools}
           {joiningByName && byName}
         </>
       )}

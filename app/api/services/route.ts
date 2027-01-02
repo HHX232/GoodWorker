@@ -1,3 +1,4 @@
+import { declinePrefix } from '@/shared/lib/personalServiceReply'
 import { prisma } from '@/shared/prisma/prisma'
 import { isTutorCategoryId } from '@/shared/lib/tutorDraft'
 import { createNotification } from '@/shared/lib/notifications'
@@ -33,7 +34,11 @@ export async function GET(req: NextRequest) {
             { isPersonal: false },
             { isPersonal: true, targetStudentId: null },
             ...(isOwner ? [{ isPersonal: true }] : []),
-            ...(viewerId && !isOwner ? [{ isPersonal: true, targetStudentId: viewerId }] : []),
+            ...(viewerId && !isOwner ? [{
+              isPersonal: true,
+              targetStudentId: viewerId,
+              bookings: { none: { studentId: viewerId, id: { startsWith: declinePrefix } } },
+            }] : []),
           ],
         },
         include: {

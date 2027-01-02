@@ -1,0 +1,219 @@
+.contact:not(:empty) {
+  display: grid;
+  padding-top: 16px;
+  button {
+    border-color: var(--pb-deep);
+    color: var(--pb-deep);
+    background: var(--pb-bg);
+  }
+  button:hover {
+    background: var(--pb-soft);
+  }
+}
+.intro {
+  margin: -12px 0 25px;
+  border-bottom: 1px solid var(--pb-line);
+  padding-bottom: 12px;
+  strong {
+    font-size: 19px;
+  }
+  p {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 12px 0 0;
+    max-width: 76ch;
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+}
+.facts {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: var(--pb-sub);
+  font-size: 15px;
+  &:empty {
+    display: none;
+  }
+  button,
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    svg {
+      flex: none;
+    }
+  }
+  button {
+    color: var(--pb-deep);
+    text-align: left;
+    font-size: inherit;
+    font-weight: 600;
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}
+.lessons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  h3 {
+    font-weight: 700;
+  }
+}
+@container (min-width: 620px) {
+  .lessons > article {
+    display: grid;
+    grid-template-columns: clamp(138px, 20cqw, 208px) minmax(0, 1fr) max-content;
+    align-items: center;
+    [data-cover] {
+      height: 100%;
+      min-height: 158px;
+      img {
+        max-height: 220px;
+      }
+      &[data-cover='-1'] img {
+        max-height: none;
+      }
+    }
+    > div:last-child {
+      flex-direction: column;
+      gap: 14px;
+      padding: var(--pad) 0;
+      margin-left: 0;
+      border-top: none;
+      text-align: right;
+      align-items: flex-end;
+      > div {
+        margin: 0;
+      }
+    }
+  }
+}
+@container (max-width: 619px) {
+  .lessons > article {
+    --pad: 14px;
+    display: grid;
+    grid-template-columns: clamp(74px, 23cqw, 108px) minmax(0, 1fr);
+    gap: 5px 12px;
+    align-items: center;
+    padding: var(--pad);
+
+    [data-cover] {
+      grid-area: 1 / 1 / span 3 / 2;
+      height: 100%;
+      min-height: 84px;
+      border-radius: 10px;
+      background-size: 15px 15px;
+    }
+
+    [data-cover] + div {
+      display: contents;
+      > * {
+        grid-column: 2;
+      }
+      h3 {
+        font-size: 18px;
+      }
+      span {
+        font-size: 14px;
+      }
+      // Long descriptions stay available without pushing the booking button below the fold.
+      p {
+        grid-column: 1 / -1;
+        order: 1;
+        font-size: 15px;
+        margin-top: 6px;
+        color: var(--pb-sub);
+      }
+    }
+
+    > div:last-child {
+      grid-column: 1 / -1;
+      padding: 11px 0 0;
+      margin: 8px 0 0;
+      b {
+        font-size: 19px;
+      }
+      button {
+        padding-inline: 13px;
+      }
+    }
+  }
+}
+.empty {
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--pb-wash);
+  p {
+    color: var(--pb-sub);
+    margin: 6px 0;
+  }
+}
+// The public detail panels share the page scroll instead of their standalone sidebars.
+.about,
+.materials,
+.reviews {
+  > h2 {
+    font-size: clamp(21px, 2vw, 26px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin: 0 0 18px;
+  }
+  > aside,
+  > aside > div,
+  > div:first-of-type {
+    height: auto;
+    overflow: visible;
+    padding-inline: 0;
+    background: var(--pb-bg);
+    border-inline: 0;
+  }
+}
+.about > aside > div {
+  padding-top: 0;
+  // Identity and portrait already appear in the workspace.
+  > div:first-child,
+  > div:nth-child(2) {
+    display: none;
+  }
+}
+.reviews {
+  > aside > div:first-child {
+    padding-top: 0;
+    span:first-child {
+      font-weight: 700;
+      font-size: 23px;
+    }
+  }
+  form {
+    order: 1;
+  }
+}
+@media (max-width: 780px) {
+  .contact:not(:empty) {
+    display: none;
+  }
+  .intro {
+    margin: -8px 0 16px;
+    padding-bottom: 4px;
+    strong {
+      font-size: 17px;
+    }
+    p {
+      -webkit-line-clamp: 2;
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+  }
+  .facts {
+    gap: 6px 12px;
+    font-size: 14px;
+  }
+}

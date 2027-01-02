@@ -19,6 +19,7 @@ import {
   PenLine,
   Send,
   Tag,
+  NotebookPen,
   UserRound,
   UsersRound
 } from 'lucide-react'
@@ -39,6 +40,7 @@ import {filesFetch} from '@/widgets/Files/lib'
 import {VideoZone} from '@/widgets/Dashboard/VideoZone/VideoZone'
 import {Offers} from './Offers'
 import {Reports} from './Reports'
+import {PersonalOffers} from './PersonalOffers'
 import {Roster} from './Roster'
 import {StudentAvatar} from './StudentAvatar'
 import {Homework, Templates} from './Work'
@@ -75,6 +77,7 @@ export type Props = {
   dirty: boolean
   createOnLoad?: boolean
   requiresSubjects?: boolean
+  personalCount?: number
   studentCount?: number
   callCount?: number
   totalHours?: number
@@ -86,7 +89,7 @@ export type Props = {
   isVip?: boolean
   vipExpiresAt?: string | null
 }
-type Tab = 'home' | 'roster' | 'offers' | 'resources' | 'profile' | 'homework' | 'teachers'
+type Tab = 'home' | 'roster' | 'offers' | 'resources' | 'profile' | 'homework' | 'teachers' | 'personal'
 type Section = 'basic' | 'notifications' | 'security' | 'account'
 
 function Settings({
@@ -321,6 +324,7 @@ export default function Workspace(p: Props) {
   const title = {
     home: teacher ? c('cabinet') : c('study'),
     teachers: c('teachers'),
+    personal: c('personalOffers'),
     roster: c('students'),
     offers: c('offers'),
     resources: c('resources'),
@@ -404,7 +408,14 @@ export default function Workspace(p: Props) {
               ? nav('roster', <UsersRound />, p.studentCount ? <small>{p.studentCount}</small> : null)
               : nav('teachers', <UsersRound />)}
             {teacher ? nav('offers', <Tag />) : nav('homework', <BookOpen />)}
+            {!teacher && nav('personal', <Tag />, p.personalCount ? <strong>{p.personalCount}</strong> : null)}
             {nav('resources', <FileText />)}
+            {!teacher && (
+              <Link href='/info-lecture' className={s.navItem}>
+                <NotebookPen />
+                {c('lecture')}
+              </Link>
+            )}
             <Link href='/files' className={s.navItem}>
               <FolderOpen />
               {c('storage')}
@@ -457,7 +468,7 @@ export default function Workspace(p: Props) {
                   <VideoZone compact ownerName={p.name} />
                 </>
               )}
-              <Schedule p={p} model={schedule} />
+              <Schedule p={p} model={schedule} onPersonal={() => go('personal')} />
               {!teacher && <VideoZone compact isStudent ownerName={p.name} />}
               <div className={s.settingRow}>
                 {teacher && <Reports teacherId={id} />}
@@ -488,6 +499,7 @@ export default function Workspace(p: Props) {
           )}
           {tab === 'roster' && teacher && <Roster teacherId={id} />}
           {tab === 'homework' && !teacher && <Homework lessons={schedule.events} />}
+          {tab === 'personal' && !teacher && <PersonalOffers />}
           {tab === 'teachers' && !teacher && (
             <>
               {p.teachers?.slice(0, teachersLimit).map((person) => (

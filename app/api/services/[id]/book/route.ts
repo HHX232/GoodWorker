@@ -1,3 +1,4 @@
+import { declinePrefix } from '@/shared/lib/personalServiceReply'
 import { trackHome } from '@/shared/lib/homeMetrics'
 import { recordSiteActivity } from '@/shared/lib/siteActivity'
 import { prisma } from '@/shared/prisma/prisma'
@@ -23,6 +24,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     },
   })
   if (!service) return NextResponse.json({ error: 'Service not found' }, { status: 404 })
+  if (service.isPersonal && service.targetStudentId && service.targetStudentId !== session.user.id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   if (service.teacherId === session.user.id) return NextResponse.json({ error: 'Cannot book own service' }, { status: 400 })
 
   let finalPrice = service.price
@@ -72,7 +76,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   let notifIdRef: string | null = null
 
-  const { booking, studentName } = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    if (service.isPersonal && service.targetStudentId) {
+      const [locked] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Service" WHERE id = ${serviceId} AND "targetStudentId" = ${studentId} FOR UPDATE
+      `
+      if (!locked) return null
+      const answered = await tx.serviceBooking.findFirst({
+        where: {
+          serviceId,
+          studentId,
+          OR: [
+            { id: { startsWith: declinePrefix } },
+            { status: { in: ['PENDING', 'CONFIRMED'] }, ...(desiredDate ? { desiredDate } : {}) },
+          ],
+        },
+        select: { id: true },
+      })
+      if (answered) return null
+    }
     const booking = await tx.serviceBooking.create({
       data: {
         serviceId,
@@ -124,6 +146,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     return { booking, studentName: student?.name }
   })
+  if (!result) return NextResponse.json({ error: 'alreadyBooked' }, { status: 409 })
+  const { booking, studentName } = result
   await trackHome('booking')
   await recordSiteActivity('booking', studentId)
 

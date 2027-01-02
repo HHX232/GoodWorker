@@ -9,6 +9,7 @@ import OtpModal from '@/shared/ui/Modals/OtpModal/OtpModal'
 import ImageCropEditor from '@/widgets/BaseUI/ImageCropEditor/ImageCropEditor'
 import { BookmarksModal } from '@/widgets/Forms/ProfileEditForm/BookmarksModal'
 import { TranscriptsModal } from '@/widgets/Forms/ProfileEditForm/TranscriptsModal'
+import { useStudentProfile } from '@/widgets/ProfileB/PersonalOffers'
 import { StudentCenter } from '@/widgets/Dashboard/StudentCenter/StudentCenter'
 import { StudentProfilePanel } from '@/widgets/Dashboard/StudentProfilePanel/StudentProfilePanel'
 import type { GradeValue } from '@/shared/ui/inputs/GradeSelect/GradeSelect'
@@ -92,6 +93,8 @@ interface ServiceBooking {
 }
 
 interface PersonalService {
+  currency: string
+  isGroup: boolean
   id: string
   title: string
   description: string | null
@@ -104,7 +107,7 @@ interface PersonalService {
   category: { translations: { langCode: string; name: string }[] } | null
 }
 
-interface ProfileApiResponse {
+export interface ProfileApiResponse {
   lessonTimes?: string[]
   memberSince: string
   teacherCount: number
@@ -200,22 +203,14 @@ export const StudentDashboard: FC<Props> = ({ variant="A", viewerId, initialData
   const [bookmarksOpen, setBookmarksOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
 
-  const [profileData, setProfileData] = useState<ProfileApiResponse | null>(null)
-  const [profileLoading, setProfileLoading] = useState(true)
+  const { data: profileData, isPending: profileLoading } = useStudentProfile()
+
 
   useEffect(() => {
     const header = document.querySelector('header') as HTMLElement | null
     if (!header) return
     header.style.marginBottom = '0'
     return () => { header.style.marginBottom = '' }
-  }, [])
-
-  useEffect(() => {
-    fetch('/api/student/profile')
-      .then(r => r.json())
-      .then(d => { if (!d.error) setProfileData(d) })
-      .catch(() => {})
-      .finally(() => setProfileLoading(false))
   }, [])
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -394,11 +389,12 @@ export const StudentDashboard: FC<Props> = ({ variant="A", viewerId, initialData
       reset={()=>{setName(saved.name);setPhone(saved.phone);setAvatarUrl(saved.avatarUrl);setGradeValue(saved.gradeValue)}}
       teacher={false} teacherId={viewerId} saving={saving||uploading} save={handleSave}
       grade={gradeValue} onGrade={setGradeValue}
+      personalCount={profileData?.personalServices.length}
       teachers={profileData?.teachers} lessonTimes={profileData?.lessonTimes} callCount={profileData?.callCount}
       materials={<StudentCenter materialsOnly teacherCount={profileData?.teacherCount ?? 0}
           callCount={profileData?.callCount ?? 0} errorCount={profileData?.errorCount ?? 0}
           roadmapAccess={profileData?.roadmapAccess ?? []} serviceBookings={profileData?.serviceBookings ?? []}
-          personalServices={profileData?.personalServices ?? []} loading={profileLoading} userName={name}/>}
+          hasPersonalOffers={!!profileData?.personalServices.length} loading={profileLoading} userName={name}/>}
     />
     {dialogs}
   </>
@@ -429,7 +425,7 @@ export const StudentDashboard: FC<Props> = ({ variant="A", viewerId, initialData
           errorCount={profileData?.errorCount ?? 0}
           roadmapAccess={profileData?.roadmapAccess ?? []}
           serviceBookings={profileData?.serviceBookings ?? []}
-          personalServices={profileData?.personalServices ?? []}
+          hasPersonalOffers={!!profileData?.personalServices.length}
           loading={profileLoading}
           userName={name}
         />

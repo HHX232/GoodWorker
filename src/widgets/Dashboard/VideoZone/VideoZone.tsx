@@ -39,7 +39,7 @@ function formatDate(dateStr: string, locale: string, today: string, yesterday: s
 // creation/joining never depends on this: it's purely a status indicator,
 // since listening in with only a mic (or with neither) is a valid way to
 // join a call.
-async function probeMediaDevices(): Promise<boolean> {
+async function probeMediaDevices() {
   const tryGet = async (constraints: MediaStreamConstraints) => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia(constraints)
@@ -50,7 +50,7 @@ async function probeMediaDevices(): Promise<boolean> {
     }
   }
   const [audio, video] = await Promise.all([tryGet({audio: true}), tryGet({video: true})])
-  return audio || video
+  return {audio, video}
 }
 
 export function VideoZone({isStudent = false, compact = false}: Props) {
@@ -201,15 +201,20 @@ export function VideoZone({isStudent = false, compact = false}: Props) {
   useEffect(() => {
     if (compact) return
     setMediaStatus('checking')
-    probeMediaDevices().then((ready) => {
-      setMediaStatus(ready ? 'ready' : 'denied')
+    probeMediaDevices().then(({audio, video}) => {
+      setMediaStatus(audio || video ? 'ready' : 'denied')
     })
   }, [compact])
 
   const handleCheckMedia = async () => {
     setMediaStatus('checking')
-    const ready = await probeMediaDevices()
-    setMediaStatus(ready ? 'ready' : 'denied')
+    const {audio, video} = await probeMediaDevices()
+    setMediaStatus(audio || video ? 'ready' : 'denied')
+    if (compact) {
+      if (audio && video) toast.success(t('devicesReady'))
+      else if (audio || video) toast.warning(t(audio ? 'onlyMicrophone' : 'onlyCamera'))
+      else toast.error(t('cameraNoAccess'))
+    }
   }
 
   const handleCreateClick = () => {

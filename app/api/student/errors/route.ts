@@ -2,16 +2,63 @@ import { prisma } from '@/shared/prisma/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '../../../../auth'
 
-// GET /api/student/errors?sort=time|freq&limit=50
+// GET /api/student/errors?sort=time|freq&limit=50 or ?sort=progress&lang=ru
 export async function GET(req: NextRequest) {
   try {
     const session = await auth()
     if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { searchParams } = new URL(req.url)
-    const sort = searchParams.get('sort') ?? 'time'   // 'time' | 'freq'
+    const sort = searchParams.get('sort') ?? 'time'
     const limit = Math.min(Number(searchParams.get('limit') ?? '50'), 200)
     const studentId = session.user.id
+
+    if (sort === 'progress') {
+      if (session.user.role !== 'STUDENT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      const lang = searchParams.get('lang') ?? 'ru'
+      const locale = ['ru', 'en', 'zh', 'hi'].includes(lang) ? lang : 'ru'
+      // The old frequency view expands every match (including duplicates across topics).
+      // Here each record travels once. Mark truncated histories in the UI.
+      const max = 500
+      const rows = await prisma.studentError.findMany({
+        where: { studentId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: max + 1,
+        select: {
+          id: true,
+          createdAt: true,
+          description: true,
+          fragment: true,
+          isCorrection: true,
+          categories: {
+            select: {
+              category: {
+                select: {
+                  id: true,
+                  slug: true,
+                  translations: {
+                    where: { langCode: { in: [locale, 'ru'] } },
+                    select: { name: true, langCode: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      })
+      const entries = rows.slice(0, max).map(({ categories, ...entry }) => ({
+        ...entry,
+        categories: categories.map(({ category: c }) => ({
+          id: c.id,
+          name:
+            c.translations.find((tr) => tr.langCode === locale)?.name ?? c.translations[0]?.name ?? c.slug,
+        })),
+      }))
+      return NextResponse.json(
+        { entries, truncated: rows.length > max },
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      )
+    }
 
     const errors = await prisma.studentError.findMany({
       where: { studentId },
@@ -77,7 +124,7 @@ export async function GET(req: NextRequest) {
       .slice(0, limit)
 
     return NextResponse.json({ sort: 'freq', categories })
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message ?? 'Internal error' }, { status: 500 })
+  } catch {
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }

@@ -18,6 +18,7 @@ interface Review {
 
 interface Props {
   teacherId: string
+  readOnly?: boolean
 }
 
 function StarRow({ value, onChange, readonly }: { value: number; onChange?: (n: number) => void; readonly?: boolean }) {
@@ -68,7 +69,7 @@ function ReviewAvatar({ name, role, avatarUrl }: { name: string; role: string; a
   )
 }
 
-export function PublicReviewsSidebar({ teacherId }: Props) {
+export function PublicReviewsSidebar({ teacherId, readOnly = false }: Props) {
   const t = useTranslations('dashboard')
   const { data: session } = useSession()
   const [reviews, setReviews] = useState<Review[]>([])
@@ -139,7 +140,7 @@ export function PublicReviewsSidebar({ teacherId }: Props) {
 
       <div className={styles.scroll}>
         {/* Leave a review */}
-        {session ? (
+        {readOnly ? null : session ? (
           <form className={styles.form} onSubmit={handleSubmit}>
             <div className={styles.formLabel}>{t('reviewLeave')}</div>
             <StarRow value={stars} onChange={setStars} />
@@ -166,7 +167,7 @@ export function PublicReviewsSidebar({ teacherId }: Props) {
           </div>
         )}
 
-        <div className={styles.divider} />
+        {!readOnly && <div className={styles.divider} />}
 
         {/* Reviews list */}
         {loading && <div className={styles.empty}>{t('loading')}</div>}

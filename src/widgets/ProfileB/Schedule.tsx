@@ -1,6 +1,7 @@
 'use client'
 
 import {useEffect, useState, useRef, useMemo, type ReactNode} from 'react'
+import {createPortal} from 'react-dom'
 import {useQuery} from '@tanstack/react-query'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
@@ -277,7 +278,17 @@ function PlanDetails({
   )
 }
 
-export function Schedule({p, model, compact = false}: {p: Props; model: Model; compact?: boolean}) {
+export function Schedule({
+  p,
+  model,
+  compact = false,
+  onPersonal
+}: {
+  p: Props
+  model: Model
+  compact?: boolean
+  onPersonal?: () => void
+}) {
   const c = useCopy(),
     t = useTranslations('dashboard'),
     locale = useLocale()
@@ -466,7 +477,7 @@ export function Schedule({p, model, compact = false}: {p: Props; model: Model; c
         {identity(next)}
         <small>{subject(next)}</small>
         {controls(next)}
-        {modal}
+        {modal && createPortal(modal, document.getElementById('modal_portal') ?? document.body)}
       </section>
     ) : null
   if (model.loading) return <p aria-busy>{t('loading')}</p>
@@ -481,7 +492,6 @@ export function Schedule({p, model, compact = false}: {p: Props; model: Model; c
     )
   const futureSet = new Set(upcoming)
   const listed = period === 'past' ? events.filter((e) => !futureSet.has(e)).reverse() : upcoming
-  const tutorId = next?.teacherId || p.teachers?.[0]?.id
   return (
     <>
       {!p.teacher && (
@@ -500,18 +510,17 @@ export function Schedule({p, model, compact = false}: {p: Props; model: Model; c
                 {controls(next, true)}
               </>
             ) : (
-              <Link className={s.primary} href={tutorId ? '/users/' + tutorId + '?profileVariant=B' : '/teachers'}>
-                {c(tutorId ? 'teacherPage' : 'find')}
+              <Link className={s.primary} href='/teachers'>
+                {c('catalog')}
               </Link>
             )}
           </section>
           <div className={s.settingRow}>
-            {tutorId && (
-              <Link className={s.action} href={'/users/' + tutorId + '?profileVariant=B'}>
-                {c('teacherPage')}
-                <ChevronRight size={17} />
-              </Link>
-            )}
+            <button type='button' className={s.action} onClick={onPersonal}>
+              {c('personalOffers')}
+              {p.personalCount ? ' (' + p.personalCount + ')' : ''}
+              <ChevronRight size={17} />
+            </button>
             <Link className={s.action} href='/student-statistics' target='_blank' rel='noopener noreferrer'>
               {t('myStats')}
             </Link>

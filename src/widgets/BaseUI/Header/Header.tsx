@@ -1,7 +1,7 @@
 'use client'
 import { useOfferStatus } from '@/widgets/FirstServiceReminder/useOfferStatus'
 import { SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LangSwitcher } from '../LangSwitcher/LangSwitcher'
 import { ProfilePreview } from '@/widgets/ProfilePreview/ProfilePreview'
 import { DevLogoPreview } from './DevLogoPreview'
@@ -40,11 +40,28 @@ function Header({ tutorOffer = false }: { tutorOffer?: boolean }) {
   const { needsOffer } = useOfferStatus(showHomeNavigation)
   const isProfilePage = pathname.startsWith('/profile')
 
+  const profileRoute = ['/teacher-profile', '/student-profile'].includes(pathname) || pathname.startsWith('/users/')
+  const hasUtilities = showHomeNavigation || profileRoute
+  const nav = useTranslations('NavBar')
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = header.current
+    if (!el || !profileRoute) return
+    const resize = () => document.documentElement.style.setProperty('--profile-header-height', el.offsetHeight + 'px')
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.removeProperty('--profile-header-height')
+    }
+  }, [profileRoute])
+
   // These landings provide their own navigation.
   if ((pathname === '/info-teachers' && !tutorOffer) || pathname.startsWith('/info-pdf-to-test') || pathname === '/info-teachers/lesson' || pathname === '/info-teachers/board') return null
 
   return (
-    <header className={styles.wrapper} data-study-header={pathname === '/teacher-profile' ? '' : undefined}>
+    <header ref={header} className={styles.wrapper} data-study-header={pathname === '/teacher-profile' ? '' : undefined}>
       <NavProgress />
       <div className={`${styles.inner} ${showHomeNavigation ? styles.home_inner : ''} container`}>
         {process.env.NODE_ENV === 'development' && !showHomeNavigation ? <DevLogoPreview /> : (
@@ -74,12 +91,12 @@ function Header({ tutorOffer = false }: { tutorOffer?: boolean }) {
           <HeaderSearch />
         )}
 
-        {showHomeNavigation && <button type="button" className={styles.utility_toggle} aria-label="Settings and account shortcuts"
+        {hasUtilities && <button type="button" className={styles.utility_toggle} aria-label={nav('settings')}
           aria-expanded={utilitiesOpen} aria-controls="header-utilities" onClick={() => setUtilitiesOpen(open => !open)}>
           <SlidersHorizontal size={19} aria-hidden />
         </button>}
-        <div id={showHomeNavigation ? 'header-utilities' : undefined} className={styles.right_group}
-          data-utility-open={showHomeNavigation && utilitiesOpen ? '' : undefined}
+        <div id={hasUtilities ? 'header-utilities' : undefined} className={styles.right_group}
+          data-utility-open={hasUtilities && utilitiesOpen ? '' : undefined}
           onKeyDown={event => { if (event.key === 'Escape') setUtilitiesOpen(false) }}>
           <button
             className={`${styles.theme_btn} ${isDark ? styles.theme_btn_active : ''}`}

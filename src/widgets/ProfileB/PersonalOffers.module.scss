@@ -1,0 +1,136 @@
+.list,
+.empty {
+  --ink: var(--pb-ink, #19162a);
+  --muted: var(--pb-sub, #646478);
+  --line: var(--pb-line, #dedfeb);
+  --link: var(--pb-deep, #4129bb);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+  margin-bottom: 24px;
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .primary,
+  .reject {
+    background: var(--pb-brand, #5135cc);
+    color: #fff;
+    border-color: transparent;
+    &:hover {
+      background: #4022b8;
+    }
+  }
+  .reject {
+    background: #ab3247;
+    &:hover {
+      background: #872336;
+    }
+  }
+}
+:global(html.theme-dark),
+:global(html.pomodoro-dark),
+:global(html.vip-dark) {
+  .list,
+  .empty {
+    --ink: #f4f3fc;
+    --muted: #c0bed2;
+    --line: #393946;
+    --link: #c4b8ff;
+  }
+}
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+  &:first-of-type {
+    border-top: 1px solid var(--line);
+  }
+  h3 {
+    margin: 8px 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.28;
+  }
+  p {
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 65ch;
+    margin: 6px 0 12px;
+    white-space: pre-line;
+  }
+}
+.person,
+.info,
+.actions,
+.actions button,
+.primary,
+.info span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.person {
+  width: fit-content;
+  color: var(--link);
+  font-weight: 600;
+  font-size: 15px;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.info {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  b {
+    color: var(--ink);
+    font-size: 17px;
+  }
+}
+.actions button,
+.primary {
+  display: inline-flex;
+  justify-content: center;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 8px 14px;
+}
+.actions {
+  flex-shrink: 0;
+  button:hover {
+    background: var(--pb-wash, #8882);
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+}
+.empty .primary {
+  margin-top: 16px;
+}
+@container (max-width:720px) {
+  .card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .actions {
+    width: 100%;
+    flex-wrap: wrap;
+    button {
+      flex: auto;
+    }
+  }
+}

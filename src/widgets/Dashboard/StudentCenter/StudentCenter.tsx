@@ -1,7 +1,9 @@
 'use client'
 
+import { PersonalOffers } from '@/widgets/ProfileB/PersonalOffers'
 import { RoadMapPreview } from '@/shared/ui/RoadMap/RoadMapPreview/RoadMapPreview'
 import { ServiceCard } from '@/shared/ui/Service/ServiceCard/ServiceCard'
+import { Mistakes } from '@/widgets/ProfileB/Mistakes'
 import { StudentErrorsList } from '@/shared/ui/Stats/StudentErrorsWidget/StudentErrorsList'
 import { VideoZone } from '@/widgets/Dashboard/VideoZone/VideoZone'
 import { StudentFilesStat } from '@/widgets/Files/StorageStat/StorageStat'
@@ -9,49 +11,6 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import styles from './StudentCenter.module.scss'
-
-interface PersonalService {
-  id: string
-  title: string
-  description: string | null
-  duration: number
-  timeFrom: string
-  timeTo: string
-  price: number
-  photoUrl: string | null
-  teacher: { id: string; name: string; avatarUrl: string | null }
-  category: { translations: { langCode: string; name: string }[] } | null
-}
-
-function PersonalServiceCard({
-  service,
-  onAccepted,
-  t,
-}: {
-  service: PersonalService
-  onAccepted: (id: string) => void
-  t: ReturnType<typeof useTranslations>
-}) {
-  const [accepting, setAccepting] = useState(false)
-  const handleAccept = async () => {
-    setAccepting(true)
-    const res = await fetch(`/api/services/${service.id}/accept`, { method: 'POST' })
-    if (res.ok) onAccepted(service.id)
-    setAccepting(false)
-  }
-  return (
-    <div className={styles.personalCard}>
-      <div className={styles.personalCardInfo}>
-        <div className={styles.personalCardTitle}>{service.title}</div>
-        <div className={styles.personalCardTeacher}>{service.teacher.name}</div>
-        <div className={styles.personalCardPrice}>{service.price} ₽ · {service.duration} {t('minutes')}</div>
-      </div>
-      <button className={styles.acceptBtn} onClick={handleAccept} disabled={accepting}>
-        {accepting ? '…' : t('acceptBtn')}
-      </button>
-    </div>
-  )
-}
 
 type Tab = 'all' | 'roadmaps' | 'services' | 'errors' | 'homework'
 
@@ -103,7 +62,7 @@ interface Props {
   errorCount: number
   roadmapAccess: RoadmapAccess[]
   serviceBookings: ServiceBooking[]
-  personalServices: PersonalService[]
+  hasPersonalOffers: boolean
   loading: boolean
   userName?: string
 }
@@ -162,13 +121,8 @@ const HW_STATUS_COLORS: Record<string, { bg: string; color: string }> = {
 
 export function StudentCenter({
   materialsOnly = false, teacherCount, callCount, errorCount,
-  roadmapAccess, serviceBookings, personalServices, loading, userName = '',
+  roadmapAccess, serviceBookings, hasPersonalOffers, loading, userName = '',
 }: Props) {
-  const [localPersonalServices, setLocalPersonalServices] = useState<PersonalService[]>(personalServices)
-
-  const handlePersonalAccepted = (id: string) => {
-    setLocalPersonalServices(prev => prev.filter(s => s.id !== id))
-  }
   const t = useTranslations('dashboard')
   const tHw = useTranslations('homework')
   const locale = useLocale()
@@ -240,7 +194,7 @@ export function StudentCenter({
   const visibleRoadmaps = showRoadmaps ? (tab === 'all' ? roadmapAccess.slice(0, 3) : roadmapAccess) : []
   const visibleServices = showServices ? (tab === 'all' ? serviceBookings.slice(0, 2) : serviceBookings) : []
 
-  const isEmpty = !loading && !showHomework && visibleRoadmaps.length === 0 && visibleServices.length === 0 && !showErrors
+  const isEmpty = !(showServices && hasPersonalOffers) && !loading && !showHomework && visibleRoadmaps.length === 0 && visibleServices.length === 0 && !showErrors
 
   return (
     <div className={materialsOnly ? styles.materials : styles.center}>
@@ -281,14 +235,7 @@ export function StudentCenter({
         <div className={styles.loading}>{t('loading')}</div>
       ) : (
         <>
-          {localPersonalServices.length > 0 && (
-            <div className={styles.personalSection}>
-              <div className={styles.personalLabel}>{t('personalOffers')}</div>
-              {localPersonalServices.map(ps => (
-                <PersonalServiceCard key={ps.id} service={ps} onAccepted={handlePersonalAccepted} t={t} />
-              ))}
-            </div>
-          )}
+          {showServices && hasPersonalOffers && <PersonalOffers compact />}
 
           <div className={styles.grid}>
             {isEmpty && (
@@ -342,7 +289,7 @@ export function StudentCenter({
 
           {showErrors && (
             <div className={styles.errorsSection}>
-              <StudentErrorsList />
+              {materialsOnly ? <Mistakes /> : <StudentErrorsList />}
             </div>
           )}
 
